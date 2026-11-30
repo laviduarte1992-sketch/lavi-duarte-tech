@@ -3939,26 +3939,14 @@ Total: ${valorFormatado}`
   }
 
   function encontrarModalMercado() {
-    const candidatos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).filter((el) => {
+    const titulo = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).find((el) => {
       if (el.id === "rotagb-mercado-container" || el.closest("#rotagb-mercado-container")) return false;
       const txt = normalizarTexto(el.textContent);
-      return (
-        txt.includes("mercado santy") ||
-        txt.includes("mercearia") ||
-        (txt.includes("mercado") && (txt.includes("bissau") || txt.includes("produtos") || txt.includes("compras")))
-      );
+      return txt === "mercados & lojas em bissau" || txt.includes("mercados & lojas em bissau");
     });
+    if (!titulo) return null;
 
-    for (const el of candidatos) {
-      const modal = el.closest("[role='dialog'], .modal") || el.parentElement?.parentElement;
-      if (!modal) continue;
-
-      const temRestaurante = Array.from(modal.querySelectorAll("h1, h2, h3, h4, div, span")).some((n) =>
-        /restaurantes\s+principais\s+em\s+bissau/i.test((n.textContent || "").trim())
-      );
-      if (!temRestaurante) return modal;
-    }
-    return null;
+    return titulo.closest("[role='dialog'], .modal") || titulo.parentElement?.parentElement || null;
   }
 
   function detectarLojaMercado(modal) {
@@ -3985,9 +3973,13 @@ Total: ${valorFormatado}`
     const modal = encontrarModalMercado();
     if (!modal) return;
 
-    // Remove qualquer menu de restaurante que tenha sido injetado por engano neste modal
     const menuRestauranteErrado = modal.querySelector("#rotagb-cardapio-container");
     if (menuRestauranteErrado) menuRestauranteErrado.remove();
+
+    const campoDetalhes = modal.querySelector(
+      "input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais']"
+    );
+    if (!campoDetalhes) return;
 
     const chaveLoja = detectarLojaMercado(modal);
     const produtos = LOJAS_MERCADO[chaveLoja] || LOJAS_MERCADO["PADRAO"];
@@ -3998,15 +3990,7 @@ Total: ${valorFormatado}`
       container.id = "rotagb-mercado-container";
       container.style.cssText =
         "margin:12px 0;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;";
-
-      const campoDetalhes = modal.querySelector(
-        "input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais'], input[type='text'], textarea"
-      );
-      if (campoDetalhes && campoDetalhes.parentElement) {
-        campoDetalhes.parentElement.insertBefore(container, campoDetalhes);
-      } else {
-        modal.appendChild(container);
-      }
+      campoDetalhes.parentElement.insertBefore(container, campoDetalhes);
     }
 
     if (ultimaLojaMercado !== chaveLoja) {
