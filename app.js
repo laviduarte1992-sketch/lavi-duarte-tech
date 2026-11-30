@@ -3458,3 +3458,120 @@ Total: ${valorFormatado}`
 
   setTimeout(executarTudo, 350);
 })();
+(function () {
+  if (window.__cardapioRestaurantesRotaGB) return;
+  window.__cardapioRestaurantesRotaGB = true;
+
+  const CARDAPIOS = {
+    "A Padeira Africana": [
+      { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita", preco: 4500 },
+      { id: "pa2", nome: "Meia Galinha Cafriela", desc: "Porção individual com acompanhamento", preco: 2500 },
+      { id: "pa3", nome: "Peixe Grelhado do Dia", desc: "Acompanhado de arroz e salada", preco: 4000 },
+      { id: "pa4", nome: "Sumo Natural / Refrigerante", desc: "330ml bem gelado", preco: 750 }
+    ],
+    "PADRAO": [
+      { id: "pd1", nome: "Prato Executivo da Casa", desc: "Carne ou peixe com arroz e legumes", preco: 3500 },
+      { id: "pd2", nome: "Frango Assado na Brasa", desc: "Com batata frita e molho da casa", preco: 4000 },
+      { id: "pd3", nome: "Hambúrguer Especial + Batata", desc: "Pão artesanal, carne e queijo", preco: 3000 },
+      { id: "pd4", nome: "Água Mineral / Refrigerante", desc: "Garrafa ou lata", preco: 600 }
+    ]
+  };
+
+  const TAXA_ENTREGA_XOF = 1000;
+  let quantidades = {};
+
+  function obterCardapioAtual(tituloRestaurante) {
+    const chave = Object.keys(CARDAPIOS).find(
+      (k) => k !== "PADRAO" && tituloRestaurante.toLowerCase().includes(k.toLowerCase())
+    );
+    return CARDAPIOS[chave || "PADRAO"];
+  }
+
+  function formatarXOF(valor) {
+    return valor.toLocaleString("pt-PT") + " XOF";
+  }
+
+  function renderizarCardapio() {
+    const tituloModal = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span")).find((el) =>
+      /restaurantes\s+principais\s+em\s+bissau/i.test((el.textContent || "").trim())
+    );
+    if (!tituloModal) return;
+
+    const modal = tituloModal.closest("[role='dialog'], .modal") || tituloModal.parentElement?.parentElement;
+    if (!modal) return;
+
+    const campoDetalhes = modal.querySelector("input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais']");
+    if (!campoDetalhes) return;
+
+    const blocoNomeRestaurante = Array.from(modal.querySelectorAll("div, p, h3, h4, strong")).find((el) =>
+      /—|\+245/.test(el.textContent || "") && (el.textContent || "").length < 140
+    );
+    const nomeRestaurante = blocoNomeRestaurante ? blocoNomeRestaurante.textContent.trim() : "Restaurante";
+
+    let container = modal.querySelector("#rotagb-cardapio-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "rotagb-cardapio-container";
+      container.style.cssText =
+        "margin:12px 0;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;";
+      campoDetalhes.parentElement.insertBefore(container, campoDetalhes);
+    }
+
+    if (container.dataset.restaurante !== nomeRestaurante) {
+      container.dataset.restaurante = nomeRestaurante;
+      quantidades = {};
+    }
+
+    const itens = obterCardapioAtual(nomeRestaurante);
+    let subtotal = 0;
+
+    const listaHtml = itens
+      .map((item) => {
+        const qtd = quantidades[item.id] || 0;
+        subtotal += qtd * item.preco;
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:#0f172a;">${item.nome}</div>
+              <div style="font-size:11px;color:#64748b;">${item.desc}</div>
+              <div style="font-size:12px;font-weight:800;color:#047857;margin-top:2px;">${formatarXOF(item.preco)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" data-acao="menos" data-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer;">-</button>
+              <span style="min-width:18px;text-align:center;font-size:13px;font-weight:700;">${qtd}</span>
+              <button type="button" data-acao="mais" data-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:800;cursor:pointer;">+</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const total = subtotal > 0 ? subtotal + TAXA_ENTREGA_XOF : 0;
+
+    container.innerHTML = `
+      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:4px;">Menu & Preços Reais</div>
+      ${listaHtml}
+      <div style="margin-top:8px;font-size:12px;color:#334155;">
+        <div style="display:flex;justify-content:space-between;"><span>Comida:</span><strong>${formatarXOF(subtotal)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Entrega (Mototáxi):</span><strong>${subtotal > 0 ? formatarXOF(TAXA_ENTREGA_XOF) : "0 XOF"}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:#0f172a;margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;">
+          <span>Total a Pagar:</span><strong>${formatarXOF(total)}</strong>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("button[data-acao]").forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.dataset.id;
+        const atual = quantidades[id] || 0;
+        quantidades[id] = btn.dataset.acao === "mais" ? atual + 1 : Math.max(0, atual - 1);
+        renderizarCardapio();
+      };
+    });
+  }
+
+  document.addEventListener("click", () => {
+    setTimeout(renderizarCardapio, 80);
+    setTimeout(renderizarCardapio, 250);
+  });
+})();
