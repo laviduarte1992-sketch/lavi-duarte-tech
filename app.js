@@ -3679,12 +3679,34 @@ Total: ${valorFormatado}`
 
   const TAXA_ENTREGA_XOF = 1000;
   let quantidades = {};
+  let ultimoRestauranteAtivo = "";
 
-  function obterCardapioAtual(tituloRestaurante) {
-    const chave = Object.keys(CARDAPIOS).find(
-      (k) => k !== "PADRAO" && tituloRestaurante.toLowerCase().includes(k.toLowerCase())
-    );
-    return CARDAPIOS[chave || "PADRAO"];
+  function normalizarTexto(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function detectarChaveRestaurante(modal) {
+    const chaves = Object.keys(CARDAPIOS).filter((k) => k !== "PADRAO");
+    const elementos = Array.from(modal.querySelectorAll("div, p, h1, h2, h3, h4, span, strong"));
+
+    for (const el of elementos) {
+      if (el.id === "rotagb-cardapio-container" || el.closest("#rotagb-cardapio-container")) continue;
+      if (el.children.length > 2) continue;
+
+      const textoLimpo = normalizarTexto(el.textContent);
+      if (!textoLimpo || textoLimpo.length > 140) continue;
+
+      for (const chave of chaves) {
+        if (textoLimpo.includes(normalizarTexto(chave))) {
+          return chave;
+        }
+      }
+    }
+    return "PADRAO";
   }
 
   function formatarXOF(valor) {
@@ -3705,10 +3727,8 @@ Total: ${valorFormatado}`
     );
     if (!campoDetalhes) return;
 
-    const blocoNomeRestaurante = Array.from(modal.querySelectorAll("div, p, h3, h4, strong")).find((el) =>
-      /—|\+245/.test(el.textContent || "") && (el.textContent || "").length < 140
-    );
-    const nomeRestaurante = blocoNomeRestaurante ? blocoNomeRestaurante.textContent.trim() : "Restaurante";
+    const chaveRestaurante = detectarChaveRestaurante(modal);
+    const itens = CARDAPIOS[chaveRestaurante] || CARDAPIOS["PADRAO"];
 
     let container = modal.querySelector("#rotagb-cardapio-container");
     if (!container) {
@@ -3719,12 +3739,11 @@ Total: ${valorFormatado}`
       campoDetalhes.parentElement.insertBefore(container, campoDetalhes);
     }
 
-    if (container.dataset.restaurante !== nomeRestaurante) {
-      container.dataset.restaurante = nomeRestaurante;
+    if (ultimoRestauranteAtivo !== chaveRestaurante) {
+      ultimoRestauranteAtivo = chaveRestaurante;
       quantidades = {};
     }
 
-    const itens = obterCardapioAtual(nomeRestaurante);
     let subtotal = 0;
 
     const listaHtml = itens
@@ -3759,7 +3778,7 @@ Total: ${valorFormatado}`
     const total = subtotal > 0 ? subtotal + TAXA_ENTREGA_XOF : 0;
 
     container.innerHTML = `
-      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:4px;">Menu & Preços Reais</div>
+      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:4px;">Menu & Preços Reais — ${chaveRestaurante}</div>
       ${listaHtml}
       <div style="margin-top:8px;font-size:12px;color:#334155;">
         <div style="display:flex;justify-content:space-between;"><span>Comida:</span><strong>${formatarXOF(subtotal)}</strong></div>
@@ -3771,7 +3790,8 @@ Total: ${valorFormatado}`
     `;
 
     container.querySelectorAll("button[data-acao]").forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
         const id = btn.dataset.id;
         const atual = quantidades[id] || 0;
         quantidades[id] = btn.dataset.acao === "mais" ? atual + 1 : Math.max(0, atual - 1);
@@ -3780,8 +3800,13 @@ Total: ${valorFormatado}`
     });
   }
 
+  const observador = new MutationObserver(() => {
+    renderizarCardapio();
+  });
+
+  observador.observe(document.body, { childList: true, subtree: true, characterData: true });
   document.addEventListener("click", () => {
-    setTimeout(renderizarCardapio, 80);
-    setTimeout(renderizarCardapio, 250);
+    setTimeout(renderizarCardapio, 60);
+    setTimeout(renderizarCardapio, 220);
   });
 })();
