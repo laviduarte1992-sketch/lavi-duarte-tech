@@ -3680,6 +3680,7 @@ Total: ${valorFormatado}`
   const TAXA_ENTREGA_XOF = 1000;
   let quantidades = {};
   let ultimoRestauranteAtivo = "";
+  let timerRender = null;
 
   function normalizarTexto(txt) {
     return (txt || "")
@@ -3800,13 +3801,9 @@ Total: ${valorFormatado}`
     });
   }
 
-  const observador = new MutationObserver(() => {
-    renderizarCardapio();
-  });
-
-  observador.observe(document.body, { childList: true, subtree: true, characterData: true });
-  document.addEventListener("click", () => {
-    setTimeout(renderizarCardapio, 60);
-    setTimeout(renderizarCardapio, 220);
+  document.addEventListener("click", (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest("#rotagb-cardapio-container")) return;
+    clearTimeout(timerRender);
+    timerRender = setTimeout(renderizarCardapio, 140);
   });
 })();
