@@ -3458,13 +3458,67 @@ Total: ${valorFormatado}`
 
   setTimeout(executarTudo, 350);
 })();
-(function () {
-  if (window.__cardapioRestaurantesRotaGB) return;
-  window.__cardapioRestaurantesRotaGB = true;
-
-  const IMG_FALLBACK = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=70";
-
-  const CARDAPIOS = {
+const CARDAPIOS = {
+    "Le Bateau Iala": [
+      {
+        id: "bi1",
+        nome: "Camarão Grelhado na Brasa",
+        desc: "Com arroz de alho e legumes frescos",
+        preco: 6500,
+        img: "https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bi2",
+        nome: "Caldeirada de Marisco do Porto",
+        desc: "Camarão, peixe e molho rico à moda da casa",
+        preco: 7000,
+        img: "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bi3",
+        nome: "Lulas Grelhadas com Batata",
+        desc: "Acompanhadas de molho verde e salada",
+        preco: 5500,
+        img: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bi4",
+        nome: "Bebida Fresca / Sumo Natural",
+        desc: "330ml bem gelado",
+        preco: 750,
+        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "Pizzaria Bella Bissau": [
+      {
+        id: "pb1",
+        nome: "Pizza Margherita Média",
+        desc: "Molho de tomate, mozzarella e manjericão",
+        preco: 5500,
+        img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pb2",
+        nome: "Pizza Frango & Ananás",
+        desc: "Massa artesanal, frango desfiado e queijo",
+        preco: 6000,
+        img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pb3",
+        nome: "Esparguete à Bolonhesa",
+        desc: "Molho de carne caseiro e queijo ralado",
+        preco: 3800,
+        img: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pb4",
+        nome: "Refrigerante / Água Gelada",
+        desc: "330ml ou garrafa",
+        preco: 650,
+        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
     "A Padeira Africana": [
       {
         id: "pa1",
@@ -3492,6 +3546,96 @@ Total: ${valorFormatado}`
         nome: "Sumo Natural / Refrigerante",
         desc: "330ml bem gelado",
         preco: 750,
+        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "Papa Loca Bissau": [
+      {
+        id: "pl1",
+        nome: "Hambúrguer Artesanal Duplo",
+        desc: "Carne grelhada, cheddar, molho especial e batata",
+        preco: 4200,
+        img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pl2",
+        nome: "Pizza Papa Loca Especial",
+        desc: "Bacon, pepperoni, cebola roxa e mozzarella",
+        preco: 6200,
+        img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pl3",
+        nome: "Cheese Burger Clássico",
+        desc: "Pão brioche, carne, queijo e alface fresca",
+        preco: 3200,
+        img: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pl4",
+        nome: "Batata Frita Crocante + Bebida",
+        desc: "Porção média com refrigerante",
+        preco: 1800,
+        img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "Restaurante O Beirão": [
+      {
+        id: "ob1",
+        nome: "Frango à moda do Beirão",
+        desc: "Tempero tradicional com batata dourada e arroz",
+        preco: 4800,
+        img: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "ob2",
+        nome: "Bife da Casa com Molho",
+        desc: "Acompanhado de batata frita e salada mista",
+        preco: 5200,
+        img: "https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "ob3",
+        nome: "Bacalhau / Peixe Assado Tradicional",
+        desc: "Com batatas, cebola e azeite",
+        preco: 5800,
+        img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "ob4",
+        nome: "Água / Refrigerante",
+        desc: "Garrafa ou lata bem fresca",
+        preco: 650,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "Churrasqueira Bissau Grill": [
+      {
+        id: "cg1",
+        nome: "Costela / Entrecosto na Brasa",
+        desc: "Grelhado lento com arroz e farofa",
+        preco: 5500,
+        img: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cg2",
+        nome: "Espetada Mista Grelhada",
+        desc: "Carne, pimento e cebola com batata frita",
+        preco: 4700,
+        img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cg3",
+        nome: "Frango Grelhado no Carvão",
+        desc: "Meio frango na brasa com molho picante ou suave",
+        preco: 3600,
+        img: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cg4",
+        nome: "Refrigerante / Água Gelada",
+        desc: "330ml ou garrafa",
+        preco: 650,
         img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
       }
     ],
@@ -3526,112 +3670,3 @@ Total: ${valorFormatado}`
       }
     ]
   };
-
-  const TAXA_ENTREGA_XOF = 1000;
-  let quantidades = {};
-
-  function obterCardapioAtual(tituloRestaurante) {
-    const chave = Object.keys(CARDAPIOS).find(
-      (k) => k !== "PADRAO" && tituloRestaurante.toLowerCase().includes(k.toLowerCase())
-    );
-    return CARDAPIOS[chave || "PADRAO"];
-  }
-
-  function formatarXOF(valor) {
-    return valor.toLocaleString("pt-PT") + " XOF";
-  }
-
-  function renderizarCardapio() {
-    const tituloModal = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span")).find((el) =>
-      /restaurantes\s+principais\s+em\s+bissau/i.test((el.textContent || "").trim())
-    );
-    if (!tituloModal) return;
-
-    const modal = tituloModal.closest("[role='dialog'], .modal") || tituloModal.parentElement?.parentElement;
-    if (!modal) return;
-
-    const campoDetalhes = modal.querySelector(
-      "input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais']"
-    );
-    if (!campoDetalhes) return;
-
-    const blocoNomeRestaurante = Array.from(modal.querySelectorAll("div, p, h3, h4, strong")).find((el) =>
-      /—|\+245/.test(el.textContent || "") && (el.textContent || "").length < 140
-    );
-    const nomeRestaurante = blocoNomeRestaurante ? blocoNomeRestaurante.textContent.trim() : "Restaurante";
-
-    let container = modal.querySelector("#rotagb-cardapio-container");
-    if (!container) {
-      container = document.createElement("div");
-      container.id = "rotagb-cardapio-container";
-      container.style.cssText =
-        "margin:12px 0;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;";
-      campoDetalhes.parentElement.insertBefore(container, campoDetalhes);
-    }
-
-    if (container.dataset.restaurante !== nomeRestaurante) {
-      container.dataset.restaurante = nomeRestaurante;
-      quantidades = {};
-    }
-
-    const itens = obterCardapioAtual(nomeRestaurante);
-    let subtotal = 0;
-
-    const listaHtml = itens
-      .map((item) => {
-        const qtd = quantidades[item.id] || 0;
-        subtotal += qtd * item.preco;
-        const foto = item.img || IMG_FALLBACK;
-        return `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0;">
-            <img
-              src="${foto}"
-              alt="${item.nome}"
-              loading="lazy"
-              onerror="this.onerror=null;this.src='${IMG_FALLBACK}';"
-              style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid #e2e8f0;background:#fff;"
-            />
-            <div style="flex:1;min-width:0;">
-              <div style="font-size:13px;font-weight:700;color:#0f172a;">${item.nome}</div>
-              <div style="font-size:11px;color:#64748b;">${item.desc}</div>
-              <div style="font-size:12px;font-weight:800;color:#047857;margin-top:2px;">${formatarXOF(item.preco)}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-              <button type="button" data-acao="menos" data-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer;">-</button>
-              <span style="min-width:18px;text-align:center;font-size:13px;font-weight:700;">${qtd}</span>
-              <button type="button" data-acao="mais" data-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:800;cursor:pointer;">+</button>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-
-    const total = subtotal > 0 ? subtotal + TAXA_ENTREGA_XOF : 0;
-
-    container.innerHTML = `
-      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:4px;">Menu & Preços Reais</div>
-      ${listaHtml}
-      <div style="margin-top:8px;font-size:12px;color:#334155;">
-        <div style="display:flex;justify-content:space-between;"><span>Comida:</span><strong>${formatarXOF(subtotal)}</strong></div>
-        <div style="display:flex;justify-content:space-between;"><span>Entrega (Mototáxi):</span><strong>${subtotal > 0 ? formatarXOF(TAXA_ENTREGA_XOF) : "0 XOF"}</strong></div>
-        <div style="display:flex;justify-content:space-between;font-size:14px;color:#0f172a;margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;">
-          <span>Total a Pagar:</span><strong>${formatarXOF(total)}</strong>
-        </div>
-      </div>
-    `;
-
-    container.querySelectorAll("button[data-acao]").forEach((btn) => {
-      btn.onclick = () => {
-        const id = btn.dataset.id;
-        const atual = quantidades[id] || 0;
-        quantidades[id] = btn.dataset.acao === "mais" ? atual + 1 : Math.max(0, atual - 1);
-        renderizarCardapio();
-      };
-    });
-  }
-
-  document.addEventListener("click", () => {
-    setTimeout(renderizarCardapio, 80);
-    setTimeout(renderizarCardapio, 250);
-  });
-})();
