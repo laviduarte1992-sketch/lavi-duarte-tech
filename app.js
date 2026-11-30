@@ -3462,18 +3462,68 @@ Total: ${valorFormatado}`
   if (window.__cardapioRestaurantesRotaGB) return;
   window.__cardapioRestaurantesRotaGB = true;
 
+  const IMG_FALLBACK = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=70";
+
   const CARDAPIOS = {
     "A Padeira Africana": [
-      { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita", preco: 4500 },
-      { id: "pa2", nome: "Meia Galinha Cafriela", desc: "Porção individual com acompanhamento", preco: 2500 },
-      { id: "pa3", nome: "Peixe Grelhado do Dia", desc: "Acompanhado de arroz e salada", preco: 4000 },
-      { id: "pa4", nome: "Sumo Natural / Refrigerante", desc: "330ml bem gelado", preco: 750 }
+      {
+        id: "pa1",
+        nome: "Galinha Cafriela Completa",
+        desc: "Com arroz branco ou batata frita",
+        preco: 4500,
+        img: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pa2",
+        nome: "Meia Galinha Cafriela",
+        desc: "Porção individual com acompanhamento",
+        preco: 2500,
+        img: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pa3",
+        nome: "Peixe Grelhado do Dia",
+        desc: "Acompanhado de arroz e salada",
+        preco: 4000,
+        img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pa4",
+        nome: "Sumo Natural / Refrigerante",
+        desc: "330ml bem gelado",
+        preco: 750,
+        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+      }
     ],
     "PADRAO": [
-      { id: "pd1", nome: "Prato Executivo da Casa", desc: "Carne ou peixe com arroz e legumes", preco: 3500 },
-      { id: "pd2", nome: "Frango Assado na Brasa", desc: "Com batata frita e molho da casa", preco: 4000 },
-      { id: "pd3", nome: "Hambúrguer Especial + Batata", desc: "Pão artesanal, carne e queijo", preco: 3000 },
-      { id: "pd4", nome: "Água Mineral / Refrigerante", desc: "Garrafa ou lata", preco: 600 }
+      {
+        id: "pd1",
+        nome: "Prato Executivo da Casa",
+        desc: "Carne ou peixe com arroz e legumes",
+        preco: 3500,
+        img: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pd2",
+        nome: "Frango Assado na Brasa",
+        desc: "Com batata frita e molho da casa",
+        preco: 4000,
+        img: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pd3",
+        nome: "Hambúrguer Especial + Batata",
+        desc: "Pão artesanal, carne e queijo",
+        preco: 3000,
+        img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "pd4",
+        nome: "Água Mineral / Refrigerante",
+        desc: "Garrafa ou lata",
+        preco: 600,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      }
     ]
   };
 
@@ -3500,7 +3550,9 @@ Total: ${valorFormatado}`
     const modal = tituloModal.closest("[role='dialog'], .modal") || tituloModal.parentElement?.parentElement;
     if (!modal) return;
 
-    const campoDetalhes = modal.querySelector("input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais']");
+    const campoDetalhes = modal.querySelector(
+      "input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais']"
+    );
     if (!campoDetalhes) return;
 
     const blocoNomeRestaurante = Array.from(modal.querySelectorAll("div, p, h3, h4, strong")).find((el) =>
@@ -3529,14 +3581,22 @@ Total: ${valorFormatado}`
       .map((item) => {
         const qtd = quantidades[item.id] || 0;
         subtotal += qtd * item.preco;
+        const foto = item.img || IMG_FALLBACK;
         return `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0;">
+            <img
+              src="${foto}"
+              alt="${item.nome}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='${IMG_FALLBACK}';"
+              style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid #e2e8f0;background:#fff;"
+            />
             <div style="flex:1;min-width:0;">
               <div style="font-size:13px;font-weight:700;color:#0f172a;">${item.nome}</div>
               <div style="font-size:11px;color:#64748b;">${item.desc}</div>
               <div style="font-size:12px;font-weight:800;color:#047857;margin-top:2px;">${formatarXOF(item.preco)}</div>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
               <button type="button" data-acao="menos" data-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer;">-</button>
               <span style="min-width:18px;text-align:center;font-size:13px;font-weight:700;">${qtd}</span>
               <button type="button" data-acao="mais" data-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:800;cursor:pointer;">+</button>
