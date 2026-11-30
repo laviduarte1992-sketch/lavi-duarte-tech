@@ -3807,3 +3807,278 @@ Total: ${valorFormatado}`
     timerRender = setTimeout(renderizarCardapio, 140);
   });
 })();
+(function () {
+  if (window.__catalogoMercadoRotaGB) return;
+  window.__catalogoMercadoRotaGB = true;
+
+  const IMG_FALLBACK_MERCADO =
+    "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=200&q=70";
+
+  const LOJAS_MERCADO = {
+    "Mercado Santy Comercial": [
+      {
+        id: "sc1",
+        nome: "Saco de Arroz (5 kg)",
+        desc: "Arroz branco de primeira necessidade",
+        preco: 4500,
+        img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "sc2",
+        nome: "Óleo Alimentar (1 L)",
+        desc: "Óleo vegetal para cozinha diária",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "sc3",
+        nome: "Açúcar Cristalizado (1 kg)",
+        desc: "Pacote para pequeno-almoço e casa",
+        preco: 1100,
+        img: "https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "sc4",
+        nome: "Dúzia de Ovos Frescos (12 un.)",
+        desc: "Embalagem com 12 ovos",
+        preco: 2200,
+        img: "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "sc5",
+        nome: "Fardo de Água Mineral (6 x 1.5L)",
+        desc: "Água potável engarrafada",
+        preco: 2400,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "sc6",
+        nome: "Sabão em Barra / Detergente Casa",
+        desc: "Essencial de limpeza e higiene doméstica",
+        preco: 850,
+        img: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "Mercearia Central Bissau": [
+      {
+        id: "mc1",
+        nome: "Arroz Parboilizado (5 kg)",
+        desc: "Saco para refeições da família",
+        preco: 4300,
+        img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "mc2",
+        nome: "Massa Esparguete (500g x 3)",
+        desc: "Pack económico de massas alimentícias",
+        preco: 1650,
+        img: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "mc3",
+        nome: "Leite Condensado / Leite em Pó",
+        desc: "Lata ou pacote de consumo diário",
+        preco: 1800,
+        img: "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "mc4",
+        nome: "Batatas & Cebolas Frescas",
+        desc: "Cabaz essencial de cozinha",
+        preco: 1800,
+        img: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "PADRAO": [
+      {
+        id: "mp1",
+        nome: "Saco de Arroz (5 kg)",
+        desc: "Produto essencial de mercearia",
+        preco: 4500,
+        img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "mp2",
+        nome: "Óleo Alimentar (1 L)",
+        desc: "Garrafa para cozinha",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "mp3",
+        nome: "Açúcar / Farinha (1 kg)",
+        desc: "Consumo doméstico diário",
+        preco: 1100,
+        img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "mp4",
+        nome: "Água Mineral (6 x 1.5L)",
+        desc: "Fardo de água potável",
+        preco: 2400,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      }
+    ]
+  };
+
+  const TAXA_ENTREGA_MERCADO_XOF = 1000;
+  let qtdMercado = {};
+  let ultimaLojaMercado = "";
+  let timerMercado = null;
+
+  function normalizarTexto(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function formatarXOF(valor) {
+    return valor.toLocaleString("pt-PT") + " XOF";
+  }
+
+  function encontrarModalMercado() {
+    const candidatos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).filter((el) => {
+      if (el.id === "rotagb-mercado-container" || el.closest("#rotagb-mercado-container")) return false;
+      const txt = normalizarTexto(el.textContent);
+      return (
+        txt.includes("mercado santy") ||
+        txt.includes("mercearia") ||
+        (txt.includes("mercado") && (txt.includes("bissau") || txt.includes("produtos") || txt.includes("compras")))
+      );
+    });
+
+    for (const el of candidatos) {
+      const modal = el.closest("[role='dialog'], .modal") || el.parentElement?.parentElement;
+      if (!modal) continue;
+
+      const temRestaurante = Array.from(modal.querySelectorAll("h1, h2, h3, h4, div, span")).some((n) =>
+        /restaurantes\s+principais\s+em\s+bissau/i.test((n.textContent || "").trim())
+      );
+      if (!temRestaurante) return modal;
+    }
+    return null;
+  }
+
+  function detectarLojaMercado(modal) {
+    const chaves = Object.keys(LOJAS_MERCADO).filter((k) => k !== "PADRAO");
+    const elementos = Array.from(modal.querySelectorAll("div, p, h1, h2, h3, h4, span, strong"));
+
+    for (const el of elementos) {
+      if (el.id === "rotagb-mercado-container" || el.closest("#rotagb-mercado-container")) continue;
+      if (el.children.length > 2) continue;
+
+      const textoLimpo = normalizarTexto(el.textContent);
+      if (!textoLimpo || textoLimpo.length > 150) continue;
+
+      for (const chave of chaves) {
+        if (textoLimpo.includes(normalizarTexto(chave))) {
+          return chave;
+        }
+      }
+    }
+    return "PADRAO";
+  }
+
+  function renderizarMercado() {
+    const modal = encontrarModalMercado();
+    if (!modal) return;
+
+    // Remove qualquer menu de restaurante que tenha sido injetado por engano neste modal
+    const menuRestauranteErrado = modal.querySelector("#rotagb-cardapio-container");
+    if (menuRestauranteErrado) menuRestauranteErrado.remove();
+
+    const chaveLoja = detectarLojaMercado(modal);
+    const produtos = LOJAS_MERCADO[chaveLoja] || LOJAS_MERCADO["PADRAO"];
+
+    let container = modal.querySelector("#rotagb-mercado-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "rotagb-mercado-container";
+      container.style.cssText =
+        "margin:12px 0;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;";
+
+      const campoDetalhes = modal.querySelector(
+        "input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais'], input[type='text'], textarea"
+      );
+      if (campoDetalhes && campoDetalhes.parentElement) {
+        campoDetalhes.parentElement.insertBefore(container, campoDetalhes);
+      } else {
+        modal.appendChild(container);
+      }
+    }
+
+    if (ultimaLojaMercado !== chaveLoja) {
+      ultimaLojaMercado = chaveLoja;
+      qtdMercado = {};
+    }
+
+    let subtotal = 0;
+
+    const itensHtml = produtos
+      .map((item) => {
+        const qtd = qtdMercado[item.id] || 0;
+        subtotal += qtd * item.preco;
+        const foto = item.img || IMG_FALLBACK_MERCADO;
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0;">
+            <img
+              src="${foto}"
+              alt="${item.nome}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='${IMG_FALLBACK_MERCADO}';"
+              style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid #e2e8f0;background:#fff;"
+            />
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:#0f172a;">${item.nome}</div>
+              <div style="font-size:11px;color:#64748b;">${item.desc}</div>
+              <div style="font-size:12px;font-weight:800;color:#047857;margin-top:2px;">${formatarXOF(item.preco)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" data-mk-acao="menos" data-mk-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer;">-</button>
+              <span style="min-width:18px;text-align:center;font-size:13px;font-weight:700;">${qtd}</span>
+              <button type="button" data-mk-acao="mais" data-mk-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:800;cursor:pointer;">+</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const total = subtotal > 0 ? subtotal + TAXA_ENTREGA_MERCADO_XOF : 0;
+
+    container.innerHTML = `
+      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:4px;">Produtos & Preços — ${chaveLoja}</div>
+      ${itensHtml}
+      <div style="margin-top:8px;font-size:12px;color:#334155;">
+        <div style="display:flex;justify-content:space-between;"><span>Produtos:</span><strong>${formatarXOF(subtotal)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Entrega (Mototáxi):</span><strong>${subtotal > 0 ? formatarXOF(TAXA_ENTREGA_MERCADO_XOF) : "0 XOF"}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:#0f172a;margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;">
+          <span>Total a Pagar:</span><strong>${formatarXOF(total)}</strong>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("button[data-mk-acao]").forEach((btn) => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const id = btn.dataset.mkId;
+        const atual = qtdMercado[id] || 0;
+        qtdMercado[id] = btn.dataset.mkAcao === "mais" ? atual + 1 : Math.max(0, atual - 1);
+        renderizarMercado();
+      };
+    });
+  }
+
+  document.addEventListener("click", (ev) => {
+    if (
+      ev.target &&
+      ev.target.closest &&
+      (ev.target.closest("#rotagb-mercado-container") || ev.target.closest("#rotagb-cardapio-container"))
+    ) {
+      return;
+    }
+    clearTimeout(timerMercado);
+    timerMercado = setTimeout(renderizarMercado, 150);
+  });
+})();
