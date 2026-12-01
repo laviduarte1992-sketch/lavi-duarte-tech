@@ -4433,9 +4433,25 @@ Total: ${valorFormatado}`
   if (window.__imagemCartaoTaxiRotaGB) return;
   window.__imagemCartaoTaxiRotaGB = true;
 
-  // Se tiver o ficheiro da imagem antiga guardado na pasta do projeto, coloque aqui (ex.: "./assets/taxi-sign.jpg")
-  const IMG_TAXI_PADRAO =
-    "https://images.unsplash.com/photo-1511919884226-fade39734ada?auto=format&fit=crop&w=300&q=75";
+  const IMG_TAXI_SVG =
+    "data:image/svg+xml;charset=UTF-8," +
+    encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <rect width="120" height="120" rx="20" fill="#fef3c7"/>
+        <rect x="42" y="18" width="36" height="14" rx="4" fill="#111827"/>
+        <text x="60" y="29" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="900" fill="#facc15">TAXI</text>
+        <path d="M26 64 L35 40 C37 36 41 34 45 34 L75 34 C79 34 83 36 85 40 L94 64 Z" fill="#facc15" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M39 41 L45 39 L75 39 L81 41 L86 54 L34 54 Z" fill="#1e293b"/>
+        <rect x="20" y="62" width="80" height="22" rx="8" fill="#facc15" stroke="#111827" stroke-width="3"/>
+        <rect x="27" y="68" width="14" height="7" rx="2" fill="#ffffff"/>
+        <rect x="79" y="68" width="14" height="7" rx="2" fill="#fef08a"/>
+        <rect x="47" y="70" width="26" height="5" rx="2" fill="#111827"/>
+        <circle cx="36" cy="86" r="10" fill="#111827"/>
+        <circle cx="36" cy="86" r="4" fill="#cbd5e1"/>
+        <circle cx="84" cy="86" r="10" fill="#111827"/>
+        <circle cx="84" cy="86" r="4" fill="#cbd5e1"/>
+      </svg>
+    `);
 
   let timerTaxi = null;
 
@@ -4452,8 +4468,7 @@ Total: ${valorFormatado}`
 
     const rotulos = Array.from(document.querySelectorAll("div, span, p, button, a, h2, h3, h4")).filter((el) => {
       if (el.children.length > 1) return false;
-      const t = normalizar(el.textContent);
-      return t === "taxi";
+      return normalizar(el.textContent) === "taxi";
     });
 
     for (const rotulo of rotulos) {
@@ -4465,13 +4480,15 @@ Total: ${valorFormatado}`
 
       const img = cartao.querySelector("img");
       if (img) {
-        img.referrerPolicy = "no-referrer";
+        img.alt = "Táxi";
+        img.style.display = "block";
+        img.style.objectFit = "contain";
         img.onerror = function () {
           this.onerror = null;
-          this.src = IMG_TAXI_PADRAO;
+          this.src = IMG_TAXI_SVG;
         };
-        if (img.src !== IMG_TAXI_PADRAO) {
-          img.src = IMG_TAXI_PADRAO;
+        if (img.src !== IMG_TAXI_SVG) {
+          img.src = IMG_TAXI_SVG;
         }
       }
     }
