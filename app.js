@@ -4179,3 +4179,277 @@ Total: ${valorFormatado}`
     timerFotoLoja = setTimeout(atualizarFotoLoja, 150);
   });
 })();
+(function () {
+  if (window.__lojasConvenienciaRotaGB) return;
+  window.__lojasConvenienciaRotaGB = true;
+
+  const IMG_LOJA_CONV_PADRAO =
+    "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75";
+
+  const IMG_PROD_CONV_PADRAO =
+    "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70";
+
+  const FOTOS_LOJAS_CONVENIENCIA = {
+    "convenience store bissau":
+      "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75",
+    "express":
+      "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=75",
+    "conveniencia":
+      "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=75"
+  };
+
+  const PRODUTOS_CONVENIENCIA = {
+    "Convenience Store Bissau": [
+      {
+        id: "cv1",
+        nome: "Bebidas Frescas Sortidas (Pack 6)",
+        desc: "Refrigerantes ou sumos bem gelados para entrega rápida",
+        preco: 3600,
+        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cv2",
+        nome: "Saco de Gelo para Refrescos / Eventos",
+        desc: "Gelo limpo embalado para festas e casa",
+        preco: 1200,
+        img: "https://images.unsplash.com/photo-1581006852262-e4307cf6283a?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cv3",
+        nome: "Água Mineral Fresca (6 x 1.5L)",
+        desc: "Água potável engarrafada",
+        preco: 2400,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cv4",
+        nome: "Bolachas, Snacks & Chocolates",
+        desc: "Seleção rápida para lanche ou viagem",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cv5",
+        nome: "Café / Bebida Energética Lata",
+        desc: "Opção rápida para trabalho ou noite",
+        preco: 1300,
+        img: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "PADRAO": [
+      {
+        id: "cvp1",
+        nome: "Bebidas Frescas (Unidade / Pack)",
+        desc: "Bebidas geladas de conveniência",
+        preco: 1000,
+        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cvp2",
+        nome: "Saco de Gelo",
+        desc: "Gelo embalado pronto a usar",
+        preco: 1200,
+        img: "https://images.unsplash.com/photo-1581006852262-e4307cf6283a?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "cvp3",
+        nome: "Bolachas & Snacks Rápidos",
+        desc: "Artigos de conveniência para o dia a dia",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=200&q=70"
+      }
+    ]
+  };
+
+  const TAXA_ENTREGA_CONV_XOF = 1000;
+  let qtdConveniencia = {};
+  let ultimaLojaConv = "";
+  let timerConv = null;
+
+  function normalizarTexto(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function formatarXOF(valor) {
+    return valor.toLocaleString("pt-PT") + " XOF";
+  }
+
+  function encontrarModalConveniencia() {
+    const titulo = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).find((el) => {
+      if (el.id === "rotagb-conveniencia-container" || el.closest("#rotagb-conveniencia-container")) return false;
+      const txt = normalizarTexto(el.textContent);
+      return txt === "lojas de conveniencia" || txt.includes("lojas de conveniencia");
+    });
+    if (!titulo) return null;
+
+    return titulo.closest("[role='dialog'], .modal") || titulo.parentElement?.parentElement || null;
+  }
+
+  function detectarLojaConveniencia(modal) {
+    const chaves = Object.keys(PRODUTOS_CONVENIENCIA).filter((k) => k !== "PADRAO");
+    const elementos = Array.from(modal.querySelectorAll("div, p, h1, h2, h3, h4, span, strong"));
+
+    for (const el of elementos) {
+      if (el.id === "rotagb-conveniencia-container" || el.closest("#rotagb-conveniencia-container")) continue;
+      if (el.children.length > 2) continue;
+
+      const textoLimpo = normalizarTexto(el.textContent);
+      if (!textoLimpo || textoLimpo.length > 160) continue;
+
+      for (const chave of chaves) {
+        if (textoLimpo.includes(normalizarTexto(chave))) {
+          return chave;
+        }
+      }
+    }
+
+    const linhaNome = elementos.find((el) => {
+      if (el.id === "rotagb-conveniencia-container" || el.closest("#rotagb-conveniencia-container")) return false;
+      if (el.children.length > 2) return false;
+      const t = (el.textContent || "").trim();
+      return t.includes("—") && t.length < 130;
+    });
+
+    return linhaNome ? linhaNome.textContent.split("—")[0].trim() : "Convenience Store Bissau";
+  }
+
+  function atualizarImagemLojaConveniencia(modal) {
+    const textoModal = normalizarTexto(modal.textContent);
+    let fotoLoja = IMG_LOJA_CONV_PADRAO;
+
+    for (const chave of Object.keys(FOTOS_LOJAS_CONVENIENCIA)) {
+      if (textoModal.includes(chave)) {
+        fotoLoja = FOTOS_LOJAS_CONVENIENCIA[chave];
+        break;
+      }
+    }
+
+    const imgCapa = Array.from(modal.querySelectorAll("img")).find(
+      (img) =>
+        !img.closest("#rotagb-conveniencia-container") &&
+        !img.closest("#rotagb-mercado-container") &&
+        !img.closest("#rotagb-cardapio-container")
+    );
+
+    if (imgCapa) {
+      imgCapa.referrerPolicy = "no-referrer";
+      imgCapa.onerror = function () {
+        this.onerror = null;
+        this.src = IMG_LOJA_CONV_PADRAO;
+      };
+      if (imgCapa.src !== fotoLoja) {
+        imgCapa.src = fotoLoja;
+      }
+    }
+  }
+
+  function renderizarConveniencia() {
+    const modal = encontrarModalConveniencia();
+    if (!modal) return;
+
+    // Remove blocos errados de mercado ou restaurante caso tenham entrado neste modal
+    const blocoMercadoErrado = modal.querySelector("#rotagb-mercado-container");
+    if (blocoMercadoErrado) blocoMercadoErrado.remove();
+
+    const blocoRestauranteErrado = modal.querySelector("#rotagb-cardapio-container");
+    if (blocoRestauranteErrado) blocoRestauranteErrado.remove();
+
+    atualizarImagemLojaConveniencia(modal);
+
+    const campoDetalhes = modal.querySelector(
+      "input[placeholder*='detalhes adicionais'], textarea[placeholder*='detalhes adicionais']"
+    );
+    if (!campoDetalhes) return;
+
+    const nomeLoja = detectarLojaConveniencia(modal);
+    const produtos = PRODUTOS_CONVENIENCIA[nomeLoja] || PRODUTOS_CONVENIENCIA["PADRAO"];
+
+    let container = modal.querySelector("#rotagb-conveniencia-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "rotagb-conveniencia-container";
+      container.style.cssText =
+        "margin:12px 0;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;";
+      campoDetalhes.parentElement.insertBefore(container, campoDetalhes);
+    }
+
+    if (ultimaLojaConv !== nomeLoja) {
+      ultimaLojaConv = nomeLoja;
+      qtdConveniencia = {};
+    }
+
+    let subtotal = 0;
+
+    const itensHtml = produtos
+      .map((item) => {
+        const qtd = qtdConveniencia[item.id] || 0;
+        subtotal += qtd * item.preco;
+        const foto = item.img || IMG_PROD_CONV_PADRAO;
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0;">
+            <img
+              src="${foto}"
+              alt="${item.nome}"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              onerror="this.onerror=null;this.src='${IMG_PROD_CONV_PADRAO}';"
+              style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid #e2e8f0;background:#fff;"
+            />
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:#0f172a;">${item.nome}</div>
+              <div style="font-size:11px;color:#64748b;">${item.desc}</div>
+              <div style="font-size:12px;font-weight:800;color:#047857;margin-top:2px;">${formatarXOF(item.preco)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" data-cv-acao="menos" data-cv-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer;">-</button>
+              <span style="min-width:18px;text-align:center;font-size:13px;font-weight:700;">${qtd}</span>
+              <button type="button" data-cv-acao="mais" data-cv-id="${item.id}" style="width:28px;height:28px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:800;cursor:pointer;">+</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const total = subtotal > 0 ? subtotal + TAXA_ENTREGA_CONV_XOF : 0;
+
+    container.innerHTML = `
+      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:4px;">Conveniência & Preços — ${nomeLoja}</div>
+      ${itensHtml}
+      <div style="margin-top:8px;font-size:12px;color:#334155;">
+        <div style="display:flex;justify-content:space-between;"><span>Produtos:</span><strong>${formatarXOF(subtotal)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Entrega (Mototáxi):</span><strong>${subtotal > 0 ? formatarXOF(TAXA_ENTREGA_CONV_XOF) : "0 XOF"}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:#0f172a;margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;">
+          <span>Total a Pagar:</span><strong>${formatarXOF(total)}</strong>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("button[data-cv-acao]").forEach((btn) => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const id = btn.dataset.cvId;
+        const atual = qtdConveniencia[id] || 0;
+        qtdConveniencia[id] = btn.dataset.cvAcao === "mais" ? atual + 1 : Math.max(0, atual - 1);
+        renderizarConveniencia();
+      };
+    });
+  }
+
+  document.addEventListener("click", (ev) => {
+    if (
+      ev.target &&
+      ev.target.closest &&
+      (ev.target.closest("#rotagb-conveniencia-container") ||
+        ev.target.closest("#rotagb-mercado-container") ||
+        ev.target.closest("#rotagb-cardapio-container"))
+    ) {
+      return;
+    }
+    clearTimeout(timerConv);
+    timerConv = setTimeout(renderizarConveniencia, 150);
+  });
+})();
