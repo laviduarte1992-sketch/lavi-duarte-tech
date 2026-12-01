@@ -4628,3 +4628,265 @@ Total: ${valorFormatado}`
 
   executarFarmacias();
 })();
+(function () {
+  if (window.__voosBookingRotaGB) return;
+  window.__voosBookingRotaGB = true;
+
+  const STYLE_ID = "rotagb-voos-booking-style";
+  const BARRA_ID = "rotagb-booking-bar";
+  let timerVoos = null;
+
+  function normalizar(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function injetarEstilosBooking() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      #${BARRA_ID} {
+        background: linear-gradient(180deg, #003580 0%, #0057b8 100%);
+        border-radius: 14px;
+        padding: 12px;
+        margin: 10px 0 14px 0;
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(0, 53, 128, 0.18);
+      }
+      #${BARRA_ID} .bk-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        background: #febb02;
+        padding: 4px;
+        border-radius: 10px;
+      }
+      @media (min-width: 640px) {
+        #${BARRA_ID} .bk-grid {
+          grid-template-columns: 1.1fr 1.1fr 1.2fr 1.1fr auto;
+          align-items: stretch;
+        }
+      }
+      #${BARRA_ID} .bk-field {
+        background: #ffffff;
+        color: #1a1a1a;
+        border-radius: 7px;
+        padding: 7px 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+      }
+      #${BARRA_ID} .bk-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #595959;
+        margin-bottom: 2px;
+      }
+      #${BARRA_ID} .bk-val {
+        font-size: 13px;
+        font-weight: 700;
+        color: #003580;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #${BARRA_ID} .bk-sub {
+        font-size: 11px;
+        color: #475569;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #${BARRA_ID} .bk-btn {
+        background: #006ce4;
+        color: #ffffff;
+        border: none;
+        border-radius: 7px;
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      #${BARRA_ID} .bk-btn:hover {
+        background: #0057b8;
+      }
+      #${BARRA_ID} .bk-footer-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+        font-size: 11px;
+        color: #e2e8f0;
+      }
+      #${BARRA_ID} .bk-chip {
+        background: rgba(255, 255, 255, 0.14);
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function encontrarModalVoos() {
+    const marcador = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p, button")).find(
+      (el) => {
+        if (el.id === BARRA_ID || el.closest("#" + BARRA_ID)) return false;
+        const t = normalizar(el.textContent);
+        return (
+          t.includes("voos internacionais") ||
+          t.includes("pesquisar voos & datas") ||
+          t.includes("inverter origem e destino")
+        );
+      }
+    );
+    if (!marcador) return null;
+    return marcador.closest("[role='dialog'], .modal") || marcador.parentElement?.parentElement || null;
+  }
+
+  function lerResumoAtualVoos(modal) {
+    const inputs = Array.from(modal.querySelectorAll("input, select"));
+    let origem = "Bissau (OXB)";
+    let destino = "Escolher destino";
+    let dataIda = "";
+    let dataVolta = "";
+    let passageiros = "1 Passageiro";
+    let classe = "Económica";
+
+    for (const inp of inputs) {
+      if (inp.closest("#" + BARRA_ID)) continue;
+      const val = (inp.value || "").trim();
+      const ph = normalizar(inp.placeholder || "");
+      const txtSel =
+        inp.tagName === "SELECT" && inp.options[inp.selectedIndex]
+          ? (inp.options[inp.selectedIndex].textContent || "").trim()
+          : "";
+
+      if (val.includes("OXB") || val.toLowerCase().includes("bissau")) {
+        origem = val;
+      } else if (inp.type === "date" && !dataIda && val) {
+        dataIda = val;
+      } else if (inp.type === "date" && dataIda && !dataVolta && val) {
+        dataVolta = val;
+      } else if (val && !val.includes("OXB") && inp.type === "text" && ph.includes("destino")) {
+        destino = val;
+      } else if (txtSel && normalizar(txtSel).includes("passageir")) {
+        passageiros = txtSel;
+      } else if (txtSel && (normalizar(txtSel).includes("econom") || normalizar(txtSel).includes("execut") || normalizar(txtSel).includes("primeira"))) {
+        classe = txtSel.replace(/^classe:\s*/i, "");
+      }
+    }
+
+    const textoModal = modal.textContent || "";
+    const matchDestinoTexto = textoModal.match(/OXB\)\s*→\s*([^\s(:]+)/i);
+    if (destino === "Escolher destino" && matchDestinoTexto && matchDestinoTexto[1]) {
+      destino = matchDestinoTexto[1];
+    }
+
+    const matchClasseTexto = textoModal.match(/Classe:\s*([A-Za-zÀ-ÿ]+)/i);
+    if (matchClasseTexto && matchClasseTexto[1]) {
+      classe = matchClasseTexto[1];
+    }
+
+    const datasResumo = dataVolta ? `${dataIda} → ${dataVolta}` : dataIda || "Selecionar data";
+    return { origem, destino, datasResumo, passageiros, classe };
+  }
+
+  function atualizarBarraBooking() {
+    const modal = encontrarModalVoos();
+    if (!modal) return;
+
+    injetarEstilosBooking();
+
+    const info = lerResumoAtualVoos(modal);
+    let barra = modal.querySelector("#" + BARRA_ID);
+
+    if (!barra) {
+      barra = document.createElement("div");
+      barra.id = BARRA_ID;
+      const tituloEl =
+        Array.from(modal.querySelectorAll("h1, h2, h3, h4")).find((h) =>
+          normalizar(h.textContent).includes("voos internacionais")
+        ) || modal.firstElementChild;
+
+      if (tituloEl && tituloEl.parentElement) {
+        tituloEl.parentElement.insertBefore(barra, tituloEl.nextSibling);
+      } else {
+        modal.prepend(barra);
+      }
+    }
+
+    barra.innerHTML = `
+      <div class="bk-grid">
+        <div class="bk-field">
+          <span class="bk-label">Origem</span>
+          <span class="bk-val">${info.origem}</span>
+          <span class="bk-sub">Partida</span>
+        </div>
+        <div class="bk-field">
+          <span class="bk-label">Destino</span>
+          <span class="bk-val">${info.destino}</span>
+          <span class="bk-sub">Chegada</span>
+        </div>
+        <div class="bk-field">
+          <span class="bk-label">Datas</span>
+          <span class="bk-val">${info.datasResumo}</span>
+          <span class="bk-sub">Preços em XOF</span>
+        </div>
+        <div class="bk-field">
+          <span class="bk-label">Viajantes & Classe</span>
+          <span class="bk-val">${info.passageiros}</span>
+          <span class="bk-sub">${info.classe}</span>
+        </div>
+        <button type="button" class="bk-btn" data-bk-pesquisar="1">
+          <span>Pesquisar</span>
+        </button>
+      </div>
+      <div class="bk-footer-row">
+        <span class="bk-chip">Estilo Booking • ROTA GB</span>
+        <span>Escolha a data e avance para Dados do Passageiro</span>
+      </div>
+    `;
+
+    const btnPesquisarBk = barra.querySelector("[data-bk-pesquisar]");
+    if (btnPesquisarBk) {
+      btnPesquisarBk.onclick = (ev) => {
+        ev.stopPropagation();
+        const btnOriginal = Array.from(modal.querySelectorAll("button")).find((b) =>
+          normalizar(b.textContent).includes("pesquisar voos")
+        );
+        if (btnOriginal) btnOriginal.click();
+      };
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", atualizarBarraBooking);
+  window.addEventListener("load", atualizarBarraBooking);
+  document.addEventListener("click", (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest("#" + BARRA_ID)) {
+      const ehBotao = ev.target.closest("[data-bk-pesquisar]");
+      if (!ehBotao) return;
+    }
+    clearTimeout(timerVoos);
+    timerVoos = setTimeout(atualizarBarraBooking, 180);
+  });
+  document.addEventListener("input", () => {
+    clearTimeout(timerVoos);
+    timerVoos = setTimeout(atualizarBarraBooking, 200);
+  });
+
+  atualizarBarraBooking();
+})();
