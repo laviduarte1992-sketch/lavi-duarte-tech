@@ -4498,11 +4498,18 @@ Total: ${valorFormatado}`
   if (window.__farmaciasRotaGB) return;
   window.__farmaciasRotaGB = true;
 
-  const IMG_FARMACIA_SIMBOLO =
-    "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=300&q=75";
-
-  const IMG_FARMACIA_FALLBACK =
-    "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=300&q=75";
+  // Símbolo internacional de farmácia (cruz verde + taça de Hígia + serpente branca)
+  const SIMBOLO_FARMACIA_SVG =
+    "data:image/svg+xml;charset=UTF-8," +
+    encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <rect width="200" height="200" fill="#ffffff"/>
+        <rect x="70" y="0" width="60" height="200" fill="#008000"/>
+        <rect x="0" y="70" width="200" height="60" fill="#008000"/>
+        <path d="M100 34 C86 34 80 45 84 55 C87 62 96 65 98 73 C100 81 82 88 81 102 C80 115 95 120 97 128 L103 128 C102 117 88 112 89 101 C90 90 108 84 106 72 C104 62 94 59 91 52 C88 46 92 40 100 40 C106 40 110 44 111 48 L117 46 C115 39 109 34 100 34 Z" fill="#ffffff"/>
+        <path d="M68 104 C68 119 82 128 97 129 L97 156 L78 161 L78 166 L122 166 L122 161 L103 156 L103 129 C118 128 132 119 132 104 Z" fill="#ffffff"/>
+      </svg>
+    `);
 
   let timerFarmacia = null;
 
@@ -4514,38 +4521,53 @@ Total: ${valorFormatado}`
       .trim();
   }
 
+  function ehRotuloExatoFarmacias(el) {
+    if (!el || el.children.length > 0) return false;
+    return normalizar(el.textContent) === "farmacias";
+  }
+
+  function encontrarCartaoIsoladoFarmacias() {
+    const candidatos = Array.from(document.querySelectorAll("div, span, p, button, a, h2, h3, h4")).filter(
+      ehRotuloExatoFarmacias
+    );
+
+    for (const rotulo of candidatos) {
+      let atual = rotulo.parentElement;
+      for (let passo = 0; passo < 3 && atual; passo++) {
+        const textoBloco = normalizar(atual.textContent);
+        const temOutrosServicos =
+          textoBloco.includes("restaurantes") ||
+          textoBloco.includes("mercado") ||
+          textoBloco.includes("conveniencia") ||
+          textoBloco.includes("taxi");
+
+        const imgs = Array.from(atual.querySelectorAll("img"));
+        if (!temOutrosServicos && imgs.length === 1) {
+          return imgs[0];
+        }
+        atual = atual.parentElement;
+      }
+    }
+    return null;
+  }
+
   function atualizarImagemCartaoFarmacias() {
     if (document.querySelector("[role='dialog'], .modal")) return;
 
-    const rotulos = Array.from(document.querySelectorAll("div, span, p, button, a, h2, h3, h4")).filter((el) => {
-      if (el.children.length > 1) return false;
-      return normalizar(el.textContent) === "farmacias";
-    });
+    const imgFarmacia = encontrarCartaoIsoladoFarmacias();
+    if (!imgFarmacia) return;
 
-    for (const rotulo of rotulos) {
-      const cartao =
-        rotulo.closest("button, a, [role='button']") ||
-        rotulo.parentElement?.parentElement ||
-        rotulo.parentElement;
-      if (!cartao) continue;
-
-      const img = cartao.querySelector("img");
-      if (img) {
-        img.alt = "Farmácias";
-        img.style.display = "block";
-        img.style.objectFit = "cover";
-        img.style.borderRadius = "14px";
-        img.referrerPolicy = "no-referrer";
-        img.onerror = function () {
-          if (this.dataset.farmFallback !== "1") {
-            this.dataset.farmFallback = "1";
-            this.src = IMG_FARMACIA_FALLBACK;
-          }
-        };
-        if (img.src !== IMG_FARMACIA_SIMBOLO && img.dataset.farmFallback !== "1") {
-          img.src = IMG_FARMACIA_SIMBOLO;
-        }
-      }
+    imgFarmacia.alt = "Farmácias";
+    imgFarmacia.style.display = "block";
+    imgFarmacia.style.objectFit = "contain";
+    imgFarmacia.style.backgroundColor = "#ffffff";
+    imgFarmacia.style.borderRadius = "14px";
+    imgFarmacia.onerror = function () {
+      this.onerror = null;
+      this.src = SIMBOLO_FARMACIA_SVG;
+    };
+    if (imgFarmacia.src !== SIMBOLO_FARMACIA_SVG) {
+      imgFarmacia.src = SIMBOLO_FARMACIA_SVG;
     }
   }
 
@@ -4559,11 +4581,8 @@ Total: ${valorFormatado}`
 
     const modal = titulo.closest("[role='dialog'], .modal") || titulo.parentElement?.parentElement;
     if (!modal) return;
-
     if (modal.querySelector("#rotagb-farmacia-pagamento")) return;
-
-    const temPagamento = normalizar(modal.textContent).includes("metodo de pagamento");
-    if (temPagamento) return;
+    if (normalizar(modal.textContent).includes("metodo de pagamento")) return;
 
     const alvoInsercao =
       modal.querySelector("input[placeholder*='receita'], input[placeholder*='medicamento'], textarea") ||
