@@ -4106,48 +4106,20 @@ Total: ${valorFormatado}`
     "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75";
 
   const IMG_PROD_CONV_PADRAO =
-    "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70";
+    "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=200&q=70";
 
   const FOTOS_LOJAS_CONVENIENCIA = {
-    "loja rapida 24/7":
-      "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75",
-    "posto shel":
-      "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=75",
     "convenience store bissau":
-      "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=75"
+      "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75",
+    "kiosk bissau corner":
+      "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=75",
+    "loja rapida 24/7":
+      "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=75",
+    "posto shel":
+      "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=75"
   };
 
   const PRODUTOS_CONVENIENCIA = {
-    "Loja Rápida 24/7": [
-      {
-        id: "lr1",
-        nome: "Bebidas Frescas em Lata / Garrafa",
-        desc: "Refrigerantes e sumos bem gelados no posto",
-        preco: 800,
-        img: "https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "lr2",
-        nome: "Saco de Gelo em Cubos",
-        desc: "Gelo pronto para bebidas, churrasco e eventos",
-        preco: 1200,
-        img: "https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "lr3",
-        nome: "Água Mineral Gelada (1.5L)",
-        desc: "Garrafa fresca para viagem ou casa",
-        preco: 600,
-        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "lr4",
-        nome: "Snacks, Bolachas & Chocolates",
-        desc: "Para abastecimento rápido a qualquer hora",
-        preco: 1500,
-        img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=200&q=70"
-      }
-    ],
     "Convenience Store Bissau": [
       {
         id: "cv1",
@@ -4161,7 +4133,7 @@ Total: ${valorFormatado}`
         nome: "Saco de Gelo para Eventos",
         desc: "Gelo limpo embalado para festas e casa",
         preco: 1200,
-        img: "https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=200&q=70"
+        img: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cv3",
@@ -4178,6 +4150,66 @@ Total: ${valorFormatado}`
         img: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=200&q=70"
       }
     ],
+    "Kiosk Bissau Corner": [
+      {
+        id: "kb1",
+        nome: "Bebidas Frescas em Lata",
+        desc: "Latas bem geladas para entrega rápida",
+        preco: 900,
+        img: "https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "kb2",
+        nome: "Saco de Gelo para Eventos",
+        desc: "Gelo limpo embalado para festas e casa",
+        preco: 1200,
+        img: "https://images.unsplash.com/photo-1546171753-97d7676e4602?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "kb3",
+        nome: "Sumos & Refrescos Gelados",
+        desc: "Opções frescas do quiosque",
+        preco: 1100,
+        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "kb4",
+        nome: "Bolachas & Snacks Rápidos",
+        desc: "Artigos práticos para o dia a dia",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
+    "Loja Rápida 24/7": [
+      {
+        id: "lr1",
+        nome: "Bebidas Frescas em Lata / Garrafa",
+        desc: "Refrigerantes e sumos bem gelados no posto",
+        preco: 800,
+        img: "https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "lr2",
+        nome: "Saco de Gelo em Cubos",
+        desc: "Gelo pronto para bebidas, churrasco e eventos",
+        preco: 1200,
+        img: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "lr3",
+        nome: "Água Mineral Gelada (1.5L)",
+        desc: "Garrafa fresca para viagem ou casa",
+        preco: 600,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "lr4",
+        nome: "Snacks, Bolachas & Chocolates",
+        desc: "Para abastecimento rápido a qualquer hora",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
     "PADRAO": [
       {
         id: "cvp1",
@@ -4186,12 +4218,12 @@ Total: ${valorFormatado}`
         preco: 900,
         img: "https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=200&q=70"
       },
-     {
-        id: "cv2",
-        nome: "Saco de Gelo para Eventos",
-        desc: "Gelo limpo embalado para festas e casa",
+      {
+        id: "cvp2",
+        nome: "Saco de Gelo",
+        desc: "Gelo embalado pronto a usar",
         preco: 1200,
-        img: "https://images.unsplash.com/photo-1518611507436-f9221403cca2?auto=format&fit=crop&w=200&q=70"
+        img: "https://images.unsplash.com/photo-1546171753-97d7676e4602?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cvp3",
