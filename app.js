@@ -4644,6 +4644,18 @@ Total: ${valorFormatado}`
       .trim();
   }
 
+  function estaVisivel(el) {
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    const style = window.getComputedStyle(el);
+    return (
+      rect.width > 0 &&
+      rect.height > 0 &&
+      style.display !== "none" &&
+      style.visibility !== "hidden"
+    );
+  }
+
   function injetarEstilosBooking() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
@@ -4714,20 +4726,25 @@ Total: ${valorFormatado}`
     document.head.appendChild(style);
   }
 
-  function encontrarModalVoos() {
-    const marcador = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p, button")).find(
+  function encontrarModalVoosAberto() {
+    const titulos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).filter(
       (el) => {
         if (el.id === BARRA_ID || el.closest("#" + BARRA_ID)) return false;
+        if (!estaVisivel(el)) return false;
         const t = normalizar(el.textContent);
-        return (
-          t.includes("voos internacionais") ||
-          t.includes("pesquisar voos & datas") ||
-          t.includes("inverter origem e destino")
-        );
+        return t.includes("voos internacionais") && t.length < 90;
       }
     );
-    if (!marcador) return null;
-    return marcador.closest("[role='dialog'], .modal") || marcador.parentElement?.parentElement || null;
+
+    for (const titulo of titulos) {
+      const dialog =
+        titulo.closest("[role='dialog'], .modal, [aria-modal='true']") ||
+        titulo.parentElement?.closest("div[style*='fixed'], div[class*='modal'], div[class*='dialog']");
+      if (dialog && estaVisivel(dialog)) {
+        return { modal: dialog, tituloEl: titulo };
+      }
+    }
+    return null;
   }
 
   function lerResumoAtualVoos(modal) {
@@ -4736,7 +4753,6 @@ Total: ${valorFormatado}`
     let destino = "Destino";
     let dataIda = "";
     let dataVolta = "";
-    let passageiros = "1 Passageiro • Económica";
     let qtdPass = "1 Passageiro";
     let classe = "Económica";
 
@@ -4780,44 +4796,44 @@ Total: ${valorFormatado}`
       classe = matchClasseTexto[1];
     }
 
-    passageiros = `${qtdPass} • ${classe}`;
+    const passageiros = `${qtdPass} • ${classe}`;
     const datasResumo = dataVolta ? `${dataIda} - ${dataVolta}` : dataIda || "Data";
     return { origem, destino, datasResumo, passageiros };
   }
 
-  function inserirAbaixoCabecalho(modal, barra) {
-    const linhaTitulo = Array.from(modal.querySelectorAll("h1, h2, h3, h4, div")).find((el) => {
-      if (el.id === BARRA_ID || el.closest("#" + BARRA_ID)) return false;
-      const t = normalizar(el.textContent);
-      return t.startsWith("voos internacionais") && el.getBoundingClientRect().width > 120;
-    });
-
-    if (linhaTitulo && linhaTitulo.parentElement) {
-      const alvo =
-        linhaTitulo.parentElement.style && linhaTitulo.parentElement.style.display === "flex"
-          ? linhaTitulo.parentElement
-          : linhaTitulo;
-      if (alvo.parentElement) {
-        alvo.parentElement.insertBefore(barra, alvo.nextSibling);
-        return;
-      }
-    }
-    modal.prepend(barra);
-  }
-
   function atualizarBarraBooking() {
-    const modal = encontrarModalVoos();
-    if (!modal) return;
+    const achado = encontrarModalVoosAberto();
+    const barraExistente = document.getElementById(BARRA_ID);
+
+    if (!achado) {
+      if (barraExistente) {
+        barraExistente.style.display = "none";
+      }
+      return;
+    }
 
     injetarEstilosBooking();
 
+    const { modal, tituloEl } = achado;
     const info = lerResumoAtualVoos(modal);
-    let barra = modal.querySelector("#" + BARRA_ID);
+    let barra = barraExistente;
 
     if (!barra) {
       barra = document.createElement("div");
       barra.id = BARRA_ID;
-      inserirAbaixoCabecalho(modal, barra);
+    }
+
+    barra.style.display = "block";
+
+    const alvoLinha =
+      tituloEl.parentElement &&
+      tituloEl.parentElement !== modal &&
+      window.getComputedStyle(tituloEl.parentElement).display === "flex"
+        ? tituloEl.parentElement
+        : tituloEl;
+
+    if (alvoLinha && alvoLinha.parentElement && barra.parentElement !== alvoLinha.parentElement) {
+      alvoLinha.parentElement.insertBefore(barra, alvoLinha.nextSibling);
     }
 
     barra.innerHTML = `
