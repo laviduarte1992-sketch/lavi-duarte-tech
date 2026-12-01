@@ -4433,8 +4433,9 @@ Total: ${valorFormatado}`
   if (window.__imagemCartaoTaxiRotaGB) return;
   window.__imagemCartaoTaxiRotaGB = true;
 
+  // Se tiver o ficheiro da imagem antiga guardado na pasta do projeto, coloque aqui (ex.: "./assets/taxi-sign.jpg")
   const IMG_TAXI_PADRAO =
-    "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=300&q=75";
+    "https://images.unsplash.com/photo-1511919884226-fade39734ada?auto=format&fit=crop&w=300&q=75";
 
   let timerTaxi = null;
 
@@ -4447,7 +4448,6 @@ Total: ${valorFormatado}`
   }
 
   function restaurarImagemTaxi() {
-    // Nunca mexe em imagens dentro de modais abertos
     if (document.querySelector("[role='dialog'], .modal")) return;
 
     const rotulos = Array.from(document.querySelectorAll("div, span, p, button, a, h2, h3, h4")).filter((el) => {
