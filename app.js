@@ -3815,6 +3815,36 @@ Total: ${valorFormatado}`
     "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=200&q=70";
 
   const LOJAS_MERCADO = {
+    "Loja Comercial Bissau Center": [
+      {
+        id: "bc1",
+        nome: "Ventoinha de Pé / Mesa",
+        desc: "Essencial para o calor em Bissau",
+        preco: 18500,
+        img: "https://images.unsplash.com/photo-1585338447937-7082f8fc763d?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bc2",
+        nome: "Ferro de Engomar a Vapor",
+        desc: "Base antiaderente para roupa diária",
+        preco: 9500,
+        img: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bc3",
+        nome: "Chaleira Elétrica / Jarro",
+        desc: "Ferve água rápido para chá e café",
+        preco: 11000,
+        img: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bc4",
+        nome: "Extensão Elétrica + Pilhas / Lâmpada LED",
+        desc: "Utilidades práticas para casa e escritório",
+        preco: 4500,
+        img: "https://images.unsplash.com/photo-1565814329452-e1efa11c5b89?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
     "Mercado Santy Comercial": [
       {
         id: "sc1",
@@ -3850,13 +3880,6 @@ Total: ${valorFormatado}`
         desc: "Água potável engarrafada",
         preco: 2400,
         img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "sc6",
-        nome: "Sabão em Barra / Detergente Casa",
-        desc: "Essencial de limpeza e higiene doméstica",
-        preco: 850,
-        img: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=200&q=70"
       }
     ],
     "Mercearia Central Bissau": [
@@ -3864,29 +3887,29 @@ Total: ${valorFormatado}`
         id: "mc1",
         nome: "Arroz Parboilizado (5 kg)",
         desc: "Saco para refeições da família",
-        preco: 4300,
+        preco: 4250,
         img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "mc2",
-        nome: "Massa Esparguete (500g x 3)",
-        desc: "Pack económico de massas alimentícias",
-        preco: 1650,
+        nome: "Massa Esparguete (Pack 3 un.)",
+        desc: "Pacotes de massa para refeições rápidas",
+        preco: 1600,
         img: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "mc3",
-        nome: "Leite Condensado / Leite em Pó",
+        nome: "Leite em Pó / Condensado",
         desc: "Lata ou pacote de consumo diário",
-        preco: 1800,
+        preco: 1850,
         img: "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "mc4",
-        nome: "Batatas & Cebolas Frescas",
-        desc: "Cabaz essencial de cozinha",
-        preco: 1800,
-        img: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=200&q=70"
+        nome: "Sabão em Barra & Detergente",
+        desc: "Limpeza e higiene para casa",
+        preco: 900,
+        img: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=200&q=70"
       }
     ],
     "PADRAO": [
@@ -3906,13 +3929,6 @@ Total: ${valorFormatado}`
       },
       {
         id: "mp3",
-        nome: "Açúcar / Farinha (1 kg)",
-        desc: "Consumo doméstico diário",
-        preco: 1100,
-        img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "mp4",
         nome: "Água Mineral (6 x 1.5L)",
         desc: "Fardo de água potável",
         preco: 2400,
@@ -3958,14 +3974,23 @@ Total: ${valorFormatado}`
       if (el.children.length > 2) continue;
 
       const textoLimpo = normalizarTexto(el.textContent);
-      if (!textoLimpo || textoLimpo.length > 150) continue;
+      if (!textoLimpo || textoLimpo.length > 160) continue;
 
       for (const chave of chaves) {
-        if (textoLimpo.includes(normalizarTexto(chave))) {
+        const chaveNorm = normalizarTexto(chave);
+        const palavrasChave = chaveNorm
+          .split(/\s+/)
+          .filter((p) => p.length > 3 && !["loja", "comercial", "mercado", "mercearia", "bissau", "center"].includes(p));
+
+        if (
+          textoLimpo.includes(chaveNorm) ||
+          (palavrasChave.length > 0 && palavrasChave.every((p) => textoLimpo.includes(p)))
+        ) {
           return chave;
         }
       }
     }
+
     return "PADRAO";
   }
 
