@@ -4186,12 +4186,12 @@ Total: ${valorFormatado}`
         preco: 900,
         img: "https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=200&q=70"
       },
-      {
-        id: "cvp2",
-        nome: "Saco de Gelo",
-        desc: "Gelo embalado pronto a usar",
+     {
+        id: "cv2",
+        nome: "Saco de Gelo para Eventos",
+        desc: "Gelo limpo embalado para festas e casa",
         preco: 1200,
-        img: "https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=200&q=70"
+        img: "https://images.unsplash.com/photo-1518611507436-f9221403cca2?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cvp3",
