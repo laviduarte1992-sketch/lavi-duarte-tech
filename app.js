@@ -4628,3 +4628,283 @@ Total: ${valorFormatado}`
 
   executarFarmacias();
 })();
+(function () {
+  if (window.__voosBookingRotaGB) return;
+  window.__voosBookingRotaGB = true;
+
+  const STYLE_ID = "rotagb-voos-booking-style";
+  const BARRA_ID = "rotagb-booking-bar";
+  let timerVoos = null;
+
+  function normalizar(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function estaVisivel(el) {
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    const style = window.getComputedStyle(el);
+    return (
+      rect.width > 0 &&
+      rect.height > 0 &&
+      style.display !== "none" &&
+      style.visibility !== "hidden"
+    );
+  }
+
+  function injetarEstilosBooking() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      #${BARRA_ID} {
+        width: 100%;
+        box-sizing: border-box;
+        background: linear-gradient(135deg, #003580 0%, #0057b8 100%);
+        border-radius: 14px;
+        padding: 10px;
+        margin: 10px 0 14px 0;
+        box-shadow: 0 8px 20px rgba(0, 53, 128, 0.16);
+        clear: both;
+      }
+      #${BARRA_ID} .bk-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        background: #febb02;
+        padding: 5px;
+        border-radius: 11px;
+      }
+      @media (min-width: 820px) {
+        #${BARRA_ID} .bk-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+          align-items: stretch;
+        }
+      }
+      #${BARRA_ID} .bk-field {
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 8px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        border: 1px solid rgba(0, 53, 128, 0.08);
+      }
+      #${BARRA_ID} .bk-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #64748b;
+        margin-bottom: 2px;
+      }
+      #${BARRA_ID} .bk-val {
+        font-size: 13px;
+        font-weight: 800;
+        color: #003580;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #${BARRA_ID} .bk-btn {
+        grid-column: 1 / -1;
+        background: #006ce4;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 11px 16px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background 0.15s ease, transform 0.1s ease;
+      }
+      @media (min-width: 820px) {
+        #${BARRA_ID} .bk-btn {
+          grid-column: auto;
+          padding: 10px 18px;
+        }
+      }
+      #${BARRA_ID} .bk-btn:hover {
+        background: #0057b8;
+      }
+      #${BARRA_ID} .bk-btn:active {
+        transform: scale(0.99);
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function encontrarModalVoosAberto() {
+    const titulos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).filter(
+      (el) => {
+        if (el.id === BARRA_ID || el.closest("#" + BARRA_ID)) return false;
+        if (!estaVisivel(el)) return false;
+        const t = normalizar(el.textContent);
+        return t.includes("voos internacionais") && t.length < 90;
+      }
+    );
+
+    for (const titulo of titulos) {
+      const dialog =
+        titulo.closest("[role='dialog'], .modal, [aria-modal='true']") ||
+        titulo.parentElement?.closest("div[style*='fixed'], div[class*='modal'], div[class*='dialog']");
+      if (dialog && estaVisivel(dialog)) {
+        return { modal: dialog, tituloEl: titulo };
+      }
+    }
+    return null;
+  }
+
+  function formatarDataCurta(valor) {
+    if (!valor) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+      const partes = valor.split("-");
+      return `${partes[2]}/${partes[1]}`;
+    }
+    return valor.slice(0, 10);
+  }
+
+  function lerResumoAtualVoos(modal) {
+    const inputs = Array.from(modal.querySelectorAll("input, select"));
+    let origem = "Bissau (OXB)";
+    let destino = "Destino";
+    let dataIda = "";
+    let dataVolta = "";
+    let qtdPass = "1 Pass.";
+    let classe = "Económica";
+
+    for (const inp of inputs) {
+      if (inp.closest("#" + BARRA_ID)) continue;
+      const val = (inp.value || "").trim();
+      const ph = normalizar(inp.placeholder || "");
+      const txtSel =
+        inp.tagName === "SELECT" && inp.options[inp.selectedIndex]
+          ? (inp.options[inp.selectedIndex].textContent || "").trim()
+          : "";
+
+      if (val.includes("OXB") || val.toLowerCase().includes("bissau")) {
+        origem = val;
+      } else if (inp.type === "date" && !dataIda && val) {
+        dataIda = formatarDataCurta(val);
+      } else if (inp.type === "date" && dataIda && !dataVolta && val) {
+        dataVolta = formatarDataCurta(val);
+      } else if (val && !val.includes("OXB") && inp.type === "text" && ph.includes("destino")) {
+        destino = val;
+      } else if (txtSel && normalizar(txtSel).includes("passageir")) {
+        qtdPass = txtSel.replace(/passageiros?/i, "Pass.").trim();
+      } else if (
+        txtSel &&
+        (normalizar(txtSel).includes("econom") ||
+          normalizar(txtSel).includes("execut") ||
+          normalizar(txtSel).includes("primeira"))
+      ) {
+        classe = txtSel.replace(/^classe:\s*/i, "");
+      }
+    }
+
+    const textoModal = modal.textContent || "";
+    const matchDestinoTexto = textoModal.match(/OXB\)\s*→\s*([^\s(:]+)/i);
+    if (destino === "Destino" && matchDestinoTexto && matchDestinoTexto[1]) {
+      destino = matchDestinoTexto[1];
+    }
+
+    const matchClasseTexto = textoModal.match(/Classe:\s*([A-Za-zÀ-ÿ]+)/i);
+    if (matchClasseTexto && matchClasseTexto[1]) {
+      classe = matchClasseTexto[1];
+    }
+
+    const passageiros = `${qtdPass} • ${classe}`;
+    const datasResumo = dataVolta ? `${dataIda} - ${dataVolta}` : dataIda || "Data";
+    return { origem, destino, datasResumo, passageiros };
+  }
+
+  function atualizarBarraBooking() {
+    const achado = encontrarModalVoosAberto();
+    const barraExistente = document.getElementById(BARRA_ID);
+
+    if (!achado) {
+      if (barraExistente) {
+        barraExistente.style.display = "none";
+      }
+      return;
+    }
+
+    injetarEstilosBooking();
+
+    const { modal, tituloEl } = achado;
+    const info = lerResumoAtualVoos(modal);
+    let barra = barraExistente;
+
+    if (!barra) {
+      barra = document.createElement("div");
+      barra.id = BARRA_ID;
+    }
+
+    barra.style.display = "block";
+
+    const alvoLinha =
+      tituloEl.parentElement &&
+      tituloEl.parentElement !== modal &&
+      window.getComputedStyle(tituloEl.parentElement).display === "flex"
+        ? tituloEl.parentElement
+        : tituloEl;
+
+    if (alvoLinha && alvoLinha.parentElement && barra.parentElement !== alvoLinha.parentElement) {
+      alvoLinha.parentElement.insertBefore(barra, alvoLinha.nextSibling);
+    }
+
+    barra.innerHTML = `
+      <div class="bk-grid">
+        <div class="bk-field">
+          <span class="bk-label">Origem</span>
+          <span class="bk-val">${info.origem}</span>
+        </div>
+        <div class="bk-field">
+          <span class="bk-label">Destino</span>
+          <span class="bk-val">${info.destino}</span>
+        </div>
+        <div class="bk-field">
+          <span class="bk-label">Datas</span>
+          <span class="bk-val">${info.datasResumo}</span>
+        </div>
+        <div class="bk-field">
+          <span class="bk-label">Passageiros</span>
+          <span class="bk-val">${info.passageiros}</span>
+        </div>
+        <button type="button" class="bk-btn" data-bk-pesquisar="1">Pesquisar</button>
+      </div>
+    `;
+
+    const btnPesquisarBk = barra.querySelector("[data-bk-pesquisar]");
+    if (btnPesquisarBk) {
+      btnPesquisarBk.onclick = (ev) => {
+        ev.stopPropagation();
+        const btnOriginal = Array.from(modal.querySelectorAll("button")).find((b) =>
+          normalizar(b.textContent).includes("pesquisar voos")
+        );
+        if (btnOriginal) btnOriginal.click();
+      };
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", atualizarBarraBooking);
+  window.addEventListener("load", atualizarBarraBooking);
+  document.addEventListener("click", (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest("#" + BARRA_ID)) {
+      if (!ev.target.closest("[data-bk-pesquisar]")) return;
+    }
+    clearTimeout(timerVoos);
+    timerVoos = setTimeout(atualizarBarraBooking, 180);
+  });
+  document.addEventListener("input", () => {
+    clearTimeout(timerVoos);
+    timerVoos = setTimeout(atualizarBarraBooking, 200);
+  });
+
+  atualizarBarraBooking();
+})();
