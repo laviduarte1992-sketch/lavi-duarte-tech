@@ -3818,31 +3818,45 @@ Total: ${valorFormatado}`
     "Loja Comercial Bissau Center": [
       {
         id: "bc1",
-        nome: "Ventoinha de Pé / Mesa",
-        desc: "Essencial para o calor em Bissau",
-        preco: 18500,
-        img: "https://images.unsplash.com/photo-1585338447937-7082f8fc763d?auto=format&fit=crop&w=200&q=70"
+        nome: "Saco de Arroz (5 kg)",
+        desc: "Alimento base para refeições diárias",
+        preco: 4500,
+        img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "bc2",
+        nome: "Óleo Alimentar (1 L)",
+        desc: "Óleo vegetal para cozinha",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bc3",
+        nome: "Açúcar Cristalizado (1 kg)",
+        desc: "Consumo essencial para casa",
+        preco: 1100,
+        img: "https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bc4",
+        nome: "Fardo de Água Mineral (6 x 1.5L)",
+        desc: "Água potável engarrafada",
+        preco: 2400,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "bc5",
         nome: "Ferro de Engomar a Vapor",
-        desc: "Base antiaderente para roupa diária",
+        desc: "Variedade prática para roupa diária",
         preco: 9500,
         img: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=200&q=70"
       },
       {
-        id: "bc3",
+        id: "bc6",
         nome: "Chaleira Elétrica / Jarro",
-        desc: "Ferve água rápido para chá e café",
+        desc: "Aquece água rápido para chá e café",
         preco: 11000,
         img: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "bc4",
-        nome: "Extensão Elétrica + Pilhas / Lâmpada LED",
-        desc: "Utilidades práticas para casa e escritório",
-        preco: 4500,
-        img: "https://images.unsplash.com/photo-1565814329452-e1efa11c5b89?auto=format&fit=crop&w=200&q=70"
       }
     ],
     "Mercado Santy Comercial": [
@@ -3862,24 +3876,17 @@ Total: ${valorFormatado}`
       },
       {
         id: "sc3",
-        nome: "Açúcar Cristalizado (1 kg)",
-        desc: "Pacote para pequeno-almoço e casa",
-        preco: 1100,
-        img: "https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "sc4",
         nome: "Dúzia de Ovos Frescos (12 un.)",
         desc: "Embalagem com 12 ovos",
         preco: 2200,
         img: "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=200&q=70"
       },
       {
-        id: "sc5",
-        nome: "Fardo de Água Mineral (6 x 1.5L)",
-        desc: "Água potável engarrafada",
-        preco: 2400,
-        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+        id: "sc4",
+        nome: "Sabão em Barra / Detergente Casa",
+        desc: "Limpeza e higiene doméstica",
+        preco: 850,
+        img: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=200&q=70"
       }
     ],
     "Mercearia Central Bissau": [
@@ -3900,23 +3907,23 @@ Total: ${valorFormatado}`
       {
         id: "mc3",
         nome: "Leite em Pó / Condensado",
-        desc: "Lata ou pacote de consumo diário",
+        desc: "Lata ou embalagem de consumo diário",
         preco: 1850,
         img: "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "mc4",
-        nome: "Sabão em Barra & Detergente",
-        desc: "Limpeza e higiene para casa",
-        preco: 900,
-        img: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=200&q=70"
+        nome: "Batatas & Cebolas Frescas",
+        desc: "Cabaz essencial de cozinha",
+        preco: 1750,
+        img: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=200&q=70"
       }
     ],
     "PADRAO": [
       {
         id: "mp1",
         nome: "Saco de Arroz (5 kg)",
-        desc: "Produto essencial de mercearia",
+        desc: "Alimento essencial de mercearia",
         preco: 4500,
         img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=70"
       },
