@@ -4429,3 +4429,60 @@ Total: ${valorFormatado}`
     timerConv = setTimeout(renderizarConveniencia, 150);
   });
 })();
+(function () {
+  if (window.__imagemCartaoTaxiRotaGB) return;
+  window.__imagemCartaoTaxiRotaGB = true;
+
+  const IMG_TAXI_PADRAO =
+    "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=300&q=75";
+
+  let timerTaxi = null;
+
+  function normalizar(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function restaurarImagemTaxi() {
+    // Nunca mexe em imagens dentro de modais abertos
+    if (document.querySelector("[role='dialog'], .modal")) return;
+
+    const rotulos = Array.from(document.querySelectorAll("div, span, p, button, a, h2, h3, h4")).filter((el) => {
+      if (el.children.length > 1) return false;
+      const t = normalizar(el.textContent);
+      return t === "taxi";
+    });
+
+    for (const rotulo of rotulos) {
+      const cartao =
+        rotulo.closest("button, a, [role='button']") ||
+        rotulo.parentElement?.parentElement ||
+        rotulo.parentElement;
+      if (!cartao) continue;
+
+      const img = cartao.querySelector("img");
+      if (img) {
+        img.referrerPolicy = "no-referrer";
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = IMG_TAXI_PADRAO;
+        };
+        if (img.src !== IMG_TAXI_PADRAO) {
+          img.src = IMG_TAXI_PADRAO;
+        }
+      }
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", restaurarImagemTaxi);
+  window.addEventListener("load", restaurarImagemTaxi);
+  document.addEventListener("click", () => {
+    clearTimeout(timerTaxi);
+    timerTaxi = setTimeout(restaurarImagemTaxi, 200);
+  });
+
+  restaurarImagemTaxi();
+})();
