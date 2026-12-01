@@ -4650,32 +4650,33 @@ Total: ${valorFormatado}`
     style.id = STYLE_ID;
     style.textContent = `
       #${BARRA_ID} {
-        background: linear-gradient(180deg, #003580 0%, #0057b8 100%);
-        border-radius: 14px;
-        padding: 12px;
+        width: 100%;
+        box-sizing: border-box;
+        background: #003580;
+        border-radius: 12px;
+        padding: 8px;
         margin: 10px 0 14px 0;
-        color: #ffffff;
-        box-shadow: 0 6px 18px rgba(0, 53, 128, 0.18);
+        clear: both;
       }
       #${BARRA_ID} .bk-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        grid-template-columns: 1fr;
+        gap: 4px;
         background: #febb02;
         padding: 4px;
-        border-radius: 10px;
+        border-radius: 9px;
       }
-      @media (min-width: 640px) {
+      @media (min-width: 720px) {
         #${BARRA_ID} .bk-grid {
-          grid-template-columns: 1.1fr 1.1fr 1.2fr 1.1fr auto;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
           align-items: stretch;
         }
       }
       #${BARRA_ID} .bk-field {
         background: #ffffff;
-        color: #1a1a1a;
-        border-radius: 7px;
-        padding: 7px 10px;
+        color: #111827;
+        border-radius: 6px;
+        padding: 8px 10px;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -4684,8 +4685,6 @@ Total: ${valorFormatado}`
       #${BARRA_ID} .bk-label {
         font-size: 10px;
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
         color: #595959;
         margin-bottom: 2px;
       }
@@ -4697,45 +4696,19 @@ Total: ${valorFormatado}`
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      #${BARRA_ID} .bk-sub {
-        font-size: 11px;
-        color: #475569;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
       #${BARRA_ID} .bk-btn {
         background: #006ce4;
         color: #ffffff;
         border: none;
-        border-radius: 7px;
+        border-radius: 6px;
         padding: 10px 14px;
         font-size: 13px;
         font-weight: 800;
         cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
+        white-space: nowrap;
       }
       #${BARRA_ID} .bk-btn:hover {
         background: #0057b8;
-      }
-      #${BARRA_ID} .bk-footer-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-top: 8px;
-        font-size: 11px;
-        color: #e2e8f0;
-      }
-      #${BARRA_ID} .bk-chip {
-        background: rgba(255, 255, 255, 0.14);
-        padding: 3px 8px;
-        border-radius: 999px;
-        font-weight: 600;
       }
     `;
     document.head.appendChild(style);
@@ -4760,10 +4733,11 @@ Total: ${valorFormatado}`
   function lerResumoAtualVoos(modal) {
     const inputs = Array.from(modal.querySelectorAll("input, select"));
     let origem = "Bissau (OXB)";
-    let destino = "Escolher destino";
+    let destino = "Destino";
     let dataIda = "";
     let dataVolta = "";
-    let passageiros = "1 Passageiro";
+    let passageiros = "1 Passageiro • Económica";
+    let qtdPass = "1 Passageiro";
     let classe = "Económica";
 
     for (const inp of inputs) {
@@ -4784,15 +4758,20 @@ Total: ${valorFormatado}`
       } else if (val && !val.includes("OXB") && inp.type === "text" && ph.includes("destino")) {
         destino = val;
       } else if (txtSel && normalizar(txtSel).includes("passageir")) {
-        passageiros = txtSel;
-      } else if (txtSel && (normalizar(txtSel).includes("econom") || normalizar(txtSel).includes("execut") || normalizar(txtSel).includes("primeira"))) {
+        qtdPass = txtSel;
+      } else if (
+        txtSel &&
+        (normalizar(txtSel).includes("econom") ||
+          normalizar(txtSel).includes("execut") ||
+          normalizar(txtSel).includes("primeira"))
+      ) {
         classe = txtSel.replace(/^classe:\s*/i, "");
       }
     }
 
     const textoModal = modal.textContent || "";
     const matchDestinoTexto = textoModal.match(/OXB\)\s*→\s*([^\s(:]+)/i);
-    if (destino === "Escolher destino" && matchDestinoTexto && matchDestinoTexto[1]) {
+    if (destino === "Destino" && matchDestinoTexto && matchDestinoTexto[1]) {
       destino = matchDestinoTexto[1];
     }
 
@@ -4801,8 +4780,29 @@ Total: ${valorFormatado}`
       classe = matchClasseTexto[1];
     }
 
-    const datasResumo = dataVolta ? `${dataIda} → ${dataVolta}` : dataIda || "Selecionar data";
-    return { origem, destino, datasResumo, passageiros, classe };
+    passageiros = `${qtdPass} • ${classe}`;
+    const datasResumo = dataVolta ? `${dataIda} - ${dataVolta}` : dataIda || "Data";
+    return { origem, destino, datasResumo, passageiros };
+  }
+
+  function inserirAbaixoCabecalho(modal, barra) {
+    const linhaTitulo = Array.from(modal.querySelectorAll("h1, h2, h3, h4, div")).find((el) => {
+      if (el.id === BARRA_ID || el.closest("#" + BARRA_ID)) return false;
+      const t = normalizar(el.textContent);
+      return t.startsWith("voos internacionais") && el.getBoundingClientRect().width > 120;
+    });
+
+    if (linhaTitulo && linhaTitulo.parentElement) {
+      const alvo =
+        linhaTitulo.parentElement.style && linhaTitulo.parentElement.style.display === "flex"
+          ? linhaTitulo.parentElement
+          : linhaTitulo;
+      if (alvo.parentElement) {
+        alvo.parentElement.insertBefore(barra, alvo.nextSibling);
+        return;
+      }
+    }
+    modal.prepend(barra);
   }
 
   function atualizarBarraBooking() {
@@ -4817,16 +4817,7 @@ Total: ${valorFormatado}`
     if (!barra) {
       barra = document.createElement("div");
       barra.id = BARRA_ID;
-      const tituloEl =
-        Array.from(modal.querySelectorAll("h1, h2, h3, h4")).find((h) =>
-          normalizar(h.textContent).includes("voos internacionais")
-        ) || modal.firstElementChild;
-
-      if (tituloEl && tituloEl.parentElement) {
-        tituloEl.parentElement.insertBefore(barra, tituloEl.nextSibling);
-      } else {
-        modal.prepend(barra);
-      }
+      inserirAbaixoCabecalho(modal, barra);
     }
 
     barra.innerHTML = `
@@ -4834,30 +4825,20 @@ Total: ${valorFormatado}`
         <div class="bk-field">
           <span class="bk-label">Origem</span>
           <span class="bk-val">${info.origem}</span>
-          <span class="bk-sub">Partida</span>
         </div>
         <div class="bk-field">
           <span class="bk-label">Destino</span>
           <span class="bk-val">${info.destino}</span>
-          <span class="bk-sub">Chegada</span>
         </div>
         <div class="bk-field">
           <span class="bk-label">Datas</span>
           <span class="bk-val">${info.datasResumo}</span>
-          <span class="bk-sub">Preços em XOF</span>
         </div>
         <div class="bk-field">
-          <span class="bk-label">Viajantes & Classe</span>
+          <span class="bk-label">Passageiros</span>
           <span class="bk-val">${info.passageiros}</span>
-          <span class="bk-sub">${info.classe}</span>
         </div>
-        <button type="button" class="bk-btn" data-bk-pesquisar="1">
-          <span>Pesquisar</span>
-        </button>
-      </div>
-      <div class="bk-footer-row">
-        <span class="bk-chip">Estilo Booking • ROTA GB</span>
-        <span>Escolha a data e avance para Dados do Passageiro</span>
+        <button type="button" class="bk-btn" data-bk-pesquisar="1">Pesquisar</button>
       </div>
     `;
 
@@ -4877,8 +4858,7 @@ Total: ${valorFormatado}`
   window.addEventListener("load", atualizarBarraBooking);
   document.addEventListener("click", (ev) => {
     if (ev.target && ev.target.closest && ev.target.closest("#" + BARRA_ID)) {
-      const ehBotao = ev.target.closest("[data-bk-pesquisar]");
-      if (!ehBotao) return;
+      if (!ev.target.closest("[data-bk-pesquisar]")) return;
     }
     clearTimeout(timerVoos);
     timerVoos = setTimeout(atualizarBarraBooking, 180);
