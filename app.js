@@ -4494,3 +4494,118 @@ Total: ${valorFormatado}`
 
   restaurarImagemTaxi();
 })();
+(function () {
+  if (window.__farmaciasRotaGB) return;
+  window.__farmaciasRotaGB = true;
+
+  const IMG_FARMACIA_SIMBOLO =
+    "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=300&q=75";
+
+  const IMG_FARMACIA_FALLBACK =
+    "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=300&q=75";
+
+  let timerFarmacia = null;
+
+  function normalizar(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function atualizarImagemCartaoFarmacias() {
+    if (document.querySelector("[role='dialog'], .modal")) return;
+
+    const rotulos = Array.from(document.querySelectorAll("div, span, p, button, a, h2, h3, h4")).filter((el) => {
+      if (el.children.length > 1) return false;
+      return normalizar(el.textContent) === "farmacias";
+    });
+
+    for (const rotulo of rotulos) {
+      const cartao =
+        rotulo.closest("button, a, [role='button']") ||
+        rotulo.parentElement?.parentElement ||
+        rotulo.parentElement;
+      if (!cartao) continue;
+
+      const img = cartao.querySelector("img");
+      if (img) {
+        img.alt = "Farmácias";
+        img.style.display = "block";
+        img.style.objectFit = "cover";
+        img.style.borderRadius = "14px";
+        img.referrerPolicy = "no-referrer";
+        img.onerror = function () {
+          if (this.dataset.farmFallback !== "1") {
+            this.dataset.farmFallback = "1";
+            this.src = IMG_FARMACIA_FALLBACK;
+          }
+        };
+        if (img.src !== IMG_FARMACIA_SIMBOLO && img.dataset.farmFallback !== "1") {
+          img.src = IMG_FARMACIA_SIMBOLO;
+        }
+      }
+    }
+  }
+
+  function garantirPagamentoFarmacia() {
+    const titulo = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).find((el) => {
+      if (el.id === "rotagb-farmacia-pagamento" || el.closest("#rotagb-farmacia-pagamento")) return false;
+      const t = normalizar(el.textContent);
+      return t.includes("farmacias principais em bissau") || t.includes("entrar na farmacia");
+    });
+    if (!titulo) return;
+
+    const modal = titulo.closest("[role='dialog'], .modal") || titulo.parentElement?.parentElement;
+    if (!modal) return;
+
+    if (modal.querySelector("#rotagb-farmacia-pagamento")) return;
+
+    const temPagamento = normalizar(modal.textContent).includes("metodo de pagamento");
+    if (temPagamento) return;
+
+    const alvoInsercao =
+      modal.querySelector("input[placeholder*='receita'], input[placeholder*='medicamento'], textarea") ||
+      Array.from(modal.querySelectorAll("button")).find((b) => normalizar(b.textContent).includes("cancelar"));
+
+    if (!alvoInsercao || !alvoInsercao.parentElement) return;
+
+    const blocoPag = document.createElement("div");
+    blocoPag.id = "rotagb-farmacia-pagamento";
+    blocoPag.style.cssText =
+      "margin:12px 0;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;text-align:left;";
+
+    blocoPag.innerHTML = `
+      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">Método de Pagamento</div>
+      <select id="rotagb-farm-metodo" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;color:#0f172a;margin-bottom:8px;">
+        <option value="Orange Money">Orange Money</option>
+        <option value="Telecel">Telecel</option>
+        <option value="Dinheiro na Entrega">Dinheiro na Entrega</option>
+      </select>
+      <input
+        id="rotagb-farm-telefone"
+        type="tel"
+        placeholder="Número Orange Money / Telecel (+245...)"
+        style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;color:#0f172a;"
+      />
+    `;
+
+    alvoInsercao.parentElement.insertBefore(blocoPag, alvoInsercao.nextSibling);
+  }
+
+  function executarFarmacias() {
+    atualizarImagemCartaoFarmacias();
+    garantirPagamentoFarmacia();
+  }
+
+  document.addEventListener("DOMContentLoaded", executarFarmacias);
+  window.addEventListener("load", executarFarmacias);
+  document.addEventListener("click", (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest("#rotagb-farmacia-pagamento")) return;
+    clearTimeout(timerFarmacia);
+    timerFarmacia = setTimeout(executarFarmacias, 180);
+  });
+
+  executarFarmacias();
+})();
