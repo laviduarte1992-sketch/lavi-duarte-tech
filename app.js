@@ -4098,3 +4098,84 @@ Total: ${valorFormatado}`
     timerMercado = setTimeout(renderizarMercado, 150);
   });
 })();
+(function () {
+  if (window.__fotosLojasMercadoRotaGB) return;
+  window.__fotosLojasMercadoRotaGB = true;
+
+  const FOTO_LOJA_FALLBACK =
+    "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=75";
+
+  const FOTOS_POR_LOJA = {
+    "supermercado le super":
+      "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=75",
+    "armazem central bandim":
+      "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75"
+  };
+
+  let timerFotoLoja = null;
+
+  function normalizar(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function atualizarFotoLoja() {
+    const titulo = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).find((el) =>
+      normalizar(el.textContent).includes("mercados & lojas em bissau")
+    );
+    if (!titulo) return;
+
+    const modal = titulo.closest("[role='dialog'], .modal") || titulo.parentElement?.parentElement;
+    if (!modal) return;
+
+    const textoModal = normalizar(modal.textContent);
+    let fotoEscolhida = "";
+
+    for (const chave of Object.keys(FOTOS_POR_LOJA)) {
+      if (textoModal.includes(chave)) {
+        fotoEscolhida = FOTOS_POR_LOJA[chave];
+        break;
+      }
+    }
+
+    if (!fotoEscolhida) return;
+
+    const imgLoja = Array.from(modal.querySelectorAll("img")).find(
+      (img) => !img.closest("#rotagb-mercado-container") && !img.closest("#rotagb-cardapio-container")
+    );
+
+    if (imgLoja) {
+      imgLoja.referrerPolicy = "no-referrer";
+      imgLoja.onerror = function () {
+        this.onerror = null;
+        this.src = FOTO_LOJA_FALLBACK;
+      };
+      if (imgLoja.src !== fotoEscolhida) {
+        imgLoja.src = fotoEscolhida;
+      }
+    }
+
+    // Corrige também o título do bloco se estiver a mostrar "Mercearia Central Bissau" no Armazém Central Bandim
+    if (textoModal.includes("armazem central bandim")) {
+      const cabecalhoBloco = modal.querySelector("#rotagb-mercado-container > div");
+      if (cabecalhoBloco && cabecalhoBloco.textContent.includes("Mercearia Central Bissau")) {
+        cabecalhoBloco.textContent = "Produtos & Preços — Armazém Central Bandim";
+      }
+    }
+  }
+
+  document.addEventListener("click", (ev) => {
+    if (
+      ev.target &&
+      ev.target.closest &&
+      (ev.target.closest("#rotagb-mercado-container") || ev.target.closest("#rotagb-cardapio-container"))
+    ) {
+      return;
+    }
+    clearTimeout(timerFotoLoja);
+    timerFotoLoja = setTimeout(atualizarFotoLoja, 150);
+  });
+})();
