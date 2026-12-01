@@ -4628,3 +4628,75 @@ Total: ${valorFormatado}`
 
   executarFarmacias();
 })();
+(function () {
+  if (window.__isolarTransporteRotaGB) return;
+  window.__isolarTransporteRotaGB = true;
+
+  let timerIsolar = null;
+
+  function normalizar(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function ehModalTransporte(modal) {
+    if (!modal) return false;
+    const t = normalizar(modal.textContent);
+    return (
+      t.includes("trip / taxi & moto") ||
+      t.includes("aluguer de carros em bissau") ||
+      t.includes("toca-toca & transportes do interior")
+    );
+  }
+
+  function esconderComidaEmTransporte() {
+    const modais = Array.from(document.querySelectorAll("[role='dialog'], .modal, div")).filter((el) => {
+      if (el === document.body || el === document.documentElement) return false;
+      const t = normalizar(el.textContent);
+      return (
+        t.length < 4000 &&
+        (t.includes("trip / taxi & moto") ||
+          t.includes("aluguer de carros em bissau") ||
+          t.includes("toca-toca & transportes do interior"))
+      );
+    });
+
+    for (const modal of modais) {
+      if (!ehModalTransporte(modal)) continue;
+
+      const blocos = Array.from(modal.querySelectorAll("div, section, article"));
+      for (const bloco of blocos) {
+        if (bloco === modal || bloco.contains(modal)) continue;
+        const tb = normalizar(bloco.textContent);
+
+        const ehBlocoComida =
+          tb.includes("produtos & precos") ||
+          tb.includes("menu & precos reais") ||
+          tb.includes("saco de arroz") ||
+          tb.includes("oleo alimentar") ||
+          tb.includes("galinha cafriela");
+
+        const temTransporte =
+          tb.includes("taxi oficial rota gb") ||
+          tb.includes("carro urbano") ||
+          tb.includes("toca-toca linha");
+
+        if (ehBlocoComida && !temTransporte && tb.length < 1800) {
+          bloco.style.display = "none";
+        }
+      }
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", esconderComidaEmTransporte);
+  window.addEventListener("load", esconderComidaEmTransporte);
+  document.addEventListener("click", () => {
+    clearTimeout(timerIsolar);
+    timerIsolar = setTimeout(esconderComidaEmTransporte, 150);
+  });
+
+  esconderComidaEmTransporte();
+})();
