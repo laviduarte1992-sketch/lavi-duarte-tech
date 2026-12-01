@@ -4099,87 +4099,6 @@ Total: ${valorFormatado}`
   });
 })();
 (function () {
-  if (window.__fotosLojasMercadoRotaGB) return;
-  window.__fotosLojasMercadoRotaGB = true;
-
-  const FOTO_LOJA_FALLBACK =
-    "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=75";
-
-  const FOTOS_POR_LOJA = {
-    "supermercado le super":
-      "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=75",
-    "armazem central bandim":
-      "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75"
-  };
-
-  let timerFotoLoja = null;
-
-  function normalizar(txt) {
-    return (txt || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
-  }
-
-  function atualizarFotoLoja() {
-    const titulo = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p")).find((el) =>
-      normalizar(el.textContent).includes("mercados & lojas em bissau")
-    );
-    if (!titulo) return;
-
-    const modal = titulo.closest("[role='dialog'], .modal") || titulo.parentElement?.parentElement;
-    if (!modal) return;
-
-    const textoModal = normalizar(modal.textContent);
-    let fotoEscolhida = "";
-
-    for (const chave of Object.keys(FOTOS_POR_LOJA)) {
-      if (textoModal.includes(chave)) {
-        fotoEscolhida = FOTOS_POR_LOJA[chave];
-        break;
-      }
-    }
-
-    if (!fotoEscolhida) return;
-
-    const imgLoja = Array.from(modal.querySelectorAll("img")).find(
-      (img) => !img.closest("#rotagb-mercado-container") && !img.closest("#rotagb-cardapio-container")
-    );
-
-    if (imgLoja) {
-      imgLoja.referrerPolicy = "no-referrer";
-      imgLoja.onerror = function () {
-        this.onerror = null;
-        this.src = FOTO_LOJA_FALLBACK;
-      };
-      if (imgLoja.src !== fotoEscolhida) {
-        imgLoja.src = fotoEscolhida;
-      }
-    }
-
-    // Corrige também o título do bloco se estiver a mostrar "Mercearia Central Bissau" no Armazém Central Bandim
-    if (textoModal.includes("armazem central bandim")) {
-      const cabecalhoBloco = modal.querySelector("#rotagb-mercado-container > div");
-      if (cabecalhoBloco && cabecalhoBloco.textContent.includes("Mercearia Central Bissau")) {
-        cabecalhoBloco.textContent = "Produtos & Preços — Armazém Central Bandim";
-      }
-    }
-  }
-
-  document.addEventListener("click", (ev) => {
-    if (
-      ev.target &&
-      ev.target.closest &&
-      (ev.target.closest("#rotagb-mercado-container") || ev.target.closest("#rotagb-cardapio-container"))
-    ) {
-      return;
-    }
-    clearTimeout(timerFotoLoja);
-    timerFotoLoja = setTimeout(atualizarFotoLoja, 150);
-  });
-})();
-(function () {
   if (window.__lojasConvenienciaRotaGB) return;
   window.__lojasConvenienciaRotaGB = true;
 
@@ -4190,47 +4109,70 @@ Total: ${valorFormatado}`
     "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70";
 
   const FOTOS_LOJAS_CONVENIENCIA = {
-    "convenience store bissau":
+    "loja rapida 24/7":
       "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=75",
-    "express":
+    "posto shel":
       "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=75",
-    "conveniencia":
+    "convenience store bissau":
       "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=75"
   };
 
   const PRODUTOS_CONVENIENCIA = {
+    "Loja Rápida 24/7": [
+      {
+        id: "lr1",
+        nome: "Bebidas Frescas em Lata / Garrafa",
+        desc: "Refrigerantes e sumos bem gelados no posto",
+        preco: 800,
+        img: "https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "lr2",
+        nome: "Saco de Gelo em Cubos",
+        desc: "Gelo pronto para bebidas, churrasco e eventos",
+        preco: 1200,
+        img: "https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "lr3",
+        nome: "Água Mineral Gelada (1.5L)",
+        desc: "Garrafa fresca para viagem ou casa",
+        preco: 600,
+        img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
+      },
+      {
+        id: "lr4",
+        nome: "Snacks, Bolachas & Chocolates",
+        desc: "Para abastecimento rápido a qualquer hora",
+        preco: 1500,
+        img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=200&q=70"
+      }
+    ],
     "Convenience Store Bissau": [
       {
         id: "cv1",
-        nome: "Bebidas Frescas Sortidas (Pack 6)",
-        desc: "Refrigerantes ou sumos bem gelados para entrega rápida",
+        nome: "Pack Bebidas Frescas (6 un.)",
+        desc: "Bebidas geladas variadas para entrega rápida",
         preco: 3600,
         img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cv2",
-        nome: "Saco de Gelo para Refrescos / Eventos",
+        nome: "Saco de Gelo para Eventos",
         desc: "Gelo limpo embalado para festas e casa",
         preco: 1200,
-        img: "https://images.unsplash.com/photo-1581006852262-e4307cf6283a?auto=format&fit=crop&w=200&q=70"
+        img: "https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cv3",
-        nome: "Água Mineral Fresca (6 x 1.5L)",
+        nome: "Fardo Água Mineral (6 x 1.5L)",
         desc: "Água potável engarrafada",
         preco: 2400,
         img: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cv4",
-        nome: "Bolachas, Snacks & Chocolates",
-        desc: "Seleção rápida para lanche ou viagem",
-        preco: 1500,
-        img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=200&q=70"
-      },
-      {
-        id: "cv5",
-        nome: "Café / Bebida Energética Lata",
+        nome: "Café / Bebida Energética",
         desc: "Opção rápida para trabalho ou noite",
         preco: 1300,
         img: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=200&q=70"
@@ -4239,17 +4181,17 @@ Total: ${valorFormatado}`
     "PADRAO": [
       {
         id: "cvp1",
-        nome: "Bebidas Frescas (Unidade / Pack)",
+        nome: "Bebidas Frescas",
         desc: "Bebidas geladas de conveniência",
-        preco: 1000,
-        img: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=200&q=70"
+        preco: 900,
+        img: "https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cvp2",
         nome: "Saco de Gelo",
         desc: "Gelo embalado pronto a usar",
         preco: 1200,
-        img: "https://images.unsplash.com/photo-1581006852262-e4307cf6283a?auto=format&fit=crop&w=200&q=70"
+        img: "https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=200&q=70"
       },
       {
         id: "cvp3",
@@ -4314,7 +4256,7 @@ Total: ${valorFormatado}`
       return t.includes("—") && t.length < 130;
     });
 
-    return linhaNome ? linhaNome.textContent.split("—")[0].trim() : "Convenience Store Bissau";
+    return linhaNome ? linhaNome.textContent.split("—")[0].trim() : "PADRAO";
   }
 
   function atualizarImagemLojaConveniencia(modal) {
@@ -4336,14 +4278,17 @@ Total: ${valorFormatado}`
     );
 
     if (imgCapa) {
+      imgCapa.style.display = "block";
+      imgCapa.style.width = "100%";
+      imgCapa.style.maxHeight = "190px";
+      imgCapa.style.objectFit = "cover";
+      imgCapa.style.borderRadius = "12px";
       imgCapa.referrerPolicy = "no-referrer";
       imgCapa.onerror = function () {
         this.onerror = null;
         this.src = IMG_LOJA_CONV_PADRAO;
       };
-      if (imgCapa.src !== fotoLoja) {
-        imgCapa.src = fotoLoja;
-      }
+      imgCapa.src = fotoLoja;
     }
   }
 
@@ -4351,7 +4296,6 @@ Total: ${valorFormatado}`
     const modal = encontrarModalConveniencia();
     if (!modal) return;
 
-    // Remove blocos errados de mercado ou restaurante caso tenham entrado neste modal
     const blocoMercadoErrado = modal.querySelector("#rotagb-mercado-container");
     if (blocoMercadoErrado) blocoMercadoErrado.remove();
 
