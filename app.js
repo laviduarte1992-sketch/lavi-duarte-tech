@@ -4704,43 +4704,55 @@ Total: ${valorFormatado}`
   executarFarmacias();
 })();
 (function () {
-  if (window.__movimentoCarroRotaGB_v6) return;
-  window.__movimentoCarroRotaGB_v6 = true;
+  if (window.__movimentoConjuntoRotaGB_v7) return;
+  window.__movimentoConjuntoRotaGB_v7 = true;
 
-  let timerCarro = null;
+  let timerConjunto = null;
   let angulo = 0;
 
-  function encontrarTextoECarro() {
-    const mapArea = document.getElementById("mapSection") || document.getElementById("map");
-    if (!mapArea) return { alvoTexto: null, alvoCarro: null };
-
-    const todos = Array.from(mapArea.querySelectorAll("div, span, p, strong, a, button")).filter((el) => {
-      if (el === mapArea || el.id === "map") return false;
-      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      return !t.includes("📍") && !t.includes("📌") && !t.includes("Confirmar Esta Localização");
-    });
-
-    // Elemento mais específico que contém "ROTA GB" e "Express"
-    const candidatosTexto = todos.filter((el) => {
-      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      return t.includes("ROTA GB") && t.includes("Express") && t.length < 60;
-    });
-    candidatosTexto.sort((a, b) => (a.textContent || "").length - (b.textContent || "").length);
-    const alvoTexto = candidatosTexto[0] || null;
-
-    // Elemento mais específico que contém o emoji/ícone do carro
-    const candidatosCarro = todos.filter((el) => {
-      const t = (el.textContent || "").trim();
-      const html = el.innerHTML || "";
-      return (t === "🚗" || t === "🚕" || html.includes("🚗")) && t.length <= 6 && !t.includes("ROTA GB");
-    });
-    candidatosCarro.sort((a, b) => (a.textContent || "").length - (b.textContent || "").length);
-    const alvoCarro = candidatosCarro[0] || null;
-
-    return { alvoTexto, alvoCarro };
+  function temPinoOuBotaoPrincipal(el) {
+    const txt = (el.textContent || "").trim();
+    const html = el.innerHTML || "";
+    return (
+      txt.includes("📍") ||
+      txt.includes("📌") ||
+      txt.includes("Confirmar Esta Localização") ||
+      html.includes("translate(-50%,-100%)") ||
+      html.includes("translate(-50%, -100%)")
+    );
   }
 
-  function aplicarMovimento(el, dx, dy) {
+  function encontrarContentorConjunto() {
+    const areaMapa = document.getElementById("mapSection") || document.getElementById("map") || document.body;
+    const nosTexto = Array.from(areaMapa.querySelectorAll("div, span, p, strong, a, button")).filter((el) => {
+      if (el === areaMapa || el.id === "map") return false;
+      if (temPinoOuBotaoPrincipal(el)) return false;
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      return t.includes("ROTA GB") && t.includes("Express") && t.length <= 50;
+    });
+
+    if (!nosTexto.length) return null;
+
+    nosTexto.sort((a, b) => (a.textContent || "").length - (b.textContent || "").length);
+    let alvo = nosTexto[0];
+
+    // Sobe até 3 níveis apenas se o pai continuar compacto e não contiver o pino
+    for (let i = 0; i < 3 && alvo.parentElement; i++) {
+      const pai = alvo.parentElement;
+      if (pai === areaMapa || pai.id === "map" || temPinoOuBotaoPrincipal(pai)) break;
+      const rect = pai.getBoundingClientRect();
+      const textoPai = (pai.textContent || "").replace(/\s+/g, " ").trim();
+      if (textoPai.length <= 60 && rect.width > 40 && rect.width < 220 && rect.height > 20 && rect.height < 120) {
+        alvo = pai;
+      } else {
+        break;
+      }
+    }
+
+    return alvo;
+  }
+
+  function aplicarDeslocamento(el, dx, dy) {
     if (!el) return;
     const st = window.getComputedStyle(el);
     if (st.position === "static") {
@@ -4751,33 +4763,34 @@ Total: ${valorFormatado}`
     el.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
   }
 
-  function animarConjunto() {
-    const { alvoTexto, alvoCarro } = encontrarTextoECarro();
-    if (!alvoTexto && !alvoCarro) return;
+  function passoAnimacao() {
+    const conjunto = encontrarContentorConjunto();
+    if (!conjunto) return;
 
-    angulo += 0.04;
-    const dx = Math.cos(angulo) * 26;
-    const dy = Math.sin(angulo * 1.2) * 16;
+    angulo += 0.035;
+    const dx = Math.cos(angulo) * 24;
+    const dy = Math.sin(angulo * 1.2) * 14;
 
-    // Se o texto já engloba o carro, move só o elemento que os engloba; se estiverem separados, move ambos igual
-    if (alvoTexto && alvoCarro && alvoTexto.contains(alvoCarro)) {
-      aplicarMovimento(alvoTexto, dx, dy);
-    } else if (alvoTexto && alvoCarro && alvoCarro.contains(alvoTexto)) {
-      aplicarMovimento(alvoCarro, dx, dy);
-    } else {
-      aplicarMovimento(alvoTexto, dx, dy);
-      aplicarMovimento(alvoCarro, dx, dy);
-    }
+    aplicarDeslocamento(conjunto, dx, dy);
+
+    // Se houver um ícone/emoji de carro irmão fora do contentor do texto, move-o junto com o mesmo offset
+    const areaMapa = document.getElementById("mapSection") || document.getElementById("map") || document.body;
+    const iconesSoltos = Array.from(areaMapa.querySelectorAll("div, span, img, svg")).filter((el) => {
+      if (el === conjunto || conjunto.contains(el) || el.contains(conjunto)) return false;
+      if (temPinoOuBotaoPrincipal(el)) return false;
+      const t = (el.textContent || "").trim();
+      return (t === "🚗" || t === "🚕") && t.length <= 4;
+    });
+
+    iconesSoltos.forEach((icone) => aplicarDeslocamento(icone, dx, dy));
   }
 
-  function iniciarLoop() {
-    clearInterval(timerCarro);
-    animarConjunto();
-    timerCarro = setInterval(animarConjunto, 40);
+  function iniciar() {
+    clearInterval(timerConjunto);
+    passoAnimacao();
+    timerConjunto = setInterval(passoAnimacao, 40);
   }
 
-  window.addEventListener("load", () => {
-    setTimeout(iniciarLoop, 300);
-  });
-  setTimeout(iniciarLoop, 600);
+  window.addEventListener("load", () => setTimeout(iniciar, 300));
+  setTimeout(iniciar, 600);
 })();
