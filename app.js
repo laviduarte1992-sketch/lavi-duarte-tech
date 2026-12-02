@@ -5066,63 +5066,190 @@ Total: ${valorFormatado}`
   setTimeout(criarPainelTeste, 500);
 })();
 (function () {
-  if (window.__limparConvenienciaNosTransportes_v1) return;
-  window.__limparConvenienciaNosTransportes_v1 = true;
+  if (window.__controloConvenienciaRotaGB_v2) return;
+  window.__controloConvenienciaRotaGB_v2 = true;
 
-  const TITULOS_TRANSPORTE = [
-    "trip / táxi",
-    "táxi & moto",
-    "aluguer de carros",
-    "toca-toca"
+  // Catálogo completo da Loja de Conveniência (igual ao estilo de restaurantes/supermercados)
+  const ITENS_CONVENIENCIA = [
+    {
+      id: "conv_bebidas",
+      nome: "Pack Bebidas Frescas (6 un.)",
+      desc: "Bebidas geladas variadas para entrega rápida",
+      preco: 3600,
+      img: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=200&q=80"
+    },
+    {
+      id: "conv_gelo",
+      nome: "Saco de Gelo para Eventos",
+      desc: "Gelo limpo embalado para festas e casa",
+      preco: 1200,
+      img: "https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=200&q=80"
+    },
+    {
+      id: "conv_agua",
+      nome: "Pack Água Mineral (6 x 1.5L)",
+      desc: "Água purificada fresca para casa ou viagem",
+      preco: 2500,
+      img: "https://images.unsplash.com/photo-1560023907-5f339617ea30?auto=format&fit=crop&w=200&q=80"
+    },
+    {
+      id: "conv_snacks",
+      nome: "Kit Snacks & Bolachas",
+      desc: "Variedade de aperitivos doces e salgados",
+      preco: 2000,
+      img: "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=200&q=80"
+    }
   ];
 
-  function ajustarVisibilidadeConveniencia() {
-    // 1. Procura qualquer cartão/bloco que contenha "Conveniência & Preços"
-    const blocosConveniencia = Array.from(document.querySelectorAll("div, section")).filter((el) => {
-      const txt = (el.textContent || "").toLowerCase();
-      if (!txt.includes("conveniência & preços") && !txt.includes("convenience store bissau")) {
-        return false;
+  const quantidades = {};
+  ITENS_CONVENIENCIA.forEach((item) => {
+    quantidades[item.id] = 0;
+  });
+
+  function obterTituloModalAberto() {
+    // Procura apenas os cabeçalhos principais (h1, h2, h3) que estão realmente visíveis no modal aberto
+    const cabecalhos = Array.from(document.querySelectorAll("h1, h2, h3")).filter(
+      (el) => el.offsetParent !== null && el.getBoundingClientRect().height > 0
+    );
+    for (const h of cabecalhos) {
+      const txt = (h.textContent || "").trim().toLowerCase();
+      if (
+        txt.includes("lojas de conveniência") ||
+        txt.includes("loja de conveniência") ||
+        txt.includes("trip / táxi") ||
+        txt.includes("aluguer de carros") ||
+        txt.includes("toca-toca") ||
+        txt.includes("restaurante") ||
+        txt.includes("supermercado") ||
+        txt.includes("farmácia")
+      ) {
+        return txt;
       }
-      // Garante que apanha o cartão da loja e não o modal inteiro
-      return !txt.includes("anterior") && !txt.includes("seguinte") && el.offsetHeight > 60 && el.offsetHeight < 900;
-    });
-
-    if (!blocosConveniencia.length) return;
-
-    // 2. Verifica se o ecrã/modal atualmente visível é de transporte
-    const textoPaginaVisivel = Array.from(document.querySelectorAll("h1, h2, h3, strong, div"))
-      .filter((el) => el.offsetParent !== null && (el.textContent || "").length < 80)
-      .map((el) => (el.textContent || "").toLowerCase().trim())
-      .join(" | ");
-
-    const ehModalTransporte = TITULOS_TRANSPORTE.some((t) => textoPaginaVisivel.includes(t));
-
-    // 3. Esconde nos transportes e mantém visível na Loja de Conveniência
-    blocosConveniencia.forEach((bloco) => {
-      if (ehModalTransporte) {
-        bloco.style.setProperty("display", "none", "important");
-      } else {
-        bloco.style.removeProperty("display");
-      }
-    });
+    }
+    return "";
   }
 
-  // Executa ao carregar, ao clicar nos serviços e sempre que o conteúdo do modal mudar
-  window.addEventListener("load", ajustarVisibilidadeConveniencia);
-  document.addEventListener("click", () => {
-    setTimeout(ajustarVisibilidadeConveniencia, 50);
-    setTimeout(ajustarVisibilidadeConveniencia, 250);
-  });
+  function calcularTotalConveniencia() {
+    return ITENS_CONVENIENCIA.reduce(
+      (soma, item) => soma + (quantidades[item.id] || 0) * item.preco,
+      0
+    );
+  }
 
-  const observer = new MutationObserver(() => {
-    ajustarVisibilidadeConveniencia();
-  });
+  function renderizarCartaoConveniencia() {
+    const box = document.createElement("div");
+    box.id = "rotagb-conveniencia-menu-box";
+    box.style.cssText = [
+      "margin: 14px 0",
+      "padding: 14px",
+      "background: #ffffff",
+      "border: 1px solid #e2e8f0",
+      "border-radius: 14px",
+      "box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05)",
+      "text-align: left"
+    ].join(";");
 
-  if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true });
-  } else {
-    window.addEventListener("DOMContentLoaded", () => {
-      observer.observe(document.body, { childList: true, subtree: true });
+    const linhasHtml = ITENS_CONVENIENCIA.map(
+      (item) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;">
+        <img src="${item.img}" alt="${item.nome}" style="width:54px;height:54px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:14px;color:#0f172a;line-height:1.25;">${item.nome}</div>
+          <div style="font-size:12px;color:#64748b;margin:2px 0 4px 0;line-height:1.3;">${item.desc}</div>
+          <div style="font-weight:700;font-size:13px;color:#059669;">${item.preco} XOF</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button type="button" data-conv-acao="menos" data-conv-id="${item.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-weight:700;cursor:pointer;">-</button>
+          <span id="conv-qtd-${item.id}" style="min-width:16px;text-align:center;font-weight:700;font-size:14px;color:#0f172a;">${quantidades[item.id] || 0}</span>
+          <button type="button" data-conv-acao="mais" data-conv-id="${item.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#ffffff;font-weight:700;cursor:pointer;">+</button>
+        </div>
+      </div>
+    `
+    ).join("");
+
+    box.innerHTML = `
+      <div style="font-weight:800;font-size:15px;color:#0f172a;margin-bottom:8px;">
+        Conveniência &amp; Preços — Convenience Store Bissau
+      </div>
+      <div>${linhasHtml}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:8px;font-weight:800;font-size:14px;color:#0f172a;">
+        <span>Total Selecionado:</span>
+        <span id="conv-total-xof" style="color:#059669;">${calcularTotalConveniencia()} XOF</span>
+      </div>
+    `;
+
+    box.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-conv-id]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-conv-id");
+      const acao = btn.getAttribute("data-conv-acao");
+      if (acao === "mais") {
+        quantidades[id] = (quantidades[id] || 0) + 1;
+      } else if (acao === "menos") {
+        quantidades[id] = Math.max(0, (quantidades[id] || 0) - 1);
+      }
+
+      const spanQtd = document.getElementById(`conv-qtd-${id}`);
+      if (spanQtd) spanQtd.textContent = String(quantidades[id]);
+
+      const spanTotal = document.getElementById("conv-total-xof");
+      if (spanTotal) spanTotal.textContent = `${calcularTotalConveniencia()} XOF`;
     });
+
+    return box;
+  }
+
+  function sincronizarModalConveniencia() {
+    const titulo = obterTituloModalAberto();
+    const ehConveniencia =
+      titulo.includes("lojas de conveniência") || titulo.includes("loja de conveniência");
+
+    // 1. Esconde qualquer bloco antigo injetado nos outros modais (Táxi, Aluguer, Toca-toca)
+    document.querySelectorAll("div, section").forEach((el) => {
+      if (el.id === "rotagb-conveniencia-menu-box" || el.closest("#rotagb-conveniencia-menu-box")) {
+        return;
+      }
+      const txt = (el.textContent || "").toLowerCase();
+      if (
+        (txt.includes("conveniência & preços") || txt.includes("pack bebidas frescas")) &&
+        !txt.includes("anterior") &&
+        el.offsetHeight > 50 &&
+        el.offsetHeight < 850
+      ) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+
+    const menuAtual = document.getElementById("rotagb-conveniencia-menu-box");
+
+    // 2. Se NÃO for a Loja de Conveniência, remove o menu e sai
+    if (!ehConveniencia) {
+      if (menuAtual) menuAtual.remove();
+      return;
+    }
+
+    // 3. Se FOR a Loja de Conveniência e o menu ainda não estiver lá, insere antes de "Método de Pagamento:"
+    if (!menuAtual) {
+      const labels = Array.from(document.querySelectorAll("label, div, p, span")).filter(
+        (el) =>
+          el.offsetParent !== null &&
+          (el.textContent || "").trim().toLowerCase().startsWith("método de pagamento")
+      );
+      if (labels.length > 0) {
+        const alvo = labels[0];
+        alvo.parentNode.insertBefore(renderizarCartaoConveniencia(), alvo);
+      }
+    }
+  }
+
+  window.addEventListener("load", sincronizarModalConveniencia);
+  document.addEventListener("click", () => {
+    setTimeout(sincronizarModalConveniencia, 40);
+    setTimeout(sincronizarModalConveniencia, 200);
+  });
+
+  const obs = new MutationObserver(() => sincronizarModalConveniencia());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
