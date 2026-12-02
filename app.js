@@ -5065,3 +5065,64 @@ Total: ${valorFormatado}`
   window.addEventListener("load", criarPainelTeste);
   setTimeout(criarPainelTeste, 500);
 })();
+(function () {
+  if (window.__limparConvenienciaNosTransportes_v1) return;
+  window.__limparConvenienciaNosTransportes_v1 = true;
+
+  const TITULOS_TRANSPORTE = [
+    "trip / táxi",
+    "táxi & moto",
+    "aluguer de carros",
+    "toca-toca"
+  ];
+
+  function ajustarVisibilidadeConveniencia() {
+    // 1. Procura qualquer cartão/bloco que contenha "Conveniência & Preços"
+    const blocosConveniencia = Array.from(document.querySelectorAll("div, section")).filter((el) => {
+      const txt = (el.textContent || "").toLowerCase();
+      if (!txt.includes("conveniência & preços") && !txt.includes("convenience store bissau")) {
+        return false;
+      }
+      // Garante que apanha o cartão da loja e não o modal inteiro
+      return !txt.includes("anterior") && !txt.includes("seguinte") && el.offsetHeight > 60 && el.offsetHeight < 900;
+    });
+
+    if (!blocosConveniencia.length) return;
+
+    // 2. Verifica se o ecrã/modal atualmente visível é de transporte
+    const textoPaginaVisivel = Array.from(document.querySelectorAll("h1, h2, h3, strong, div"))
+      .filter((el) => el.offsetParent !== null && (el.textContent || "").length < 80)
+      .map((el) => (el.textContent || "").toLowerCase().trim())
+      .join(" | ");
+
+    const ehModalTransporte = TITULOS_TRANSPORTE.some((t) => textoPaginaVisivel.includes(t));
+
+    // 3. Esconde nos transportes e mantém visível na Loja de Conveniência
+    blocosConveniencia.forEach((bloco) => {
+      if (ehModalTransporte) {
+        bloco.style.setProperty("display", "none", "important");
+      } else {
+        bloco.style.removeProperty("display");
+      }
+    });
+  }
+
+  // Executa ao carregar, ao clicar nos serviços e sempre que o conteúdo do modal mudar
+  window.addEventListener("load", ajustarVisibilidadeConveniencia);
+  document.addEventListener("click", () => {
+    setTimeout(ajustarVisibilidadeConveniencia, 50);
+    setTimeout(ajustarVisibilidadeConveniencia, 250);
+  });
+
+  const observer = new MutationObserver(() => {
+    ajustarVisibilidadeConveniencia();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  } else {
+    window.addEventListener("DOMContentLoaded", () => {
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+})();
