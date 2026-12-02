@@ -5253,3 +5253,15 @@ Total: ${valorFormatado}`
     obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
+function modoTesteAtivo() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("teste") === "rotagb" || window.__ROTAGB_MODO_TESTE__ === true;
+  }
+
+  function iniciarPainelSeAutorizado() {
+    if (!modoTesteAtivo()) return;
+    criarPainelTeste();
+  }
+
+  window.addEventListener("load", iniciarPainelSeAutorizado);
+  setTimeout(iniciarPainelSeAutorizado, 500);
