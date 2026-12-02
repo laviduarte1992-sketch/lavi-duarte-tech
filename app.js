@@ -4701,8 +4701,8 @@ Total: ${valorFormatado}`
   esconderComidaEmTransporte();
 })();
 (function () {
-  if (window.__tabelaViacaoDGVTTRotaGB) return;
-  window.__tabelaViacaoDGVTTRotaGB = true;
+  if (window.__tabelaViacaoDGVTTRotaGB_v2) return;
+  window.__tabelaViacaoDGVTTRotaGB_v2 = true;
 
   const BOX_ID = "rotagb-tabela-viacao-box";
   let timerTabela = null;
@@ -4754,8 +4754,10 @@ Total: ${valorFormatado}`
     const candidatos = Array.from(document.querySelectorAll("[role='dialog'], .modal, div")).filter((el) => {
       if (el === document.body || el === document.documentElement) return false;
       if (el.id === BOX_ID || el.closest("#" + BOX_ID)) return false;
+      const st = window.getComputedStyle(el);
+      if (st.display === "none" || st.visibility === "hidden") return false;
       const t = normalizar(el.textContent);
-      if (!t || t.length > 3500) return false;
+      if (!t || t.length > 4000) return false;
       return (
         t.includes("trip / taxi & moto") ||
         t.includes("toca-toca & transportes do interior") ||
@@ -4898,13 +4900,16 @@ Total: ${valorFormatado}`
     selectRota.addEventListener("change", aplicarSelecao);
   }
 
-  document.addEventListener("DOMContentLoaded", injetarSeletorTabelaViacao);
-  window.addEventListener("load", injetarSeletorTabelaViacao);
-  document.addEventListener("click", (ev) => {
-    if (ev.target && ev.target.closest && ev.target.closest("#" + BOX_ID)) return;
+  const obs = new MutationObserver(() => {
     clearTimeout(timerTabela);
-    timerTabela = setTimeout(injetarSeletorTabelaViacao, 180);
+    timerTabela = setTimeout(injetarSeletorTabelaViacao, 120);
   });
 
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  document.addEventListener("DOMContentLoaded", injetarSeletorTabelaViacao);
+  window.addEventListener("load", injetarSeletorTabelaViacao);
   injetarSeletorTabelaViacao();
 })();
