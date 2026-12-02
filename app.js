@@ -4704,71 +4704,74 @@ Total: ${valorFormatado}`
   executarFarmacias();
 })();
 (function () {
-  if (window.__movimentoCarroRotaGB_v4) return;
-  window.__movimentoCarroRotaGB_v4 = true;
+  if (window.__movimentoCarroRotaGB_v5) return;
+  window.__movimentoCarroRotaGB_v5 = true;
 
   let timerCarro = null;
   let angulo = 0;
 
-  function encontrarCartaoCompleto() {
+  function contemPinVermelho(el) {
+    const txt = el.textContent || "";
+    const html = el.innerHTML || "";
+    return (
+      txt.includes("📍") ||
+      txt.includes("📌") ||
+      html.includes("translate(-50%, -100%)") ||
+      html.includes("translate(-50%,-100%)")
+    );
+  }
+
+  function encontrarApenasCartaoCarro() {
     const mapArea = document.getElementById("mapSection") || document.getElementById("map");
     if (!mapArea) return null;
 
-    const alvosTexto = Array.from(mapArea.querySelectorAll("div, span, p, strong")).filter((el) => {
+    const candidatos = Array.from(mapArea.querySelectorAll("div, span, a, button")).filter((el) => {
       if (el === mapArea || el.id === "map") return false;
-      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      return t.includes("ROTA GB") && t.includes("Express") && t.length < 80;
+      if (contemPinVermelho(el)) return false;
+
+      const texto = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!texto.includes("ROTA GB") || !texto.includes("Express")) return false;
+      if (texto.length > 50) return false;
+
+      const rect = el.getBoundingClientRect();
+      return rect.width > 50 && rect.width < 220 && rect.height > 20 && rect.height < 130;
     });
 
-    if (!alvosTexto.length) return null;
+    // Escolhe o menor contentor válido que já contém tanto o carro como o texto
+    candidatos.sort((a, b) => {
+      const areaA = a.getBoundingClientRect().width * a.getBoundingClientRect().height;
+      const areaB = b.getBoundingClientRect().width * b.getBoundingClientRect().height;
+      return areaA - areaB;
+    });
 
-    // Sobe na árvore DOM até encontrar o contentor que contém tanto o ícone do carro como o texto
-    let atual = alvosTexto[0];
-    for (let i = 0; i < 5 && atual && atual.parentElement; i++) {
-      const pai = atual.parentElement;
-      if (pai === mapArea || pai.id === "map") break;
-      const htmlPai = pai.innerHTML || "";
-      const textoPai = (pai.textContent || "").replace(/\s+/g, " ").trim();
-      const temCarro =
-        htmlPai.includes("🚗") ||
-        htmlPai.includes("car") ||
-        htmlPai.includes("taxi") ||
-        pai.querySelector("img, svg") !== null;
-
-      if (temCarro && textoPai.length < 100) {
-        atual = pai;
-      } else {
-        break;
-      }
-    }
-
-    return atual;
+    return candidatos[0] || null;
   }
 
-  function animarConjunto() {
-    const card = encontrarCartaoCompleto();
+  function animarApenasCartao() {
+    const card = encontrarApenasCartaoCarro();
     if (!card) return;
 
     const st = window.getComputedStyle(card);
     if (st.position === "static") {
       card.style.position = "absolute";
     }
-    card.style.zIndex = "950";
+    card.style.zIndex = "900";
     card.style.transition = "none";
-
-    angulo += 0.045;
-    const dx = Math.cos(angulo) * 48;
-    const dy = Math.sin(angulo * 1.3) * 28;
-
     card.style.left = "50%";
-    card.style.top = "50%";
-    card.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-25% + ${dy.toFixed(1)}px))`;
+    card.style.top = "55%";
+
+    // Movimento suave e contido para nunca sair da moldura do mapa
+    angulo += 0.035;
+    const dx = Math.cos(angulo) * 28;
+    const dy = Math.sin(angulo * 1.2) * 18;
+
+    card.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
   }
 
   function iniciarLoop() {
     clearInterval(timerCarro);
-    animarConjunto();
-    timerCarro = setInterval(animarConjunto, 40);
+    animarApenasCartao();
+    timerCarro = setInterval(animarApenasCartao, 40);
   }
 
   window.addEventListener("load", () => {
