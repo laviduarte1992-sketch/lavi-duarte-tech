@@ -4704,74 +4704,76 @@ Total: ${valorFormatado}`
   executarFarmacias();
 })();
 (function () {
-  if (window.__movimentoCarroRotaGB_v5) return;
-  window.__movimentoCarroRotaGB_v5 = true;
+  if (window.__movimentoCarroRotaGB_v6) return;
+  window.__movimentoCarroRotaGB_v6 = true;
 
   let timerCarro = null;
   let angulo = 0;
 
-  function contemPinVermelho(el) {
-    const txt = el.textContent || "";
-    const html = el.innerHTML || "";
-    return (
-      txt.includes("📍") ||
-      txt.includes("📌") ||
-      html.includes("translate(-50%, -100%)") ||
-      html.includes("translate(-50%,-100%)")
-    );
-  }
-
-  function encontrarApenasCartaoCarro() {
+  function encontrarTextoECarro() {
     const mapArea = document.getElementById("mapSection") || document.getElementById("map");
-    if (!mapArea) return null;
+    if (!mapArea) return { alvoTexto: null, alvoCarro: null };
 
-    const candidatos = Array.from(mapArea.querySelectorAll("div, span, a, button")).filter((el) => {
+    const todos = Array.from(mapArea.querySelectorAll("div, span, p, strong, a, button")).filter((el) => {
       if (el === mapArea || el.id === "map") return false;
-      if (contemPinVermelho(el)) return false;
-
-      const texto = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (!texto.includes("ROTA GB") || !texto.includes("Express")) return false;
-      if (texto.length > 50) return false;
-
-      const rect = el.getBoundingClientRect();
-      return rect.width > 50 && rect.width < 220 && rect.height > 20 && rect.height < 130;
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      return !t.includes("📍") && !t.includes("📌") && !t.includes("Confirmar Esta Localização");
     });
 
-    // Escolhe o menor contentor válido que já contém tanto o carro como o texto
-    candidatos.sort((a, b) => {
-      const areaA = a.getBoundingClientRect().width * a.getBoundingClientRect().height;
-      const areaB = b.getBoundingClientRect().width * b.getBoundingClientRect().height;
-      return areaA - areaB;
+    // Elemento mais específico que contém "ROTA GB" e "Express"
+    const candidatosTexto = todos.filter((el) => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      return t.includes("ROTA GB") && t.includes("Express") && t.length < 60;
     });
+    candidatosTexto.sort((a, b) => (a.textContent || "").length - (b.textContent || "").length);
+    const alvoTexto = candidatosTexto[0] || null;
 
-    return candidatos[0] || null;
+    // Elemento mais específico que contém o emoji/ícone do carro
+    const candidatosCarro = todos.filter((el) => {
+      const t = (el.textContent || "").trim();
+      const html = el.innerHTML || "";
+      return (t === "🚗" || t === "🚕" || html.includes("🚗")) && t.length <= 6 && !t.includes("ROTA GB");
+    });
+    candidatosCarro.sort((a, b) => (a.textContent || "").length - (b.textContent || "").length);
+    const alvoCarro = candidatosCarro[0] || null;
+
+    return { alvoTexto, alvoCarro };
   }
 
-  function animarApenasCartao() {
-    const card = encontrarApenasCartaoCarro();
-    if (!card) return;
-
-    const st = window.getComputedStyle(card);
+  function aplicarMovimento(el, dx, dy) {
+    if (!el) return;
+    const st = window.getComputedStyle(el);
     if (st.position === "static") {
-      card.style.position = "absolute";
+      el.style.position = "relative";
     }
-    card.style.zIndex = "900";
-    card.style.transition = "none";
-    card.style.left = "50%";
-    card.style.top = "55%";
+    el.style.zIndex = "950";
+    el.style.transition = "none";
+    el.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+  }
 
-    // Movimento suave e contido para nunca sair da moldura do mapa
-    angulo += 0.035;
-    const dx = Math.cos(angulo) * 28;
-    const dy = Math.sin(angulo * 1.2) * 18;
+  function animarConjunto() {
+    const { alvoTexto, alvoCarro } = encontrarTextoECarro();
+    if (!alvoTexto && !alvoCarro) return;
 
-    card.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
+    angulo += 0.04;
+    const dx = Math.cos(angulo) * 26;
+    const dy = Math.sin(angulo * 1.2) * 16;
+
+    // Se o texto já engloba o carro, move só o elemento que os engloba; se estiverem separados, move ambos igual
+    if (alvoTexto && alvoCarro && alvoTexto.contains(alvoCarro)) {
+      aplicarMovimento(alvoTexto, dx, dy);
+    } else if (alvoTexto && alvoCarro && alvoCarro.contains(alvoTexto)) {
+      aplicarMovimento(alvoCarro, dx, dy);
+    } else {
+      aplicarMovimento(alvoTexto, dx, dy);
+      aplicarMovimento(alvoCarro, dx, dy);
+    }
   }
 
   function iniciarLoop() {
     clearInterval(timerCarro);
-    animarApenasCartao();
-    timerCarro = setInterval(animarApenasCartao, 40);
+    animarConjunto();
+    timerCarro = setInterval(animarConjunto, 40);
   }
 
   window.addEventListener("load", () => {
