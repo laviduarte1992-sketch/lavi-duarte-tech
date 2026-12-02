@@ -4704,108 +4704,57 @@ Total: ${valorFormatado}`
   executarFarmacias();
 })();
 (function () {
-  if (window.__movimentoCarroRotaGB) return;
-  window.__movimentoCarroRotaGB = true;
+  if (window.__movimentoCarroRotaGB_v3) return;
+  window.__movimentoCarroRotaGB_v3 = true;
 
-  // Trajeto em Bissau (Granja / Missira / eixo N1A / Reino)
-  const PONTOS_BISSAU = [
-    [11.8635, -15.5985],
-    [11.8652, -15.5955],
-    [11.8678, -15.5928],
-    [11.8705, -15.5912],
-    [11.8682, -15.5885],
-    [11.8645, -15.5872],
-    [11.8615, -15.5905],
-    [11.8608, -15.5952]
-  ];
+  let timerCarro = null;
+  let angulo = 0;
 
-  let marcadorCarro = null;
-  let passoIdx = 0;
-  let progresso = 0;
-  let timerMovimento = null;
+  function encontrarElementoCarroRotaGB() {
+    const mapArea = document.getElementById("mapSection") || document.getElementById("map");
+    if (!mapArea) return null;
 
-  function obterMapaLeaflet() {
-    if (window.map && typeof window.map.addLayer === "function") {
-      return window.map;
-    }
-    const mapEl = document.getElementById("map");
-    if (!mapEl || !window.L) return null;
-
-    for (const chave of Object.keys(window)) {
-      const val = window[chave];
-      if (val && typeof val === "object" && typeof val.setView === "function" && typeof val.eachLayer === "function") {
-        window.map = val;
-        return val;
-      }
-    }
-    return null;
-  }
-
-  function criarIconeCarroRotaGB() {
-    return L.divIcon({
-      className: "rotagb-car-marker-wrapper",
-      html: `
-        <div style="
-          display:inline-flex;
-          align-items:center;
-          gap:8px;
-          background:#ffffff;
-          color:#0f172a;
-          padding:8px 12px;
-          border-radius:14px;
-          box-shadow:0 8px 24px rgba(15,23,42,0.22);
-          border:1px solid #e2e8f0;
-          transform:translate(-50%,-100%);
-          white-space:nowrap;
-          font-family:system-ui,-apple-system,sans-serif;
-        ">
-          <span style="font-size:16px;line-height:1;">🚗</span>
-          <span style="display:flex;flex-direction:column;line-height:1.15;text-align:left;">
-            <strong style="font-size:12px;font-weight:800;">ROTA GB</strong>
-            <span style="font-size:11px;color:#475569;font-weight:600;">Express</span>
-          </span>
-        </div>
-      `,
-      iconSize: [0, 0],
-      iconAnchor: [0, 0]
+    const candidatos = Array.from(mapArea.querySelectorAll("div, span, a, button")).filter((el) => {
+      if (el === mapArea || el.id === "map") return false;
+      const texto = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!texto.includes("ROTA GB") || !texto.includes("Express")) return false;
+      if (texto.length > 80) return false;
+      return true;
     });
+
+    candidatos.sort((a, b) => (a.textContent || "").length - (b.textContent || "").length);
+    return candidatos[0] || null;
   }
 
-  function animarPasso() {
-    const mapa = obterMapaLeaflet();
-    if (!mapa || !window.L) return;
+  function animarCarroNaTela() {
+    const el = encontrarElementoCarroRotaGB();
+    if (!el) return;
 
-    const atual = PONTOS_BISSAU[passoIdx % PONTOS_BISSAU.length];
-    const proximo = PONTOS_BISSAU[(passoIdx + 1) % PONTOS_BISSAU.length];
-
-    progresso += 0.08;
-    if (progresso >= 1) {
-      progresso = 0;
-      passoIdx = (passoIdx + 1) % PONTOS_BISSAU.length;
+    const st = window.getComputedStyle(el);
+    if (st.position === "static") {
+      el.style.position = "absolute";
     }
+    el.style.zIndex = "950";
+    el.style.transition = "none";
 
-    const lat = atual[0] + (proximo[0] - atual[0]) * progresso;
-    const lng = atual[1] + (proximo[1] - atual[1]) * progresso;
+    // Movimento suave em circuito sobre o mapa de Bissau
+    angulo += 0.045;
+    const dx = Math.cos(angulo) * 48;
+    const dy = Math.sin(angulo * 1.3) * 28;
 
-    if (!marcadorCarro) {
-      marcadorCarro = L.marker([lat, lng], {
-        icon: criarIconeCarroRotaGB(),
-        interactive: false
-      }).addTo(mapa);
-    } else {
-      marcadorCarro.setLatLng([lat, lng]);
-    }
+    el.style.left = "50%";
+    el.style.top = "50%";
+    el.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-25% + ${dy.toFixed(1)}px))`;
   }
 
-  function iniciarMovimento() {
-    clearInterval(timerMovimento);
-    animarPasso();
-    timerMovimento = setInterval(animarPasso, 120);
+  function iniciarLoopCarro() {
+    clearInterval(timerCarro);
+    animarCarroNaTela();
+    timerCarro = setInterval(animarCarroNaTela, 40);
   }
 
   window.addEventListener("load", () => {
-    setTimeout(iniciarMovimento, 400);
+    setTimeout(iniciarLoopCarro, 300);
   });
-
-  setTimeout(iniciarMovimento, 800);
+  setTimeout(iniciarLoopCarro, 600);
 })();
