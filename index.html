@@ -24,7 +24,6 @@
             overflow-x: hidden;
             position: relative;
             padding-top: 35px;
-            box-sizing: border-box;
         }
 
         .services-section { padding: 10px 15px; margin-bottom: 2px; }
@@ -35,7 +34,7 @@
             background: #ffffff;
             border: 1px solid #e1e4e8;
             border-radius: 14px;
-            padding: 6px 4px 6px 4px;
+            padding: 6px 4px;
             text-align: center;
             color: #24292e;
             font-size: 10px;
@@ -106,13 +105,13 @@
         .btn-emergency { flex: 1; background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; padding: 6px 4px; border-radius: 6px; font-size: 9px; font-weight: bold; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 2px; }
         .author-signature { font-size: 10px; color: #444; line-height: 1.4; }
         .author-signature strong { color: #111; }
-        /* Oculta toda a barra de atribuição do Leaflet */
-.leaflet-control-attribution {
-    display: none !important;
-}
+
+        .leaflet-control-attribution {
+            display: none !important;
+        }
     </style>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
 
@@ -132,25 +131,21 @@
        <div class="services-section">
             <h3>Go anywhere</h3>
             <div class="services-grid">
-                <!-- 1. Táxi (Mercedes 190 - Azul e Branco) -->
                 <div class="service-card" onclick="abrirModalVisual('taxi')">
-               <img src="taxi.jpg" class="img-thumb" style="width: 100%; height: 70px; object-fit: cover; border-radius: 8px;" alt="Táxi Bissau">
+                    <img src="taxi.jpg" class="img-thumb" style="width: 100%; height: 70px; object-fit: cover; border-radius: 8px;" alt="Táxi Bissau">
                     <span>Trip / Táxi</span>
                 </div>
 
-                <!-- 2. Aluguer -->
                 <div class="service-card" onclick="abrirModalVisual('aluguer')">
                     <img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=150" class="img-thumb" alt="Aluguer">
                     <span>Aluguer</span>
                 </div>
 
-                <!-- 3. Toca-toca -->
                 <div class="service-card" onclick="abrirModalVisual('tocatoca')">
-                <img src="tocatoca.jpg" class="img-thumb" style="width: 100%; height: 60px; object-fit: cover; border-radius: 8px;" alt="Toca-toca Bissau">
+                    <img src="tocatoca.jpg" class="img-thumb" style="width: 100%; height: 60px; object-fit: cover; border-radius: 8px;" alt="Toca-toca Bissau">
                     <span>Toca-toca</span>
                 </div>
 
-                <!-- 4. Voos -->
                 <div class="service-card" onclick="abrirModalVoos()">
                     <img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=150" class="img-thumb" alt="Voos">
                     <span>Voos</span>
@@ -196,19 +191,16 @@
         </div>
     </div>
 
-  <!-- MAPA COM CARRO ROTA GB EXPRESS EM MOVIMENTO -->
-<div class="map-area" id="mapSection" style="position: relative; width: 100%; height: 500px;">
-    <!-- Onde o Google Maps será carregado -->
-    <div id="map" style="width: 100%; height: 100%;"></div>
-  <!-- O Marcador (Pin) Fixo no Centro do Ecrã -->
-<div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); pointer-events: none; z-index: 1000;">
-    <span style="font-size: 40px; color: red;">📍</span>
-</div>
-    <!-- Botão de Confirmação de Destino -->
-    <button onclick="confirmarLocalizacao()" style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #28a745; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; z-index: 10;">
-        Confirmar Esta Localização
-    </button>
-</div>
+    <!-- MAPA COM CARRO ROTA GB EXPRESS EM MOVIMENTO -->
+    <div class="map-area" id="mapSection" style="position: relative; width: 100%; height: 500px;">
+        <div id="map" style="width: 100%; height: 100%;"></div>
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); pointer-events: none; z-index: 1000;">
+            <span style="font-size: 40px; color: red;">📍</span>
+        </div>
+        <button type="button" onclick="confirmarLocalizacao()" style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #28a745; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; z-index: 10;">
+            Confirmar Esta Localização
+        </button>
+    </div>
 
     <!-- PAINEL PRINCIPAL DINÂMICO (CLIENTE / MOTORISTA) -->
     <div class="bottom-panel" id="panel-cliente">
@@ -224,205 +216,204 @@
                 <div id="rideFormControls">
                     <div class="form-group">
                         <label>ROTA OFICIAL DGVTT - BISSAU (CORRIDA EXCLUSIVA)</label>
-                <select id="routeSelect" onchange="updatePrice()">
-                   <option value="225">Cidade → Mercado de Bandim (225 XOF)</option>
-                    <option value="250">Cidade → Cristo Redentor (250 XOF)</option>
-                        <option value="325">Cidade → Belém / Missira (325 XOF)</option>
-                        <option value="350">Cidade → Bairro d'Ajuda 1º e 2º fase (350 XOF)</option>
-                        <option value="375">Cidade → Hospital 3 de Agosto (375 XOF)</option>
-                        <option value="425">Cidade → Bairro Internacional (425 XOF)</option>
-                        <option value="200">Cidade → Hotel Emb. América (200 XOF)</option>
-                        <option value="450">Cidade → Bairro Militar / Prédio Nino (450 XOF)</option>
-                        <option value="450">Cidade → Bairro Militar Feira (450 XOF)</option>
-                        <option value="475">Cidade → Bairro Militar Somec (475 XOF)</option>
-                        <option value="525">Cidade → B. Militar / Terminal TUB (525 XOF)</option>
-                        <option value="550">Cidade → Brá / Seminário (550 XOF)</option>
-                        <option value="475">Cidade → Paragem Central (475 XOF)</option>
-                        <option value="525">Cidade → Guimetal (525 XOF)</option>
-                        <option value="550">Cidade → São Paulo (550 XOF)</option>
-                        <option value="575">Cidade → Háfia / Cruzamento (575 XOF)</option>
-                        <option value="650">Cidade → Paragem Manjaco (650 XOF)</option>
-                        <option value="675">Cidade → Rotunda do Aeroporto (675 XOF)</option>
-                        <option value="700">Cidade → Aeroporto (700 XOF)</option>
-                        <option value="750">Cidade → Base Aérea / PRAKLAS (750 XOF)</option>
-                        <option value="800">Cidade → Bissalanca Poilão (800 XOF)</option>
-                        <option value="200">Cidade → Enterramento (200 XOF)</option>
-                        <option value="950">Cidade → STENACKS / Safim (950 XOF)</option>
-                        <option value="650">Cidade → ENA (CENFA) (650 XOF)</option>
-                        <option value="575">Cidade → Bairro Cupul (575 XOF)</option>
-                        <option value="700">Cidade → Av. Brasil (700 XOF)</option>
-                        <option value="775">Cidade → Paulo Barros (775 XOF)</option>
-                        <option value="175">Cidade → Caracol (175 XOF)</option>
-                        <option value="250">Cidade → Padaria Nhonho (250 XOF)</option>
-                        <option value="275">Cidade → Zona 7 (275 XOF)</option>
-                        <option value="325">Cidade → Bairro Plano (325 XOF)</option>
-                        <option value="375">Cidade → Bairro Ministro (375 XOF)</option>
-                        <option value="375">Cidade → Cuntum Madina (375 XOF)</option>
-                        <option value="425">Cidade → SHEL Quelelê (425 XOF)</option>
-                        <option value="475">Cidade → Sobrade (475 XOF)</option>
-                        <option value="500">Cidade → Quelelê (Entroncamento) (500 XOF)</option>
-                        <option value="525">Cidade → Ponta Neto (525 XOF)</option>
-                        <option value="550">Cidade → Bôr / Terminal TUB (550 XOF)</option>
-                        <option value="575">Cidade → Aldeia SOS (575 XOF)</option>
-                        <option value="600">Cidade → Cemitério de N'hala (600 XOF)</option>
-                        <option value="275">Cidade → Bairro Bissack (Ponte Cibe) (275 XOF)</option>
-                        <option value="325">Cidade → Bissack / Terminal TUB (325 XOF)</option>
-                        <option value="275">Cidade → Estado Major / QG (275 XOF)</option>
-                        <option value="450">Cidade → Igreja Católica de Antula (450 XOF)</option>
-                        <option value="475">Cidade → Pluba / Abílio Santos (475 XOF)</option>
-                        <option value="650">Cidade → Pefine (650 XOF)</option>
-                        <option value="800">Cidade → Estádio 24 de Setembro (800 XOF)</option>
-                    </optgroup>
-
-                    <!-- 2. PARTIDAS DO MERCADO DE BANDIM -->
-                    <optgroup label="📍 Partidas: Mercado de Bandim">
-                        <option value="225">Mercado Bandim → SHEL / Palmeiras (225 XOF)</option>
-                        <option value="275">Mercado Bandim → Chapa de Bissau (275 XOF)</option>
-                        <option value="275">Mercado Bandim → Belém / Missira (275 XOF)</option>
-                        <option value="325">Mercado Bandim → Bairro d'Ajuda (325 XOF)</option>
-                        <option value="350">Mercado Bandim → Hospital 3 de Agosto (350 XOF)</option>
-                        <option value="375">Mercado Bandim → Bairro Internacional (375 XOF)</option>
-                        <option value="425">Mercado Bandim → Embaixada América (425 XOF)</option>
-                        <option value="450">Mercado Bandim → Bairro Militar Prédio Nino (450 XOF)</option>
-                        <option value="475">Mercado Bandim → Bairro Militar Mercado (475 XOF)</option>
-                        <option value="525">Mercado Bandim → Bairro Militar Somec (525 XOF)</option>
-                        <option value="525">Mercado Bandim → Bº Militar / Terminal TUB (525 XOF)</option>
-                        <option value="550">Mercado Bandim → Paragem Central (550 XOF)</option>
-                        <option value="575">Mercado Bandim → Enterramento (450 XOF)</option>
-                        <option value="650">Mercado Bandim → Seminário Brá (400 XOF)</option>
-                        <option value="275">Mercado Bandim → Lala Quema (275 XOF)</option>
-                        <option value="275">Mercado Bandim → Cruzamento Háfia (275 XOF)</option>
-                        <option value="325">Mercado Bandim → Aeroporto (325 XOF)</option>
-                        <option value="225">Mercado Bandim → Base Aérea / PRAKLAS (225 XOF)</option>
-                        <option value="225">Mercado Bandim → Caracol (225 XOF)</option>
-                        <option value="200">Mercado Bandim → Zona 7 (200 XOF)</option>
-                        <option value="200">Mercado Bandim → Bairro Plano (200 XOF)</option>
-                        <option value="375">Mercado Bandim → C. Madina / Term. TUB (375 XOF)</option>
-                        <option value="250">Mercado Bandim → Sobrade (250 XOF)</option>
-                        <option value="325">Mercado Bandim → Ponta Neto (325 XOF)</option>
-                        <option value="375">Mercado Bandim → Bôr / Terminal TUB (375 XOF)</option>
-                        <option value="425">Mercado Bandim → Pessak / Terminal TUB (425 XOF)</option>
-                        <option value="475">Mercado Bandim → Cupilum de Cima (475 XOF)</option>
-                        <option value="550">Mercado Bandim → Cupilum de Baixo (550 XOF)</option>
-                        <option value="250">Mercado Bandim → Stª Luzia Porta de Arma (250 XOF)</option>
-                        <option value="275">Mercado Bandim → São Vicente Paulo (275 XOF)</option>
-                        <option value="325">Mercado Bandim → Estado Maior / QG (325 XOF)</option>
-                        <option value="475">Mercado Bandim → Antula Mercado (475 XOF)</option>
-                        <option value="550">Mercado Bandim → Safim (550 XOF)</option>
-                        <option value="300">Mercado Bandim → Biola (300 XOF)</option>
-                    </optgroup>
-
-                    <!-- 3. PARTIDAS DE SANTA LUZIA -->
-                    <optgroup label="📍 Partidas: Santa Luzia">
-                        <option value="275">Santa Luzia → 2ª Esquadra (275 XOF)</option>
-                        <option value="275">Santa Luzia → Chapa de Bissau (275 XOF)</option>
-                        <option value="200">Santa Luzia → Cristo Redentor (200 XOF)</option>
-                        <option value="250">Santa Luzia → Belém / Missira (250 XOF)</option>
-                        <option value="275">Santa Luzia → Bº d'Ajuda (275 XOF)</option>
-                        <option value="325">Santa Luzia → Entrada de Caju (325 XOF)</option>
-                        <option value="350">Santa Luzia → Hoti Hotel / Embaixada (350 XOF)</option>
-                        <option value="375">Santa Luzia → Bº Militar / Mercado (375 XOF)</option>
-                        <option value="425">Santa Luzia → Bº Militar / SOMEC (425 XOF)</option>
-                        <option value="450">Santa Luzia → Paragem Central (450 XOF)</option>
-                        <option value="475">Santa Luzia → Brá / Seminário (475 XOF)</option>
-                        <option value="525">Santa Luzia → Guimetal (525 XOF)</option>
-                        <option value="375">Santa Luzia → Aeroporto (375 XOF)</option>
-                        <option value="650">Santa Luzia → Caracol (650 XOF)</option>
-                        <option value="375">Santa Luzia → C. Quelelê (375 XOF)</option>
-                    </optgroup>
-
-                    <!-- 4. PARTIDAS DE CARACOL E C. QUELELÊ -->
-                    <optgroup label="📍 Partidas: Caracol & C. Quelelê">
-                        <option value="200">Caracol → Belém / Missira (200 XOF)</option>
-                        <option value="225">Caracol → Bº d'Ajuda 1º e 2º Fase (225 XOF)</option>
-                        <option value="250">Caracol → Bº Internacional (250 XOF)</option>
-                        <option value="375">Caracol → B. Militar SOMEC (375 XOF)</option>
-                        <option value="375">Caracol → Paragem Central (375 XOF)</option>
-                        <option value="450">Caracol → Cruzamento Háfia (450 XOF)</option>
-                        <option value="525">Caracol → Aeroporto (525 XOF)</option>
-                        <option value="200">Caracol → Zona 7 (200 XOF)</option>
-                        <option value="225">Caracol → Sobrade (225 XOF)</option>
-                        <option value="250">Caracol → C. Quelelê (250 XOF)</option>
-                        <option value="250">Caracol → Estádio 24 de Setembro (250 XOF)</option>
-                        <option value="325">Caracol → Bôr (325 XOF)</option>
-                        <option value="200">C. Quelelê → Guiné Visão (200 XOF)</option>
-                        <option value="250">C. Quelelê → Bº d'Ajuda (250 XOF)</option>
-                        <option value="275">C. Quelelê → Belém / Missira (275 XOF)</option>
-                        <option value="550">C. Quelelê → QG / Mercado (550 XOF)</option>
-                        <option value="250">C. Quelelê → Paragem Central (250 XOF)</option>
-                        <option value="375">C. Quelelê → Háfia (375 XOF)</option>
-                        <option value="525">C. Quelelê → Pefine (525 XOF)</option>
-                    </optgroup>
-
-                    <!-- 5. PARTIDAS DO BAIRRO MILITAR -->
-                    <optgroup label="📍 Partidas: Bairro Militar">
-                        <option value="225">Bairro Militar → São Paulo (225 XOF)</option>
-                        <option value="275">Bairro Militar → Bairro d'Ajuda (275 XOF)</option>
-                        <option value="350">Bairro Militar → Háfia (350 XOF)</option>
-                        <option value="450">Bairro Militar → Biola (450 XOF)</option>
-                        <option value="450">Bairro Militar → Bôr (450 XOF)</option>
-                        <option value="550">Bairro Militar → Matandim (550 XOF)</option>
-                        <option value="200">Bairro Militar → Feira São Paulo (200 XOF)</option>
-                        <option value="425">Bairro Militar → Aeroporto (425 XOF)</option>
-                        <option value="450">Bairro Militar → Cuntum Madina (450 XOF)</option>
-                        <option value="350">Bairro Militar → Danfa Danfa (350 XOF)</option>
-                        <option value="400">Bairro Militar → Pluba (400 XOF)</option>
-                        <option value="250">Bairro Militar → Guimetal (250 XOF)</option>
-                        <option value="275">Bairro Militar → Sobrade (275 XOF)</option>
-                    </optgroup>
-
-                    <!-- 6. PARTIDAS DE SAFIM, PLUBA E ENA -->
-                    <optgroup label="📍 Partidas: Safim, Pluba, ENA & Outros">
-                        <option value="950">Safim → Centro da Cidade (950 XOF)</option>
-                        <option value="550">Safim → Mercado Bandim (550 XOF)</option>
-                        <option value="675">Safim → Bairro Militar (675 XOF)</option>
-                        <option value="775">Safim → Antula (775 XOF)</option>
-                        <option value="850">Safim → Pluba (850 XOF)</option>
-                        <option value="700">Safim → Belém / Missira (700 XOF)</option>
-                        <option value="600">Safim → Penha (600 XOF)</option>
-                        <option value="500">Safim → Háfia (500 XOF)</option>
-                        <option value="450">Pluba → Quelelê (450 XOF)</option>
-                        <option value="550">Pluba → Enterramento (550 XOF)</option>
-                        <option value="250">Pluba → Centro Saúde de Luanda (250 XOF)</option>
-                        <option value="500">ENA → Pluba (500 XOF)</option>
-                        <option value="350">ENA → Belém / Missira (350 XOF)</option>
-                        <option value="550">ENA → QG (550 XOF)</option>
-                        <option value="375">ENA → Pefine (375 XOF)</option>
-                        <option value="300">ENA → Bôr (300 XOF)</option>
-                        <option value="250">ENA → Háfia (250 XOF)</option>
-                        <option value="400">ENA → Bairro Militar (400 XOF)</option>
-                        <option value="225">Aeroporto → Háfia (225 XOF)</option>
-                        <option value="250">Aeroporto → Palácio do Governo (250 XOF)</option>
-                        <option value="275">Aeroporto → Ent. Seminário Brá (275 XOF)</option>
-                        <option value="350">Aeroporto → Paragem Central (350 XOF)</option>
+                        <select id="routeSelect" onchange="updatePrice()">
+                            <optgroup label="📍 Partidas: Cidade">
+                                <option value="225">Cidade → Mercado de Bandim (225 XOF)</option>
+                                <option value="250">Cidade → Cristo Redentor (250 XOF)</option>
+                                <option value="325">Cidade → Belém / Missira (325 XOF)</option>
+                                <option value="350">Cidade → Bairro d'Ajuda 1º e 2º fase (350 XOF)</option>
+                                <option value="375">Cidade → Hospital 3 de Agosto (375 XOF)</option>
+                                <option value="425">Cidade → Bairro Internacional (425 XOF)</option>
+                                <option value="200">Cidade → Hotel Emb. América (200 XOF)</option>
+                                <option value="450">Cidade → Bairro Militar / Prédio Nino (450 XOF)</option>
+                                <option value="450">Cidade → Bairro Militar Feira (450 XOF)</option>
+                                <option value="475">Cidade → Bairro Militar Somec (475 XOF)</option>
+                                <option value="525">Cidade → B. Militar / Terminal TUB (525 XOF)</option>
+                                <option value="550">Cidade → Brá / Seminário (550 XOF)</option>
+                                <option value="475">Cidade → Paragem Central (475 XOF)</option>
+                                <option value="525">Cidade → Guimetal (525 XOF)</option>
+                                <option value="550">Cidade → São Paulo (550 XOF)</option>
+                                <option value="575">Cidade → Háfia / Cruzamento (575 XOF)</option>
+                                <option value="650">Cidade → Paragem Manjaco (650 XOF)</option>
+                                <option value="675">Cidade → Rotunda do Aeroporto (675 XOF)</option>
+                                <option value="700">Cidade → Aeroporto (700 XOF)</option>
+                                <option value="750">Cidade → Base Aérea / PRAKLAS (750 XOF)</option>
+                                <option value="800">Cidade → Bissalanca Poilão (800 XOF)</option>
+                                <option value="200">Cidade → Enterramento (200 XOF)</option>
+                                <option value="950">Cidade → STENACKS / Safim (950 XOF)</option>
+                                <option value="650">Cidade → ENA (CENFA) (650 XOF)</option>
+                                <option value="575">Cidade → Bairro Cupul (575 XOF)</option>
+                                <option value="700">Cidade → Av. Brasil (700 XOF)</option>
+                                <option value="775">Cidade → Paulo Barros (775 XOF)</option>
+                                <option value="175">Cidade → Caracol (175 XOF)</option>
+                                <option value="250">Cidade → Padaria Nhonho (250 XOF)</option>
+                                <option value="275">Cidade → Zona 7 (275 XOF)</option>
+                                <option value="325">Cidade → Bairro Plano (325 XOF)</option>
+                                <option value="375">Cidade → Bairro Ministro (375 XOF)</option>
+                                <option value="375">Cidade → Cuntum Madina (375 XOF)</option>
+                                <option value="425">Cidade → SHEL Quelelê (425 XOF)</option>
+                                <option value="475">Cidade → Sobrade (475 XOF)</option>
+                                <option value="500">Cidade → Quelelê (Entroncamento) (500 XOF)</option>
+                                <option value="525">Cidade → Ponta Neto (525 XOF)</option>
+                                <option value="550">Cidade → Bôr / Terminal TUB (550 XOF)</option>
+                                <option value="575">Cidade → Aldeia SOS (575 XOF)</option>
+                                <option value="600">Cidade → Cemitério de N'hala (600 XOF)</option>
+                                <option value="275">Cidade → Bairro Bissack (Ponte Cibe) (275 XOF)</option>
+                                <option value="325">Cidade → Bissack / Terminal TUB (325 XOF)</option>
+                                <option value="275">Cidade → Estado Major / QG (275 XOF)</option>
+                                <option value="450">Cidade → Igreja Católica de Antula (450 XOF)</option>
+                                <option value="475">Cidade → Pluba / Abílio Santos (475 XOF)</option>
+                                <option value="650">Cidade → Pefine (650 XOF)</option>
+                                <option value="800">Cidade → Estádio 24 de Setembro (800 XOF)</option>
                             </optgroup>
-                       </select>
+
+                            <!-- 2. PARTIDAS DO MERCADO DE BANDIM -->
+                            <optgroup label="📍 Partidas: Mercado de Bandim">
+                                <option value="225">Mercado Bandim → SHEL / Palmeiras (225 XOF)</option>
+                                <option value="275">Mercado Bandim → Chapa de Bissau (275 XOF)</option>
+                                <option value="275">Mercado Bandim → Belém / Missira (275 XOF)</option>
+                                <option value="325">Mercado Bandim → Bairro d'Ajuda (325 XOF)</option>
+                                <option value="350">Mercado Bandim → Hospital 3 de Agosto (350 XOF)</option>
+                                <option value="375">Mercado Bandim → Bairro Internacional (375 XOF)</option>
+                                <option value="425">Mercado Bandim → Embaixada América (425 XOF)</option>
+                                <option value="450">Mercado Bandim → Bairro Militar Prédio Nino (450 XOF)</option>
+                                <option value="475">Mercado Bandim → Bairro Militar Mercado (475 XOF)</option>
+                                <option value="525">Mercado Bandim → Bairro Militar Somec (525 XOF)</option>
+                                <option value="525">Mercado Bandim → Bº Militar / Terminal TUB (525 XOF)</option>
+                                <option value="550">Mercado Bandim → Paragem Central (550 XOF)</option>
+                                <option value="575">Mercado Bandim → Enterramento (450 XOF)</option>
+                                <option value="650">Mercado Bandim → Seminário Brá (400 XOF)</option>
+                                <option value="275">Mercado Bandim → Lala Quema (275 XOF)</option>
+                                <option value="275">Mercado Bandim → Cruzamento Háfia (275 XOF)</option>
+                                <option value="325">Mercado Bandim → Aeroporto (325 XOF)</option>
+                                <option value="225">Mercado Bandim → Base Aérea / PRAKLAS (225 XOF)</option>
+                                <option value="225">Mercado Bandim → Caracol (225 XOF)</option>
+                                <option value="200">Mercado Bandim → Zona 7 (200 XOF)</option>
+                                <option value="200">Mercado Bandim → Bairro Plano (200 XOF)</option>
+                                <option value="375">Mercado Bandim → C. Madina / Term. TUB (375 XOF)</option>
+                                <option value="250">Mercado Bandim → Sobrade (250 XOF)</option>
+                                <option value="325">Mercado Bandim → Ponta Neto (325 XOF)</option>
+                                <option value="375">Mercado Bandim → Bôr / Terminal TUB (375 XOF)</option>
+                                <option value="425">Mercado Bandim → Pessak / Terminal TUB (425 XOF)</option>
+                                <option value="475">Mercado Bandim → Cupilum de Cima (475 XOF)</option>
+                                <option value="550">Mercado Bandim → Cupilum de Baixo (550 XOF)</option>
+                                <option value="250">Mercado Bandim → Stª Luzia Porta de Arma (250 XOF)</option>
+                                <option value="275">Mercado Bandim → São Vicente Paulo (275 XOF)</option>
+                                <option value="325">Mercado Bandim → Estado Maior / QG (325 XOF)</option>
+                                <option value="475">Mercado Bandim → Antula Mercado (475 XOF)</option>
+                                <option value="550">Mercado Bandim → Safim (550 XOF)</option>
+                                <option value="300">Mercado Bandim → Biola (300 XOF)</option>
+                            </optgroup>
+
+                            <!-- 3. PARTIDAS DE SANTA LUZIA -->
+                            <optgroup label="📍 Partidas: Santa Luzia">
+                                <option value="275">Santa Luzia → 2ª Esquadra (275 XOF)</option>
+                                <option value="275">Santa Luzia → Chapa de Bissau (275 XOF)</option>
+                                <option value="200">Santa Luzia → Cristo Redentor (200 XOF)</option>
+                                <option value="250">Santa Luzia → Belém / Missira (250 XOF)</option>
+                                <option value="275">Santa Luzia → Bº d'Ajuda (275 XOF)</option>
+                                <option value="325">Santa Luzia → Entrada de Caju (325 XOF)</option>
+                                <option value="350">Santa Luzia → Hoti Hotel / Embaixada (350 XOF)</option>
+                                <option value="375">Santa Luzia → Bº Militar / Mercado (375 XOF)</option>
+                                <option value="425">Santa Luzia → Bº Militar / SOMEC (425 XOF)</option>
+                                <option value="450">Santa Luzia → Paragem Central (450 XOF)</option>
+                                <option value="475">Santa Luzia → Brá / Seminário (475 XOF)</option>
+                                <option value="525">Santa Luzia → Guimetal (525 XOF)</option>
+                                <option value="375">Santa Luzia → Aeroporto (375 XOF)</option>
+                                <option value="650">Santa Luzia → Caracol (650 XOF)</option>
+                                <option value="375">Santa Luzia → C. Quelelê (375 XOF)</option>
+                            </optgroup>
+
+                            <!-- 4. PARTIDAS DE CARACOL E C. QUELELÊ -->
+                            <optgroup label="📍 Partidas: Caracol & C. Quelelê">
+                                <option value="200">Caracol → Belém / Missira (200 XOF)</option>
+                                <option value="225">Caracol → Bº d'Ajuda 1º e 2º Fase (225 XOF)</option>
+                                <option value="250">Caracol → Bº Internacional (250 XOF)</option>
+                                <option value="375">Caracol → B. Militar SOMEC (375 XOF)</option>
+                                <option value="375">Caracol → Paragem Central (375 XOF)</option>
+                                <option value="450">Caracol → Cruzamento Háfia (450 XOF)</option>
+                                <option value="525">Caracol → Aeroporto (525 XOF)</option>
+                                <option value="200">Caracol → Zona 7 (200 XOF)</option>
+                                <option value="225">Caracol → Sobrade (225 XOF)</option>
+                                <option value="250">Caracol → C. Quelelê (250 XOF)</option>
+                                <option value="250">Caracol → Estádio 24 de Setembro (250 XOF)</option>
+                                <option value="325">Caracol → Bôr (325 XOF)</option>
+                                <option value="200">C. Quelelê → Guiné Visão (200 XOF)</option>
+                                <option value="250">C. Quelelê → Bº d'Ajuda (250 XOF)</option>
+                                <option value="275">C. Quelelê → Belém / Missira (275 XOF)</option>
+                                <option value="550">C. Quelelê → QG / Mercado (550 XOF)</option>
+                                <option value="250">C. Quelelê → Paragem Central (250 XOF)</option>
+                                <option value="375">C. Quelelê → Háfia (375 XOF)</option>
+                                <option value="525">C. Quelelê → Pefine (525 XOF)</option>
+                            </optgroup>
+
+                            <!-- 5. PARTIDAS DO BAIRRO MILITAR -->
+                            <optgroup label="📍 Partidas: Bairro Militar">
+                                <option value="225">Bairro Militar → São Paulo (225 XOF)</option>
+                                <option value="275">Bairro Militar → Bairro d'Ajuda (275 XOF)</option>
+                                <option value="350">Bairro Militar → Háfia (350 XOF)</option>
+                                <option value="450">Bairro Militar → Biola (450 XOF)</option>
+                                <option value="450">Bairro Militar → Bôr (450 XOF)</option>
+                                <option value="550">Bairro Militar → Matandim (550 XOF)</option>
+                                <option value="200">Bairro Militar → Feira São Paulo (200 XOF)</option>
+                                <option value="425">Bairro Militar → Aeroporto (425 XOF)</option>
+                                <option value="450">Bairro Militar → Cuntum Madina (450 XOF)</option>
+                                <option value="350">Bairro Militar → Danfa Danfa (350 XOF)</option>
+                                <option value="400">Bairro Militar → Pluba (400 XOF)</option>
+                                <option value="250">Bairro Militar → Guimetal (250 XOF)</option>
+                                <option value="275">Bairro Militar → Sobrade (275 XOF)</option>
+                            </optgroup>
+
+                            <!-- 6. PARTIDAS DE SAFIM, PLUBA E ENA -->
+                            <optgroup label="📍 Partidas: Safim, Pluba, ENA & Outros">
+                                <option value="950">Safim → Centro da Cidade (950 XOF)</option>
+                                <option value="550">Safim → Mercado Bandim (550 XOF)</option>
+                                <option value="675">Safim → Bairro Militar (675 XOF)</option>
+                                <option value="775">Safim → Antula (775 XOF)</option>
+                                <option value="850">Safim → Pluba (850 XOF)</option>
+                                <option value="700">Safim → Belém / Missira (700 XOF)</option>
+                                <option value="600">Safim → Penha (600 XOF)</option>
+                                <option value="500">Safim → Háfia (500 XOF)</option>
+                                <option value="450">Pluba → Quelelê (450 XOF)</option>
+                                <option value="550">Pluba → Enterramento (550 XOF)</option>
+                                <option value="250">Pluba → Centro Saúde de Luanda (250 XOF)</option>
+                                <option value="500">ENA → Pluba (500 XOF)</option>
+                                <option value="350">ENA → Belém / Missira (350 XOF)</option>
+                                <option value="550">ENA → QG (550 XOF)</option>
+                                <option value="375">ENA → Pefine (375 XOF)</option>
+                                <option value="300">ENA → Bôr (300 XOF)</option>
+                                <option value="250">ENA → Háfia (250 XOF)</option>
+                                <option value="400">ENA → Bairro Militar (400 XOF)</option>
+                                <option value="225">Aeroporto → Háfia (225 XOF)</option>
+                                <option value="250">Aeroporto → Palácio do Governo (250 XOF)</option>
+                                <option value="275">Aeroporto → Ent. Seminário Brá (275 XOF)</option>
+                                <option value="350">Aeroporto → Paragem Central (350 XOF)</option>
+                            </optgroup>
+                        </select>
                     </div>
 
                     <div class="form-group" style="margin-top: 6px;">
                         <input type="text" id="pontoReferencia" placeholder="Ponto de Referência (Ex: Perto do Mercado, portão...)">
                     </div>
 
-                  <div class="service-options" style="display: flex; gap: 6px; margin: 8px 0;">
-    <!-- Cartão 1: Táxi Oficial (O dobro exato da base) -->
-    <div class="service-card" style="flex: 1; border: 1px solid #ddd; padding: 10px; border-radius: 8px; text-align: center;">
-        <div>🚕 Táxi Oficial</div>
-        <div id="precoTaxi" style="font-weight: bold; font-size: 16px;">225 XOF</div>
-    </div>
+                    <div class="service-options" style="display: flex; gap: 6px; margin: 8px 0;">
+                        <div class="service-card" style="flex: 1; border: 1px solid #ddd; padding: 10px; border-radius: 8px; text-align: center;">
+                            <div>🚕 Táxi Oficial</div>
+                            <div id="precoTaxi" style="font-weight: bold; font-size: 16px;">225 XOF</div>
+                        </div>
 
-    <!-- Cartão 2: Carro Privado -->
-    <div class="service-card" style="flex: 1; border: 1px solid #ddd; padding: 10px; border-radius: 8px; text-align: center;">
-        <div>🚗 Carro Privado</div>
-        <div id="precoPrivado" style="font-weight: bold; font-size: 16px;">293 XOF</div>
-    </div>
+                        <div class="service-card" style="flex: 1; border: 1px solid #ddd; padding: 10px; border-radius: 8px; text-align: center;">
+                            <div>🚗 Carro Privado</div>
+                            <div id="precoPrivado" style="font-weight: bold; font-size: 16px;">293 XOF</div>
+                        </div>
 
-    <!-- Cartão 3: Moto-Táxi -->
-    <div class="service-card" style="flex: 1; border: 1px solid #ddd; padding: 10px; border-radius: 8px; text-align: center;">
-        <div>🏍️ Moto-Táxi</div>
-        <div id="precoMoto" style="font-weight: bold; font-size: 16px;">158 XOF</div>
-    </div>
-</div>                   
-<div class="form-group" style="margin-top: 6px;">
+                        <div class="service-card" style="flex: 1; border: 1px solid #ddd; padding: 10px; border-radius: 8px; text-align: center;">
+                            <div>🏍️ Moto-Táxi</div>
+                            <div id="precoMoto" style="font-weight: bold; font-size: 16px;">158 XOF</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 6px;">
                         <label>FORMA DE PAGAMENTO DA VIAGEM (PAGO ANTES DE PEDIR)</label>
                         <select id="ridePaymentMethod" onchange="alternarCamposPagamentoCorrida()">
                             <option value="Orange Money">Orange Money</option>
@@ -456,7 +447,7 @@
                     <div class="timer-text" id="waitingTimer">00:00</div>
                     <button type="button" class="btn-cancel" onclick="cancelarViagem()">Cancelar Viagem & Pedir Reembolso</button>
                 </div>
-               </div>
+            </div>
 
             <!-- REGISTO / CONTA CLIENTE -->
             <div id="conteudoRegistoConta" style="display:none;">
@@ -475,951 +466,32 @@
                 </div>
 
                 <div class="form-group" style="margin-bottom:6px;">
-                    <label>MÉTODO DE PAGAMENTO / COMISSÃO ROTA GB</label>
-                    <select id="clientDefaultPayment">
-                        <option value="Orange Money (+245)">Orange Money (+245)</option>
-                        <option value="Telecel Cash (+245)">Telecel Cash (+245)</option>
+                    <label>MÉTODO PREFERENCIAL</label>
+                    <select id="clientPaymentMethod">
+                        <option value="Orange Money">Orange Money</option>
+                        <option value="Telecel Cash">Telecel Cash</option>
                         <option value="Cartão de Débito / Crédito">Cartão de Débito / Crédito</option>
+                        <option value="Dinheiro Vivo">Dinheiro Vivo</option>
                     </select>
                 </div>
 
-                <div class="form-group" style="margin-bottom:6px;">
-                    <input type="text" id="clientPayAccount" placeholder="Número da Carteira Orange / Telecel (+245...)">
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
-                    <input type="checkbox" id="clientTerms" style="width: 14px; height: 14px; cursor: pointer;">
-                    <label for="clientTerms" style="font-size: 10px; color: #444; font-weight: normal; cursor: pointer;">Li e aceito os termos e condições da ROTA GB.</label>
-                </div>
-
-                <button type="button" onclick="guardarContaCliente()" class="btn-primary" style="background:#00e676; color:#000; margin-top:4px;">Registar Conta de Cliente</button>
+                <button type="button" onclick="guardarContaCliente()" class="btn-primary">Guardar Conta Cliente</button>
             </div>
-        </div>
-
-        <!-- PAINEL MOTORISTA -->
-        <div id="viewMotorista" style="display:none;">
-            <div style="display:flex; gap:6px; margin-bottom:10px;">
-                <button type="button" id="tabDriverPainel" style="flex:1; padding:7px; border-radius:8px; border:none; background:#111; color:#00e676; font-weight:bold; cursor:pointer; font-size:11px;" onclick="mudarAbaMotorista('painel')">Painel do Condutor</button>
-                <button type="button" id="tabDriverRegistar" style="flex:1; padding:7px; border-radius:8px; border:1px solid #ddd; background:#fff; color:#333; font-weight:bold; cursor:pointer; font-size:11px;" onclick="mudarAbaMotorista('registar')">Registar Veículo</button>
-            </div>
-
-            <div id="driverPainelContent">
-                <div style="text-align:center; padding: 10px 0;">
-                    <div style="font-size: 14px; font-weight: bold; color: #111;">Painel de Trabalho em Bissau</div>
-                    <div style="font-size: 11px; color: #666; margin-top: 2px;">Estado: <strong style="color: #00e676;">Online / Disponível</strong></div>
-                </div>
-
-                <div style="background: #fdfdfd; border: 1px solid #e1e4e8; border-radius: 12px; padding: 12px; margin-bottom: 10px;">
-                    <div style="font-size: 11px; color: #555; font-weight: bold; margin-bottom: 6px;">🚗 Dados do Veículo & Condutor Ativo:</div>
-                    <div style="font-size: 11px; color: #333; margin-bottom: 3px;"><strong>Nome:</strong> <span id="lblDriverName">Armando Silva</span></div>
-                    <div style="font-size: 11px; color: #333; margin-bottom: 3px;"><strong>Telemóvel:</strong> <span id="lblDriverPhone">+245 966 123 456</span></div>
-                    <div style="font-size: 11px; color: #333; margin-bottom: 3px;"><strong>Veículo:</strong> <span id="lblDriverVehicle">Táxi Oficial (Mercedes 190)</span></div>
-                    <div style="font-size: 11px; color: #333; margin-bottom: 3px;"><strong>Modelo / Marca:</strong> <span id="lblDriverModel">Mercedes-Benz W201</span></div>
-                    <div style="font-size: 11px; color: #333;"><strong>Matrícula (Placa):</strong> <span id="lblDriverPlate">GW-01-A</span></div>
-                </div>
-
-                <div style="background: #f9f9f9; border: 1px solid #ddd; border-radius: 10px; padding: 10px; margin-bottom: 10px;">
-                    <div style="font-size: 11px; color: #666; font-weight: bold;">Resumo de Ganhos Hoje</div>
-                    <div style="font-size: 20px; font-weight: 800; color: #00e676; margin: 2px 0;">12.500 XOF</div>
-                    <div style="font-size: 10px; color: #777;">Comissão Retida (15%): 2.205 XOF</div>
-                </div>
-
-                <button type="button" class="btn-primary" style="background:#111; color:#00e676;">Aguardar Chamadas de Viagem</button>
-            </div>
-
-            <div id="driverRegistarContent" style="display:none;">
-                <div style="font-size: 13px; font-weight: bold; margin-bottom: 8px; color: #111;">Registo de Condutor & Comissão / Pagamento</div>
-                
-                <div class="form-group" style="margin-bottom:6px;">
-                    <input type="text" id="driverName" placeholder="Nome Completo do Condutor">
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <input type="text" id="driverEmail" placeholder="E-mail">
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <input type="text" id="driverPhone" placeholder="Telefone de Contacto (+245)">
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <select id="driverVehicleType">
-                        <option value="Táxi Oficial (Mercedes 190)">Táxi Oficial (Mercedes 190)</option>
-                        <option value="Carro Privado">Carro Privado</option>
-                        <option value="Moto-Táxi">Moto-Táxi</option>
-                        <option value="Toca-toca">Toca-toca</option>
-                    </select>
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <input type="text" id="driverModel" placeholder="Marca e Modelo do Veículo">
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <input type="text" id="driverPlate" placeholder="Número de Matrícula (Placa)">
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <label>MÉTODO DE DESCONTO / COMISSÃO ROTA GB (15%)</label>
-                    <select id="driverPaymentMethod">
-                        <option value="Orange Money (+245)">Orange Money (+245)</option>
-                        <option value="Telecel Cash (+245)">Telecel Cash (+245)</option>
-                    </select>
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <input type="text" id="driverPayAccount" placeholder="Número da Carteira Orange / Telecel (+245...)">
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-                    <input type="checkbox" id="driverTerms" style="width: 14px; height: 14px; cursor: pointer;">
-                    <label for="driverTerms" style="font-size: 10px; color: #444; font-weight: normal; cursor: pointer;">Li e aceito os termos e condições da ROTA GB, incluindo a taxa de comissão de 15% aplicável sobre os serviços em Bissau.</label>
-                </div>
-
-                <div class="form-group" style="margin-bottom:6px;">
-                    <label>ASSINATURA DIGITAL DO CONDUTOR</label>
-                    <div style="border: 2px dashed #00e676; background: #fff; border-radius: 8px; position: relative;">
-                        <canvas id="sigPad" width="350" height="100" style="display: block; cursor: crosshair;"></canvas>
-                    </div>
-                    <button type="button" onclick="limparAssinatura()" style="background: none; border: none; color: #d32f2f; font-size: 10px; font-weight: bold; cursor: pointer; text-align: right; margin-top: 2px;">Limpar Assinatura</button>
-                </div>
-
-                <button type="button" onclick="guardarCondutorSupabase()" class="btn-primary" style="background:#00e676; color:#000; margin-top:4px;">Aceitar e Assinar</button>
-            </div>
-        </div>
-
-        <!-- RECARGAS DE SALDO, INTERNET E LUZ (EAGB) -->
-        <div class="sub-section-title">Recargas de Saldo, Internet e Luz em Bissau</div>
-        
-        <div style="background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 10px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <div style="background:#ff6f00; color:white; width:36px; height:36px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:11px;">GW</div>
-                <div>
-                    <div style="font-size:11px; font-weight:bold;">Orange - Saldo e Internet</div>
-                    <div style="font-size:9px; color:#d32f2f; font-weight:bold;">+245 955 000 123</div>
-                </div>
-            </div>
-            <button type="button" style="background:#ff6f00; color:#fff; border:none; padding:6px 10px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer;" onclick="abrirModalRecarga('Orange Money', '+245 955 000 123')">Recarregar</button>
-        </div>
-
-        <div style="background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 10px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <div style="background:#ffeb3b; color:#333; width:36px; height:36px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:10px;">MTN</div>
-                <div>
-                    <div style="font-size:11px; font-weight:bold;">MTN / Telecel Cash</div>
-                    <div style="font-size:9px; color:#d32f2f; font-weight:bold;">+245 966 000 456</div>
-                </div>
-            </div>
-            <button type="button" style="background:#ff6f00; color:#fff; border:none; padding:6px 10px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer;" onclick="abrirModalRecarga('MTN / Telecel Cash', '+245 966 000 456')">Recarregar</button>
-        </div>
-
-        <div style="background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 10px; display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <div style="background:#0284c7; color:white; width:36px; height:36px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:10px;">EAGB</div>
-                <div>
-                    <div style="font-size:11px; font-weight:bold;">EAGB - Recarga de Luz (Contador)</div>
-                    <div style="font-size:9px; color:#0284c7; font-weight:bold;">Token / Código Direto</div>
-                </div>
-            </div>
-            <button type="button" style="background:#0284c7; color:#fff; border:none; padding:6px 10px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer;" onclick="abrirModalEAGB()">Comprar Luz</button>
         </div>
     </div>
 
-    <!-- RODAPÉ -->
     <div class="app-footer">
         <div class="emergency-bar">
-            <a href="tel:112" class="btn-emergency">🚨 Polícia (112)</a>
-            <a href="tel:118" class="btn-emergency">🚑 Hospital (118)</a>
-            <a href="tel:113" class="btn-emergency">🚒 Bombeiros (113)</a>
+            <a href="tel:112" class="btn-emergency">🚨 Emergência 112</a>
+            <a href="tel:+245955000000" class="btn-emergency">📞 Suporte ROTA GB</a>
         </div>
         <div class="author-signature">
-            <strong>ROTA GB</strong> — Bissau, Guiné-Bissau<br>
-            Powered by <strong>Engenheiro Lavi Duarte Indeque</strong> 🚀 GW
+            <strong>ROTA GB</strong> • Bissau, Guiné-Bissau<br>
+            Powered by <strong>ENGENHEIRO LAVI DUARTE INDEQUE</strong>
         </div>
     </div>
 </div>
 
-<!-- MODAL COMPRA DE SALDO / INTERNET -->
-<div id="recargaModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:15px; box-sizing:border-box;">
-    <div style="background:#ffffff; width:100%; max-width:380px; padding:18px; border-radius:20px; box-shadow:0 10px 25px rgba(0,0,0,0.3); text-align:left; box-sizing:border-box; margin:auto;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #eee; padding-bottom:8px;">
-            <h3 id="recargaModalTitle" style="color:#ff6f00; font-size:15px; font-weight:bold;">Recarga de Saldo</h3>
-            <button onclick="fecharModalRecarga()" style="background:none; border:none; font-size:18px; cursor:pointer; font-weight:bold; color:#666;">✕</button>
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Número de Telemóvel (+245):</label>
-            <input type="text" id="recargaUserPhone" placeholder="+245 955..." style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Montante da Recarga (FCFA / XOF):</label>
-            <select id="recargaAmount" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="500">500 FCFA</option>
-                <option value="1000">1.000 FCFA</option>
-                <option value="2000">2.000 FCFA</option>
-                <option value="5000">5.000 FCFA</option>
-                <option value="10000">10.000 FCFA</option>
-            </select>
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Método de Pagamento:</label>
-            <select id="recargaPayment" onchange="alternarCamposRecarga()" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="Orange Money">Orange Money</option>
-                <option value="Telecel Cash">Telecel Cash</option>
-                <option value="Cartão de Débito / Crédito">Cartão de Débito / Crédito</option>
-            </select>
-        </div>
-
-        <div id="campoMobileRecarga" style="margin-bottom:8px;">
-            <input type="text" id="recargaPayPhone" placeholder="Número da Conta Pagadora (+245...)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div id="camposCartaoRecarga" style="display:none; margin-bottom:8px;">
-            <input type="text" id="recargaCardNum" maxlength="16" placeholder="Número do Cartão (16 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9; margin-bottom:4px;">
-            <input type="password" id="recargaCardCvv" maxlength="3" placeholder="CVV (3 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <button onclick="confirmarRecargaSaldo()" style="width:100%; background:#ff6f00; color:#fff; border:none; padding:11px; border-radius:10px; font-weight:bold; cursor:pointer; font-size:13px; margin-bottom:6px;">Pagar & Efetuar Recarga Instantânea</button>
-        <button onclick="fecharModalRecarga()" style="width:100%; background:#f1f1f1; color:#333; border:none; padding:8px; border-radius:8px; cursor:pointer; font-size:11px;">Cancelar</button>
-    </div>
-</div>
-
-<!-- MODAL COMPRA DE LUZ EAGB -->
-<div id="eagbModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:15px; box-sizing:border-box;">
-    <div style="background:#ffffff; width:100%; max-width:380px; padding:18px; border-radius:20px; box-shadow:0 10px 25px rgba(0,0,0,0.3); text-align:left; box-sizing:border-box; margin:auto;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #eee; padding-bottom:8px;">
-            <h3 style="color:#0284c7; font-size:15px; font-weight:bold; display:flex; align-items:center; gap:6px;">⚡ Recarga de Luz EAGB</h3>
-            <button onclick="fecharModalEAGB()" style="background:none; border:none; font-size:18px; cursor:pointer; font-weight:bold; color:#666;">✕</button>
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Número do Contador EAGB:</label>
-            <input type="text" id="eagbMeterNum" placeholder="Ex: 01429983921" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Montante da Recarga (FCFA / XOF):</label>
-            <select id="eagbAmount" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="500">500 FCFA</option>
-                <option value="1000">1.000 FCFA</option>
-                <option value="2000">2.000 FCFA</option>
-                <option value="5000">5.000 FCFA</option>
-                <option value="10000">10.000 FCFA</option>
-            </select>
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Método de Pagamento:</label>
-            <select id="eagbPayment" onchange="alternarCamposEAGB()" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="Orange Money">Orange Money</option>
-                <option value="Telecel Cash">Telecel Cash</option>
-                <option value="Cartão de Débito / Crédito">Cartão de Débito / Crédito</option>
-            </select>
-        </div>
-
-        <div id="campoMobileEAGB" style="margin-bottom:8px;">
-            <input type="text" id="eagbMobileNum" placeholder="Número Orange / Telecel (+245...)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div id="camposCartaoEAGB" style="display:none; margin-bottom:8px;">
-            <input type="text" id="eagbCardNum" maxlength="16" placeholder="Número do Cartão (16 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9; margin-bottom:4px;">
-            <input type="password" id="eagbCardCvv" maxlength="3" placeholder="CVV (3 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <button onclick="confirmarCompraEAGB()" style="width:100%; background:#0284c7; color:#fff; border:none; padding:11px; border-radius:10px; font-weight:bold; cursor:pointer; font-size:13px; margin-bottom:6px;">Pagar & Gerar Token de Luz</button>
-        <button onclick="fecharModalEAGB()" style="width:100%; background:#f1f1f1; color:#333; border:none; padding:8px; border-radius:8px; cursor:pointer; font-size:11px;">Cancelar</button>
-    </div>
-</div>
-
-<!-- MODAL VISUAL DE SERVIÇOS GERAIS (TÁXI, ALUGUER, TOCA-TOCA, ETC.) -->
-<div id="mediaModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:15px; box-sizing:border-box;">
-    <div style="background:#ffffff; width:100%; max-width:380px; padding:18px; border-radius:20px; box-shadow:0 10px 25px rgba(0,0,0,0.3); text-align:left; box-sizing:border-box; margin:auto; max-height:92vh; overflow-y:auto;">
-        
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #eee; padding-bottom:8px;">
-            <h3 id="mediaModalTitle" style="color:#111; font-size:15px; font-weight:bold;">ROTA GB Service</h3>
-            <button onclick="fecharMediaModal()" style="background:none; border:none; font-size:18px; cursor:pointer; font-weight:bold; color:#666;">✕</button>
-        </div>
-
-        <div id="mediaContainer" style="margin-bottom:10px; text-align:center;">
-            <img id="mediaImage" src="" alt="Imagem Real" style="width:100%; height:140px; border-radius:10px; object-fit:cover; margin-bottom:6px;">
-            <div id="mediaCaption" style="font-size:11px; font-weight:bold; color:#111; margin-bottom:2px;">Descrição</div>
-            <div id="mediaPhone" style="font-size:11px; color:#00b0ff; font-weight:bold; margin-bottom:6px;">Contacto</div>
-            
-            <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
-                <button type="button" onclick="mudarMediaItem(-1)" style="background:#333; color:#fff; border:none; padding:5px 12px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer;">◀ Anterior</button>
-                <button type="button" onclick="mudarMediaItem(1)" style="background:#333; color:#fff; border:none; padding:5px 12px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer;">Seguinte ▶</button>
-            </div>
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <input type="text" id="mediaInput" placeholder="Indique detalhes adicionais do pedido..." style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Método de Pagamento:</label>
-            <select id="mediaPayment" onchange="alternarCamposMediaModal()" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="Mobile Money (Orange/Telecel)">Mobile Money (Orange / Telecel)</option>
-                <option value="Cartão de Débito / Crédito">Cartão de Débito / Crédito</option>
-                <option value="Dinheiro (Cash)">Dinheiro (Cash)</option>
-            </select>
-        </div>
-
-        <div id="campoMobileMedia" style="margin-bottom:8px;">
-            <input type="text" id="mediaPayPhone" placeholder="Número da Conta Orange / Telecel (+245...)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div id="camposCartaoMedia" style="display:none; margin-bottom:8px;">
-            <input type="text" id="mediaCardNum" maxlength="16" placeholder="Número do Cartão (16 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9; margin-bottom:4px;">
-            <input type="password" id="mediaCardCvv" maxlength="3" placeholder="CVV (3 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <button onclick="confirmarMediaModal()" style="width:100%; background:#111; color:#00e676; border:none; padding:11px; border-radius:10px; font-weight:bold; cursor:pointer; font-size:13px; margin-bottom:6px;">Confirmar & Pagar</button>
-        <button onclick="fecharMediaModal()" style="width:100%; background:#f1f1f1; color:#333; border:none; padding:8px; border-radius:8px; cursor:pointer; font-size:11px;">Cancelar</button>
-    </div>
-</div>
-
-<!-- MODAL DE VOOS -->
-<div id="voosModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:15px; box-sizing:border-box;">
-    <div style="background:#ffffff; width:100%; max-width:380px; padding:18px; border-radius:20px; box-shadow:0 10px 25px rgba(0,0,0,0.3); text-align:left; box-sizing:border-box; margin:auto; max-height:92vh; overflow-y:auto;">
-        
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #eee; padding-bottom:8px;">
-            <h3 style="color:#111; font-size:15px; font-weight:bold;">Voos Internacionais & Regionais</h3>
-            <button onclick="fecharModalVoos()" style="background:none; border:none; font-size:18px; cursor:pointer; font-weight:bold; color:#666;">✕</button>
-        </div>
-
-        <div style="margin-bottom:10px; text-align:center;">
-          <img id="voosImage" src="https://images.unsplash.com/photo-150083556837-99ac94a94552?w=400" alt="Voo" style="width:100%; height:130px; border-radius:10px; object-fit:cover;" onerror="this.style.display='none'; document.getElementById('voosFallbackEmoji').style.display='block';">
-<div id="voosFallbackEmoji" style="display:none; width:100%; height:130px; border-radius:10px; background:#eef2f7; line-height:130px; font-size:46px; text-align:center;">✈️</div>
-            <div id="voosCaption" style="font-size:11px; font-weight:bold; color:#111; margin-bottom:2px;">TAP Air Portugal (Bissau -> Lisboa) — 350.000 XOF</div>
-            <div id="voosPhone" style="font-size:11px; color:#00b0ff; font-weight:bold; margin-bottom:6px;">Guichê Osvaldo Vieira: +245 955 100 200</div>
-            
-            <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
-                <button type="button" onclick="mudarVooItem(-1)" style="background:#333; color:#fff; border:none; padding:5px 12px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer;">◀ Anterior</button>
-                <button type="button" onclick="mudarVooItem(1)" style="background:#333; color:#fff; border:none; padding:5px 12px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer;">Seguinte ▶</button>
-            </div>
-            <div class="flight-dates-container" style="display: flex; gap: 10px; margin-bottom: 15px;">
-    <div style="flex: 1;">
-        <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 5px;">Data de Ida</label>
-        <input type="date" id="dataIda" class="form-control" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc;">
-    </div>
-    <div style="flex: 1;" id="voltaContainer">
-        <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 5px;">Data de Volta</label>
-        <input type="date" id="dataVolta" class="form-control" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc;">
-    </div>
-</div>
-        </div>
-
-        <div style="display:flex; gap:6px; margin-bottom:8px;">
-            <select id="vooTipo" style="flex:1; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="Ida e Volta">Ida e Volta</option>
-                <option value="Só Ida">Só Ida</option>
-            </select>
-            <select id="vooPassageiros" style="flex:1; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="1 Pass.">1 Passageiro</option>
-                <option value="2 Pass.">2 Passageiros</option>
-                <option value="3 Pass.">3 Passageiros</option>
-                <option value="4+ Pass.">4+ Passageiros</option>
-            </select>
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <input type="text" value="Bissau (OXB)" readonly style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#eaeaea; color:#333; margin-bottom:4px;">
-            <input type="text" id="vooDestinoInput" placeholder="Destino (Ex: Lisboa, Dakar, Casablanca...)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <input type="text" id="vooDetalhes" placeholder="Detalhes adicionais do bilhete ou passageiro..." style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <label style="font-size:10px; font-weight:bold; color:#333; display:block; margin-bottom:2px;">Método de Pagamento:</label>
-            <select id="vooPayment" onchange="alternarCamposVoo()" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-                <option value="Mobile Money (Orange/Telecel)">Mobile Money (Orange / Telecel)</option>
-                <option value="Cartão de Débito / Crédito">Cartão de Débito / Crédito</option>
-                <option value="Dinheiro (Cash)">Dinheiro (Cash)</option>
-            </select>
-        </div>
-
-        <div id="campoMobileVoo" style="margin-bottom:8px;">
-            <input type="text" id="vooPayPhone" placeholder="Número da Conta Orange / Telecel (+245...)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <div id="camposCartaoVoo" style="display:none; margin-bottom:8px;">
-            <input type="text" id="vooCardNum" maxlength="16" placeholder="Número do Cartão (16 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9; margin-bottom:4px;">
-            <input type="password" id="vooCardCvv" maxlength="3" placeholder="CVV (3 dígitos)" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:11px; background:#f9f9f9;">
-        </div>
-
-        <button onclick="confirmarReservaVoo()" style="width:100%; background:#111; color:#00e676; border:none; padding:11px; border-radius:10px; font-weight:bold; cursor:pointer; font-size:13px; margin-bottom:6px;">Confirmar & Pagar Bilhete</button>
-        <button onclick="fecharModalVoos()" style="width:100%; background:#f1f1f1; color:#333; border:none; padding:8px; border-radius:8px; cursor:pointer; font-size:11px;">Cancelar</button>
-    </div>
-</div>
-
-<script>
-    let timerInterval = null;
-    let secondsElapsed = 0;
-    let currentModalType = '';
-    let currentIndex = 0;
-    let selectedVehicleType = 'taxi';
-    let currentRecargaOperadora = '';
-
-   const datasets = {
-    'taxi': [
-        { img: "taxi.jpg", text: "Táxi Oficial ROTA GB (Centro -> Aeroporto) – 700 XOF", phone: "Central Táxis Bissau: +245 955 111 222" },
-        { img: "taxi.jpg", text: "Mercedes 190 (Táxi Urbano Bissau) – 225 XOF", phone: "Central Táxis Bissau: +245 955 111 222" }
-    ],
-        'aluguer': [
-            { img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400", text: "Carro Urbano Económico (Sem Motorista) — 25.000 XOF/dia", phone: "Reservas: +245 966 777 888" },
-            { img: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=400", text: "Jeep 4x4 Todo-o-Terreno (Com Motorista) — 45.000 XOF/dia", phone: "Reservas: +245 966 777 888" }
-        ],
-       'tocatoca': [
-        { img: "tocatoca.jpg", text: "Toca-toca Linha Bissau -> Safim – 350 XOF", phone: "Terminal TUB: +245 955 444 333" },
-        { img: "tocatoca.jpg", text: "Autocarro Expresso Bissau -> Gabu – 5.000 XOF", phone: "Terminal TUB: +245 955 444 333" }
-    ],
-        'hoteis': [
-            { img: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400", text: "Hotel Ceiba Bissau — Avenida Francisco Mendes", phone: "Receção / Reservas: +245 969 189 292" },
-            { img: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400", text: "Hotel Império — Praça dos Heróis Nacionais Nº 1", phone: "Receção: +245 956 001 212" },
-            { img: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400", text: "Hotel Royal Bissau — Centro da Cidade", phone: "Receção: +245 955 333 444" },
-            { img: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=400", text: "Coimbra Hotel and SPA — Avenida Amílcar Cabral", phone: "Receção: +245 321 34 67 / +245 320 14 90" },
-            { img: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=400", text: "Azalai Hotel / Dunia Hotel — Santa Luzia", phone: "Receção: +245 95 580 30 00" }
-        ],
-        'airbnb': [
-            { img: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=400", text: "Apartamento Luxo Bissau Central — 2 Quartos equipados", phone: "Anfitrião: +245 955 123 789" },
-            { img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400", text: "Villa Moderna Antula — Estadia Privada com Piscina", phone: "Anfitrião: +245 966 456 123" },
-            { img: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400", text: "Studio Executivo Bandim — Ideal para Profissionais", phone: "Anfitrião: +245 955 789 012" },
-            { img: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400", text: "Apartamento Bairro Militar — Conforto e Segurança", phone: "Anfitrião: +245 966 321 654" },
-            { img: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400", text: "Residencial Cuntum Madina — Apartamento T2 Mobilado", phone: "Anfitrião: +245 955 987 321" }
-        ],
-        'comida': [
-            { img: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400", text: "A Padeira Africana — Galinha Cafriela e Pratos Locais", phone: "+245 966 131 393" },
-            { img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400", text: "Papa Loca Bissau — Hambúrgueres Artesanais & Pizzas", phone: "+245 955 689 222" },
-            { img: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400", text: "Restaurante O Beirão — Gastronomia Luso-Guineense", phone: "+245 966 222 111" },
-            { img: "https://images.unsplash.com/photo-1552566626-52f8b828add9?w=400", text: "Le Bateau Iala — Marisco Fresco à beira do porto", phone: "+245 955 444 555" },
-            { img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400", text: "Pizzaria Bella Bissau — Massas e Pizzas no Centro", phone: "+245 966 777 888" },
-            { img: "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400", text: "Churrasqueira Bissau Grill — Carnes Grelhadas", phone: "+245 955 999 000" }
-        ],
-        'mercado': [
-            { img: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=400", text: "Mercado Santy Comercial — Produtos Diversos & Mercearia Geral", phone: "+245 955 100 200" },
-            { img: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=400", text: "Supermercado Darling — Alimentação, Bebidas e Utilidades", phone: "+245 966 200 300" },
-            { img: "https://images.unsplash.com/photo-1588964895597-cfbcd6e25f3c?w=400", text: "Supermercado Le Super — Artigos Importados", phone: "+245 955 300 400" },
-            { img: "https://images.unsplash.com/photo-1534723452862-4c874018d66d?w=400", text: "Loja Comercial Bissau Center — Eletrodomésticos e Variedades", phone: "+245 966 400 500" },
-            { img: "https://images.unsplash.com/photo-1563170351-be82bc888aa4?w=400", text: "Boutique Africana Modas — Têxteis e Vestuário Local", phone: "+245 955 500 600" },
-            { img: "https://images.unsplash.com/photo-1556742049-0a67d553c2a5?w=400", text: "Armazém Central Bandim — Atacado e Retalho", phone: "+245 966 600 700" }
-        ],
-        'farmacia': [
-            { img: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400", text: "Farmácia Central Bissau — Urgência 24h & Medicamentos", phone: "+245 955 555 112" },
-            { img: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400", text: "Farmácia do Povo — Bandim", phone: "+245 966 112 233" },
-            { img: "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=400", text: "Farmácia N'hara — Antula", phone: "+245 955 223 344" },
-            { img: "https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=400", text: "Farmácia Bissau Saúde — Centro", phone: "+245 966 334 455" },
-            { img: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=400", text: "Farmácia Moderna — Pluba", phone: "+245 955 445 566" },
-            { img: "https://images.unsplash.com/photo-1579165466741-7f35e4755660?w=400", text: "Farmácia Safim — Zona Norte", phone: "+245 966 556 677" }
-        ],
-        'conveniencia': [
-            { img: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=400", text: "Convenience Store Bissau — Bebidas, Gelo & Artigos Rápidos", phone: "+245 955 333 222" },
-            { img: "https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=400", text: "Minimercado Express Bissau — Snacks e Recargas", phone: "+245 966 444 333" },
-            { img: "https://images.unsplash.com/photo-1607349913311-02b8da25701a?w=400", text: "Loja Rápida 24/7 — Posto SHEL", phone: "+245 955 555 666" },
-            { img: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?w=400", text: "Kiosk Bissau Corner — Bebidas Frescas", phone: "+245 966 777 999" },
-            { img: "https://images.unsplash.com/photo-1516726817505-f5ed825624d8?w=400", text: "Boutique de Conveniência Marina", phone: "+245 955 888 111" }
-        ]
-    };
-
-const voosDatasets = [
-    { img: "https://images.unsplash.com/photo-143649186532-7a61a109cc05?w=400", text: "Atlantic (Bissau -> Lisboa) — 320.000 XOF", phone: "Guichê Atlantic Bissau: +245 955 700 800" },
-    { img: "https://images.unsplash.com/photo-143649186532-7a61a109cc05?w=400", text: "TAP Air Portugal (Bissau -> Lisboa) — 350.000 XOF", phone: "Guichê Osvaldo Vieira: +245 955 100 200" },
-    { img: "https://images.unsplash.com/photo-1540959733332-eab4deabeef?w=400", text: "Royal Air Maroc (Bissau -> Casablanca) — 280.000 XOF", phone: "Guichê Osvaldo Vieira: +245 955 100 200" },
-    { img: "https://images.unsplash.com/photo-150083556837-99ac94a94552?w=400", text: "ASKY Airlines (Bissau -> Dakar / Lome) — 195.000 XOF", phone: "Guichê Osvaldo Vieira: +245 955 100 200" }
-];
-    let currentVooIndex = 0;
-
-    function setRole(role) {
-        let btnP = document.getElementById('btn-passageiro');
-        let btnM = document.getElementById('btn-motorista');
-        let vCli = document.getElementById('viewCliente');
-        let vMot = document.getElementById('viewMotorista');
-        let mapSec = document.getElementById('mapSection');
-
-        if (role === 'passageiro') {
-            btnP.classList.add('active');
-            btnM.classList.remove('active');
-            vCli.style.display = 'block';
-            vMot.style.display = 'none';
-            if(mapSec) mapSec.style.display = 'block';
-        } else {
-            btnM.classList.add('active');
-            btnP.classList.remove('active');
-            vMot.style.display = 'block';
-            vCli.style.display = 'none';
-            if(mapSec) mapSec.style.display = 'none';
-            mudarAbaMotorista('painel');
-        }
-    }
-
-    function mudarAbaMotorista(aba) {
-        let btnPainel = document.getElementById('tabDriverPainel');
-        let btnRegistar = document.getElementById('tabDriverRegistar');
-        let contentPainel = document.getElementById('driverPainelContent');
-        let contentRegistar = document.getElementById('driverRegistarContent');
-
-        if (aba === 'painel') {
-            btnPainel.style.background = '#111';
-            btnPainel.style.color = '#00e676';
-            btnPainel.style.border = 'none';
-            btnRegistar.style.background = '#fff';
-            btnRegistar.style.color = '#333';
-            btnRegistar.style.border = '1px solid #ddd';
-            contentPainel.style.display = 'block';
-            contentRegistar.style.display = 'none';
-        } else {
-            btnRegistar.style.background = '#111';
-            btnRegistar.style.color = '#00e676';
-            btnRegistar.style.border = 'none';
-            btnPainel.style.background = '#fff';
-            btnPainel.style.color = '#333';
-            btnPainel.style.border = '1px solid #ddd';
-            contentRegistar.style.display = 'block';
-            contentPainel.style.display = 'none';
-            initSignaturePad();
-        }
-    }
-
-    let isDrawing = false;
-    let canvas, ctx;
-
-    function initSignaturePad() {
-        setTimeout(() => {
-            canvas = document.getElementById('sigPad');
-            if (!canvas) return;
-            ctx = canvas.getContext('2d');
-            ctx.strokeStyle = '#000';
-            ctx.lineWidth = 2;
-
-            canvas.onmousedown = (e) => {
-                isDrawing = true;
-                ctx.beginPath();
-                ctx.moveTo(e.offsetX, e.offsetY);
-            };
-            canvas.onmousemove = (e) => {
-                if (!isDrawing) return;
-                ctx.lineTo(e.offsetX, e.offsetY);
-                ctx.stroke();
-            };
-            canvas.onmouseup = () => { isDrawing = false; };
-            canvas.onmouseleave = () => { isDrawing = false; };
-
-            canvas.ontouchstart = (e) => {
-                isDrawing = true;
-                let rect = canvas.getBoundingClientRect();
-                let touch = e.touches[0];
-                ctx.beginPath();
-                ctx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top);
-                e.preventDefault();
-            };
-            canvas.ontouchmove = (e) => {
-                if (!isDrawing) return;
-                let rect = canvas.getBoundingClientRect();
-                let touch = e.touches[0];
-                ctx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top);
-                ctx.stroke();
-                e.preventDefault();
-            };
-            canvas.ontouchend = () => { isDrawing = false; };
-        }, 100);
-    }
-
-    function limparAssinatura() {
-        if (ctx && canvas) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-    }
-
-    function guardarCondutorSupabase() {
-        let nome = document.getElementById('driverName').value;
-        let phone = document.getElementById('driverPhone').value;
-        let vehicle = document.getElementById('driverVehicleType').value;
-        let model = document.getElementById('driverModel').value;
-        let plate = document.getElementById('driverPlate').value;
-        let terms = document.getElementById('driverTerms').checked;
-
-        if (!nome || !phone || !plate || !model) {
-            alert("Por favor, preencha todos os campos do registo do veículo e condutor.");
-            return;
-        }
-
-        if (!terms) {
-            alert("Deve aceitar os termos e condições da ROTA GB e a comissão de 15%.");
-            return;
-        }
-
-        document.getElementById('lblDriverName').innerText = nome;
-        document.getElementById('lblDriverPhone').innerText = phone;
-        document.getElementById('lblDriverVehicle').innerText = vehicle;
-        document.getElementById('lblDriverModel').innerText = model;
-        document.getElementById('lblDriverPlate').innerText = plate;
-
-        alert("Condutor " + nome + " (" + model + " - " + plate + ") registado e verificado com sucesso!");
-        mudarAbaMotorista('painel');
-    }
-
-    function guardarContaCliente() {
-        let nome = document.getElementById('clientName').value;
-        let phone = document.getElementById('clientPhone').value;
-        let metodo = document.getElementById('clientDefaultPayment').value;
-        let terms = document.getElementById('clientTerms').checked;
-
-        if (!nome || !phone) {
-            alert("Por favor, preencha o seu nome e telefone de contacto.");
-            return;
-        }
-
-        if (!terms) {
-            alert("Deve aceitar os termos e condições da ROTA GB.");
-            return;
-        }
-
-        alert("Conta de Cliente de " + nome + " criada com sucesso!\nDébito automático configurado via " + metodo + ".");
-        mudarAbaCliente('pedir');
-    }
-
-    function abrirModalRecarga(operadora, numeroBase) {
-        currentRecargaOperadora = operadora;
-        document.getElementById('recargaModalTitle').innerText = "Recarga de Saldo — " + operadora;
-        document.getElementById('recargaUserPhone').value = "";
-        document.getElementById('recargaModal').style.display = 'flex';
-    }
-
-    function fecharModalRecarga() {
-        document.getElementById('recargaModal').style.display = 'none';
-    }
-
-    function alternarCamposRecarga() {
-        let metodo = document.getElementById('recargaPayment').value;
-        let campoMobile = document.getElementById('campoMobileRecarga');
-        let camposCartao = document.getElementById('camposCartaoRecarga');
-
-        if (metodo === 'Cartão de Débito / Crédito') {
-            campoMobile.style.display = 'none';
-            camposCartao.style.display = 'block';
-        } else {
-            campoMobile.style.display = 'block';
-            camposCartao.style.display = 'none';
-        }
-    }
-
-    function confirmarRecargaSaldo() {
-        let phone = document.getElementById('recargaUserPhone').value;
-        let amount = document.getElementById('recargaAmount').value;
-        let payment = document.getElementById('recargaPayment').value;
-
-        if (!phone) {
-            alert("Por favor, introduza o número de telemóvel para receber a recarga.");
-            return;
-        }
-
-        alert("Sucesso! Recarga de " + amount + " FCFA para o número " + phone + " efetuada via " + payment + " (" + currentRecargaOperadora + ").");
-        fecharModalRecarga();
-    }
-
-    function abrirModalEAGB() {
-        document.getElementById('eagbModal').style.display = 'flex';
-    }
-
-    function fecharModalEAGB() {
-        document.getElementById('eagbModal').style.display = 'none';
-    }
-
-    function alternarCamposEAGB() {
-        let metodo = document.getElementById('eagbPayment').value;
-        let campoMobile = document.getElementById('campoMobileEAGB');
-        let camposCartao = document.getElementById('camposCartaoEAGB');
-
-        if (metodo === 'Cartão de Débito / Crédito') {
-            campoMobile.style.display = 'none';
-            camposCartao.style.display = 'block';
-        } else {
-            campoMobile.style.display = 'block';
-            camposCartao.style.display = 'none';
-        }
-    }
-
-    function confirmarCompraEAGB() {
-        let meter = document.getElementById('eagbMeterNum').value;
-        let amount = document.getElementById('eagbAmount').value;
-        let payment = document.getElementById('eagbPayment').value;
-
-        if (!meter) {
-            alert("Por favor, introduza o número do contador EAGB.");
-            return;
-        }
-
-        alert("Sucesso! Recarga de " + amount + " FCFA efetuada via " + payment + " para o contador " + meter + ".\nO seu Token de luz foi gerado com sucesso.");
-        fecharModalEAGB();
-    }
-
-    function selecionarTipoVeiculo(tipo) {
-        selectedVehicleType = tipo;
-        document.getElementById('card-taxi').classList.remove('selected');
-        document.getElementById('card-privado').classList.remove('selected');
-        document.getElementById('card-moto').classList.remove('selected');
-        document.getElementById('card-' + tipo).classList.add('selected');
-        updatePrice();
-    }
-
-    function updatePrice() {
-        let select = document.getElementById('routeSelect');
-        if (!select) return;
-        let basePrice = parseInt(select.value) || 225;
-
-        let pTaxi = basePrice;
-        let pPrivado = Math.round(basePrice * 1.3);
-        let pMoto = Math.round(basePrice * 0.7);
-
-        let pt = document.getElementById('priceTaxi');
-        let pp = document.getElementById('pricePrivado');
-        let pm = document.getElementById('priceMoto');
-
-        if(pt) pt.innerText = pTaxi + ' XOF';
-        if(pp) pp.innerText = pPrivado + ' XOF';
-        if(pm) pm.innerText = pMoto + ' XOF';
-    }
-
-    function mudarAbaCliente(aba) {
-        let btnPedir = document.getElementById('tabBtnPedir');
-        let btnRegisto = document.getElementById('tabBtnRegisto');
-        let divPedir = document.getElementById('conteudoPedirViagem');
-        let divRegisto = document.getElementById('conteudoRegistoConta');
-
-        if (aba === 'pedir') {
-            btnPedir.style.background = '#111';
-            btnPedir.style.color = '#00e676';
-            btnPedir.style.border = 'none';
-            btnRegisto.style.background = '#fff';
-            btnRegisto.style.color = '#333';
-            btnRegisto.style.border = '1px solid #ddd';
-            divPedir.style.display = 'block';
-            divRegisto.style.display = 'none';
-        } else {
-            btnRegisto.style.background = '#111';
-            btnRegisto.style.color = '#00e676';
-            btnRegisto.style.border = 'none';
-            btnPedir.style.background = '#fff';
-            btnPedir.style.color = '#333';
-            btnPedir.style.border = '1px solid #ddd';
-            divRegisto.style.display = 'block';
-            divPedir.style.display = 'none';
-        }
-    }
-
-    function abrirModalVisual(tipo) {
-        currentModalType = tipo;
-        currentIndex = 0;
-        let titles = {
-            'taxi': 'Trip / Táxi & Moto ROTA GB',
-            'aluguer': 'Aluguer de Carros em Bissau',
-            'tocatoca': 'Toca-toca & Transportes do Interior',
-            'hoteis': 'Hotéis Principais de Bissau',
-            'airbnb': 'Apartamentos Locais em Bissau',
-            'mercado': 'Mercados & Lojas em Bissau',
-            'comida': 'Restaurantes Principais em Bissau',
-            'farmacia': 'Farmácias Principais em Bissau',
-            'conveniencia': 'Lojas de Conveniência'
-        };
-
-        document.getElementById('mediaModalTitle').innerText = titles[tipo] || 'ROTA GB Service';
-        if(!datasets[tipo]) {
-            datasets[tipo] = [{ img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400", text: "Serviço ROTA GB Bissau", phone: "+245 955 000 000" }];
-        }
-        atualizarModalMedia();
-        document.getElementById('mediaModal').style.display = 'flex';
-    }
-
-    function abrirModalHoteis() {
-        abrirModalVisual('hoteis');
-    }
-
-    function abrirModalAirbnb() {
-        abrirModalVisual('airbnb');
-    }
-
-    function atualizarModalMedia() {
-        let dataset = datasets[currentModalType] || datasets['taxi'];
-        let item = dataset[currentIndex];
-        document.getElementById('mediaImage').src = item.img;
-        document.getElementById('mediaCaption').innerText = item.text;
-        document.getElementById('mediaPhone').innerText = item.phone;
-    }
-
-    function mudarMediaItem(dir) {
-        let dataset = datasets[currentModalType] || datasets['taxi'];
-        currentIndex += dir;
-        if (currentIndex < 0) currentIndex = dataset.length - 1;
-        if (currentIndex >= dataset.length) currentIndex = 0;
-        atualizarModalMedia();
-    }
-
-    function fecharMediaModal() {
-        document.getElementById('mediaModal').style.display = 'none';
-    }
-
-    function alternarCamposMediaModal() {
-        let metodo = document.getElementById('mediaPayment').value;
-        let campoMobile = document.getElementById('campoMobileMedia');
-        let camposCartao = document.getElementById('camposCartaoMedia');
-
-        if (metodo === 'Cartão de Débito / Crédito') {
-            campoMobile.style.display = 'none';
-            camposCartao.style.display = 'block';
-        } else if (metodo === 'Dinheiro (Cash)') {
-            campoMobile.style.display = 'none';
-            camposCartao.style.display = 'none';
-        } else {
-            campoMobile.style.display = 'block';
-            camposCartao.style.display = 'none';
-        }
-    }
-
-    function confirmarMediaModal() {
-        alert("Serviço confirmado e pago com sucesso!");
-        fecharMediaModal();
-    }
-
-    // Funções para o Modal de Voos
-    function abrirModalVoos() {
-        currentVooIndex = 0;
-        atualizarModalVoos();
-        document.getElementById('voosModal').style.display = 'flex';
-    }
-
-    function fecharModalVoos() {
-        document.getElementById('voosModal').style.display = 'none';
-    }
-
-    function atualizarModalVoos() {
-        let item = voosDatasets[currentVooIndex];
-        document.getElementById('voosImage').src = item.img;
-        document.getElementById('voosCaption').innerText = item.text;
-        document.getElementById('voosPhone').innerText = item.phone;
-    }
-
-    function mudarVooItem(dir) {
-        currentVooIndex += dir;
-        if (currentVooIndex < 0) currentVooIndex = voosDatasets.length - 1;
-        if (currentVooIndex >= voosDatasets.length) currentVooIndex = 0;
-        atualizarModalVoos();
-    }
-
-    function alternarCamposVoo() {
-        let metodo = document.getElementById('vooPayment').value;
-        let campoMobile = document.getElementById('campoMobileVoo');
-        let camposCartao = document.getElementById('camposCartaoVoo');
-
-        if (metodo === 'Cartão de Débito / Crédito') {
-            campoMobile.style.display = 'none';
-            camposCartao.style.display = 'block';
-        } else if (metodo === 'Dinheiro (Cash)') {
-            campoMobile.style.display = 'none';
-            camposCartao.style.display = 'none';
-        } else {
-            campoMobile.style.display = 'block';
-            camposCartao.style.display = 'none';
-        }
-    }
-
-    function confirmarReservaVoo() {
-        let destino = document.getElementById('vooDestinoInput').value;
-        let tipo = document.getElementById('vooTipo').value;
-        let pass = document.getElementById('vooPassageiros').value;
-        let pagamento = document.getElementById('vooPayment').value;
-
-        if (!destino) {
-            alert("Por favor, indique o destino do voo.");
-            return;
-        }
-
-        alert("Reserva de Voo (" + tipo + " - " + pass + ") para " + destino + " confirmada com sucesso via " + pagamento + "!\nPode levantar o seu bilhete físico no Guichê ROTA GB no Aeroporto Osvaldo Vieira.");
-        fecharModalVoos();
-    }
-
-    function alternarCamposPagamentoCorrida() {
-        let metodo = document.getElementById('ridePaymentMethod').value;
-        let campoMobile = document.getElementById('campoMobileCorrida');
-        let camposCartao = document.getElementById('camposCartaoCorrida');
-
-        if (metodo === 'Cartão de Débito / Crédito') {
-            if(campoMobile) campoMobile.style.display = 'none';
-            if(camposCartao) camposCartao.style.display = 'block';
-        } else if (metodo === 'Dinheiro Vivo (Ao Condutor)') {
-            if(campoMobile) campoMobile.style.display = 'none';
-            if(camposCartao) campoMobile.style.display = 'none';
-        } else {
-            if(campoMobile) campoMobile.style.display = 'block';
-            if(camposCartao) campoMobile.style.display = 'none';
-        }
-    }
-
-    function pedirViagemComPagamentoPrevio() {
-        let metodo = document.getElementById('ridePaymentMethod').value;
-        let select = document.getElementById('routeSelect');
-        let basePrice = select ? parseInt(select.value) || 225 : 225;
-
-        let finalPrice = basePrice;
-        if (selectedVehicleType === 'privado') finalPrice = Math.round(basePrice * 1.3);
-        if (selectedVehicleType === 'moto') finalPrice = Math.round(basePrice * 0.7);
-
-        let statusTitle = document.querySelector('#waitingPanel .waiting-title');
-        let reservedAmount = document.getElementById('reservedAmount');
-
-        if (reservedAmount) {
-            reservedAmount.innerText = finalPrice + " XOF (" + metodo + " - " + selectedVehicleType.toUpperCase() + ")";
-        }
-
-        if (statusTitle) {
-            if (metodo === 'Dinheiro Vivo (Ao Condutor)') {
-                statusTitle.innerText = "Pedido Enviado! A procurar condutor (Pagamento em Dinheiro)...";
-            } else {
-                statusTitle.innerText = "Pagamento Efetuado (" + metodo + ")! A procurar condutor...";
-            }
-        }
-
-        let rideForm = document.getElementById('rideFormControls');
-        let waiting = document.getElementById('waitingPanel');
-        
-        if (rideForm) rideForm.style.display = 'none';
-        if (waiting) waiting.style.display = 'flex';
-        
-        if (timerInterval) clearInterval(timerInterval);
-        secondsElapsed = 0;
-        timerInterval = setInterval(() => {
-            secondsElapsed++;
-            let mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
-            let secs = String(secondsElapsed % 60).padStart(2, '0');
-            let timerEl = document.getElementById('waitingTimer');
-            if (timerEl) timerEl.innerText = mins + ":" + secs;
-        }, 1000);
-    }
-
-    function cancelarViagem() {
-        if (timerInterval) clearInterval(timerInterval);
-        let rideForm = document.getElementById('rideFormControls');
-        let waiting = document.getElementById('waitingPanel');
-        
-        if (rideForm) rideForm.style.display = 'block';
-        if (waiting) waiting.style.display = 'none';
-    }
-
-    setInterval(() => {
-        let car = document.getElementById('movingCar');
-        if(car) {
-            let currentLeft = parseInt(car.style.left || '42');
-            currentLeft += 1;
-            if(currentLeft > 75) currentLeft = 35;
-            car.style.left = currentLeft + '%';
-        }
-    }, 300);
-
-    window.onload = updatePrice;
-  
-    </script>
-    <script src="app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
