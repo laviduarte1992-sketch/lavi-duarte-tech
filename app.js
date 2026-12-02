@@ -4704,63 +4704,6 @@ Total: ${valorFormatado}`
   if (window.__tabelaViacaoDGVTTRotaGB) return;
   window.__tabelaViacaoDGVTTRotaGB = true;
 
-  const STORAGE_KEY = "rotagb_viacao_xof_v1";
-
-  // Rotas e tarifas confirmadas com nitidez das folhas DGVTT + legenda
-  const ROTAS_INICIAIS_XOF = [
-    { n: "L02-TUB", rota: "TUB e Autocarros (Linha 02)", xof: 150 },
-    { n: "L02-HIS", rota: "Bissalanca (Linha 02)", xof: 250 },
-    { n: "L02-SAF", rota: "Safim (Linha 02)", xof: 250 },
-    { n: "1", rota: "Cidade - Mercado de Bandim", xof: 225 },
-    { n: "2", rota: "Cidade - Chapa de Bissau", xof: 250 },
-    { n: "3", rota: "Cidade - Cristo Redentor", xof: 275 },
-    { n: "4", rota: "Cidade - Belém / Missira", xof: 300 },
-    { n: "5", rota: "Cidade - Bairro de Ajuda 1ª e 2ª Fase", xof: 350 },
-    { n: "6", rota: "Cidade - Hospital 3 de Agosto", xof: 375 },
-    { n: "7", rota: "Cidade - Bairro Internacional", xof: 425 },
-    { n: "8", rota: "Cidade - Hotel Emb. América", xof: 450 },
-    { n: "9", rota: "Cidade - Bairro Militar / Prédio Nino", xof: 450 },
-    { n: "10", rota: "Cidade - Bairro Militar Pedra", xof: 475 },
-    { n: "11", rota: "Cidade - Bairro Militar Somce", xof: 525 },
-    { n: "12", rota: "Cidade - B. Militar / Terminal TUB", xof: 550 },
-    { n: "18", rota: "Cidade - Hafia", xof: 675 },
-    { n: "19", rota: "Cidade - Paragem Manjaco", xof: 700 },
-    { n: "20", rota: "Cidade - Rotunda de Aeroporto", xof: 750 },
-    { n: "21", rota: "Cidade - Aeroporto", xof: 750 },
-    { n: "22", rota: "Cidade - Base Aérea / PRAKLAS", xof: 800 },
-    { n: "270", rota: "Mercado Bandim - Biola", xof: 300 },
-    { n: "271", rota: "Pluba - Quelelê", xof: 450 },
-    { n: "272", rota: "Pluba - Enterramento", xof: 550 },
-    { n: "273", rota: "Pluba - Estádio 24 Setembro", xof: 450 },
-    { n: "274", rota: "Pluba - Zona 7", xof: 450 },
-    { n: "275", rota: "Gerico - Centro Cidade", xof: 350 },
-    { n: "276", rota: "Gerico - Antula", xof: 450 },
-    { n: "277", rota: "Gerico - Biola", xof: 450 },
-    { n: "278", rota: "Gerico - Pluba", xof: 450 },
-    { n: "279", rota: "Cemitério de Antula - Centro Cidade", xof: 350 },
-    { n: "280", rota: "Entrada Rádio Antula - Centro Cidade", xof: 400 },
-    { n: "281", rota: "QG - GUIMETAL", xof: 300 },
-    { n: "282", rota: "Estrada de Volta - Centro Cidade", xof: 450 },
-    { n: "365", rota: "Pluba - Entrada Hafia", xof: 650 }
-  ];
-
-  function obterTabelaCompleta() {
-    try {
-      const guardada = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (Array.isArray(guardada) && guardada.length > 0) {
-        return guardada;
-      }
-    } catch (_) {}
-    return ROTAS_INICIAIS_XOF;
-  }
-
-  // Permite atualizar todas as zonas via consola ou outro script: window.ROTAGB_SET_VIACAO([...])
-  window.ROTAGB_SET_VIACAO = function (lista) {
-    if (!Array.isArray(lista)) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
-    injetarSeletorTabelaViacao(true);
-  };
-
   const BOX_ID = "rotagb-tabela-viacao-box";
   let timerTabela = null;
 
@@ -4774,6 +4717,37 @@ Total: ${valorFormatado}`
 
   function formatarXOF(valor) {
     return `${Number(valor || 0).toLocaleString("pt-PT")} XOF`;
+  }
+
+  function lerTodasAsRotasDoIndex() {
+    const selectOriginal = document.getElementById("routeSelect");
+    if (!selectOriginal) return [];
+
+    const lista = [];
+    let idxGlobal = 0;
+
+    Array.from(selectOriginal.children).forEach((filho) => {
+      if (filho.tagName === "OPTGROUP") {
+        const grupo = filho.getAttribute("label") || "Rotas DGVTT";
+        Array.from(filho.querySelectorAll("option")).forEach((opt) => {
+          lista.push({
+            indexOriginal: idxGlobal++,
+            grupo,
+            texto: (opt.textContent || "").trim(),
+            xof: Number(opt.value || 0)
+          });
+        });
+      } else if (filho.tagName === "OPTION") {
+        lista.push({
+          indexOriginal: idxGlobal++,
+          grupo: "Rotas DGVTT",
+          texto: (filho.textContent || "").trim(),
+          xof: Number(filho.value || 0)
+        });
+      }
+    });
+
+    return lista;
   }
 
   function encontrarModalTransporte() {
@@ -4804,27 +4778,58 @@ Total: ${valorFormatado}`
       const txt = el.textContent || "";
       if (
         /\d+\s*xof/i.test(txt) &&
-        (txt.includes("->") || txt.includes("—") || txt.includes("–") || txt.includes("Linha"))
+        (txt.includes("->") || txt.includes("→") || txt.includes("—") || txt.includes("–") || txt.includes("Linha"))
       ) {
-        el.textContent = `${rotaObj.rota} — ${formatarXOF(rotaObj.xof)}`;
+        el.textContent = `${rotaObj.texto.replace(/\s*\(\d+\s*XOF\)\s*$/i, "")} — ${formatarXOF(rotaObj.xof)}`;
         return;
       }
     }
   }
 
-  function injetarSeletorTabelaViacao(forcarRecriar) {
-    const modal = encontrarModalTransporte();
-    if (!modal) return;
+  function sincronizarComRouteSelectOriginal(indexOriginal) {
+    const selectOriginal = document.getElementById("routeSelect");
+    if (!selectOriginal) return;
+    selectOriginal.selectedIndex = indexOriginal;
+    if (typeof window.updatePrice === "function") {
+      window.updatePrice();
+    } else {
+      selectOriginal.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
 
-    const tabela = obterTabelaCompleta();
-    let box = modal.querySelector("#" + BOX_ID);
+  function construirHtmlSelect(rotas, filtro) {
+    const q = normalizar(filtro);
+    const filtradas = rotas.filter((r) => !q || normalizar(`${r.grupo} ${r.texto}`).includes(q));
 
-    if (box && forcarRecriar) {
-      box.remove();
-      box = null;
+    if (!filtradas.length) {
+      return { html: `<option value="-1">Nenhuma zona encontrada para "${filtro}"</option>`, primeira: null };
     }
 
-    if (box) return;
+    const porGrupo = new Map();
+    filtradas.forEach((r) => {
+      if (!porGrupo.has(r.grupo)) porGrupo.set(r.grupo, []);
+      porGrupo.get(r.grupo).push(r);
+    });
+
+    let html = "";
+    porGrupo.forEach((itens, grupo) => {
+      html += `<optgroup label="${grupo.replace(/"/g, "&quot;")}">`;
+      itens.forEach((r) => {
+        html += `<option value="${r.indexOriginal}">${r.texto}</option>`;
+      });
+      html += `</optgroup>`;
+    });
+
+    return { html, primeira: filtradas[0] };
+  }
+
+  function injetarSeletorTabelaViacao() {
+    const modal = encontrarModalTransporte();
+    if (!modal) return;
+    if (modal.querySelector("#" + BOX_ID)) return;
+
+    const rotas = lerTodasAsRotasDoIndex();
+    if (!rotas.length) return;
 
     const botoesNav = Array.from(modal.querySelectorAll("button")).find((b) => {
       const t = normalizar(b.textContent);
@@ -4834,36 +4839,34 @@ Total: ${valorFormatado}`
     const ancora = (botoesNav && botoesNav.parentElement) || modal.firstElementChild;
     if (!ancora || !ancora.parentElement) return;
 
-    box = document.createElement("div");
+    const box = document.createElement("div");
     box.id = BOX_ID;
     box.style.cssText =
       "margin:12px 0;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;text-align:left;";
 
-    const opcoesHtml = tabela
-      .map(
-        (item, idx) =>
-          `<option value="${idx}">[${item.n}] ${item.rota} — ${formatarXOF(item.xof)}</option>`
-      )
-      .join("");
+    const inicial = construirHtmlSelect(rotas, "");
+    const selectOriginal = document.getElementById("routeSelect");
+    const indiceAtual = selectOriginal && selectOriginal.selectedIndex >= 0 ? selectOriginal.selectedIndex : 0;
+    const rotaAtual = rotas[indiceAtual] || rotas[0];
 
     box.innerHTML = `
       <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">
-        Tabela Oficial DGVTT (${tabela.length} rotas carregadas • XOF)
+        Tabela Oficial DGVTT (${rotas.length} zonas completas • XOF)
       </div>
       <input
         id="rotagb-viacao-filtro"
         type="text"
-        placeholder="Pesquisar destino, bairro ou nº (ex: Bandim, Safim, 275)..."
+        placeholder="Pesquisar zona (ex: Safim, Pluba, Bandim, ENA, Aeroporto)..."
         style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:12px;margin-bottom:8px;"
       />
       <select
         id="rotagb-viacao-select"
         style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #94a3b8;background:#fff;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:8px;"
       >
-        ${opcoesHtml}
+        ${inicial.html}
       </select>
       <div id="rotagb-viacao-resultado" style="font-size:13px;font-weight:800;color:#15803d;">
-        Tarifa selecionada: ${tabela[0].rota} — ${formatarXOF(tabela[0].xof)}
+        Tarifa selecionada: ${rotaAtual.texto}
       </div>
     `;
 
@@ -4872,34 +4875,22 @@ Total: ${valorFormatado}`
     const inputFiltro = box.querySelector("#rotagb-viacao-filtro");
     const selectRota = box.querySelector("#rotagb-viacao-select");
     const divResultado = box.querySelector("#rotagb-viacao-resultado");
+    selectRota.value = String(rotaAtual.indexOriginal);
 
     function aplicarSelecao() {
-      const idx = Number(selectRota.value || 0);
-      const escolhida = tabela[idx] || tabela[0];
-      divResultado.textContent = `Tarifa selecionada: ${escolhida.rota} — ${formatarXOF(escolhida.xof)}`;
+      const idx = Number(selectRota.value);
+      if (idx < 0 || !rotas[idx]) return;
+      const escolhida = rotas[idx];
+      divResultado.textContent = `Tarifa selecionada: ${escolhida.texto}`;
       atualizarPrecoVisivelNoModal(modal, escolhida);
+      sincronizarComRouteSelectOriginal(escolhida.indexOriginal);
     }
 
     inputFiltro.addEventListener("input", () => {
-      const q = normalizar(inputFiltro.value);
-      const filtradas = tabela
-        .map((item, idx) => ({ item, idx }))
-        .filter(({ item }) => {
-          if (!q) return true;
-          return normalizar(`${item.n} ${item.rota} ${item.xof}`).includes(q);
-        });
-
-      selectRota.innerHTML = filtradas.length
-        ? filtradas
-            .map(
-              ({ item, idx }) =>
-                `<option value="${idx}">[${item.n}] ${item.rota} — ${formatarXOF(item.xof)}</option>`
-            )
-            .join("")
-        : `<option value="0">Sem correspondência na base carregada</option>`;
-
-      if (filtradas.length) {
-        selectRota.value = String(filtradas[0].idx);
+      const res = construirHtmlSelect(rotas, inputFiltro.value);
+      selectRota.innerHTML = res.html;
+      if (res.primeira) {
+        selectRota.value = String(res.primeira.indexOriginal);
         aplicarSelecao();
       }
     });
@@ -4907,13 +4898,13 @@ Total: ${valorFormatado}`
     selectRota.addEventListener("change", aplicarSelecao);
   }
 
-  document.addEventListener("DOMContentLoaded", () => injetarSeletorTabelaViacao(false));
-  window.addEventListener("load", () => injetarSeletorTabelaViacao(false));
+  document.addEventListener("DOMContentLoaded", injetarSeletorTabelaViacao);
+  window.addEventListener("load", injetarSeletorTabelaViacao);
   document.addEventListener("click", (ev) => {
     if (ev.target && ev.target.closest && ev.target.closest("#" + BOX_ID)) return;
     clearTimeout(timerTabela);
-    timerTabela = setTimeout(() => injetarSeletorTabelaViacao(false), 180);
+    timerTabela = setTimeout(injetarSeletorTabelaViacao, 180);
   });
 
-  injetarSeletorTabelaViacao(false);
+  injetarSeletorTabelaViacao();
 })();
