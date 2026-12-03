@@ -5526,3 +5526,302 @@ Total: ${valorFormatado}`
   window.addEventListener("load", criarPainelTeste);
   setTimeout(criarPainelTeste, 500);
 })();
+(function () {
+  if (window.__rotaGBRastreioAoVivo_v1) return;
+  window.__rotaGBRastreioAoVivo_v1 = true;
+
+  const SUPABASE_URL = window.ROTAGB_SUPABASE_URL || "COLE_AQUI_O_SEU_SUPABASE_URL";
+  const SUPABASE_ANON_KEY = window.ROTAGB_SUPABASE_ANON_KEY || "COLE_AQUI_A_SUA_ANON_KEY";
+  const TABELA_VIAGENS = "viagens_rotagb";
+  const STORAGE_KEY_VIAGEM = "rotagb_codigo_viagem_ativa";
+
+  let marcadorMotorista = null;
+  let marcadorDestino = null;
+  let timerRastreio = null;
+
+  const LABELS_STATUS = {
+    pendente: "A procurar motorista próximo...",
+    aceite: "Motorista atribuído · A preparar saída",
+    a_caminho_recolha: "Motorista a caminho do ponto de recolha",
+    em_viagem: "Em viagem rumo ao destino",
+    concluida: "Viagem concluída · Chegou ao destino",
+    cancelada: "Viagem cancelada"
+  };
+
+  function modoAdminAtivo() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("teste") === "rotagb" || window.__ROTAGB_MODO_TESTE__ === true;
+  }
+
+  function credenciaisValidas() {
+    return (
+      typeof SUPABASE_URL === "string" &&
+      SUPABASE_URL.startsWith("https://") &&
+      !SUPABASE_URL.includes("COLE_AQUI") &&
+      typeof SUPABASE_ANON_KEY === "string" &&
+      SUPABASE_ANON_KEY.length > 20 &&
+      !SUPABASE_ANON_KEY.includes("COLE_AQUI")
+    );
+  }
+
+  async function consultarSupabase(query) {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${query}`;
+    const resp = await fetch(url, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json"
+      }
+    });
+    if (!resp.ok) throw new Error(await resp.text());
+    return resp.json();
+  }
+
+  // Encontra a instância do mapa Leaflet existente na página
+  function obterMapaLeaflet() {
+    if (window.map && typeof window.map.setView === "function" && window.L) {
+      return window.map;
+    }
+    for (const chave of Object.keys(window)) {
+      const obj = window[chave];
+      if (obj && typeof obj === "object" && typeof obj.addLayer === "function" && typeof obj.setView === "function") {
+        return obj;
+      }
+    }
+    return null;
+  }
+
+  // Cria ou atualiza o marcador do carro + destino no mapa
+  function atualizarMarcadoresNoMapa(viagem) {
+    const mapa = obterMapaLeaflet();
+    if (!mapa || !window.L) return;
+
+    const lat = Number(viagem.atual_lat || viagem.origem_lat);
+    const lng = Number(viagem.atual_lng || viagem.origem_lng);
+    if (!lat || !lng) return;
+
+    const iconeCarro = window.L.divIcon({
+      className: "rotagb-live-driver-marker",
+      html: `
+        <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
+          <div style="background:#0f172a;color:#ffffff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.3);margin-bottom:3px;">
+            ${viagem.motorista_nome || "Motorista ROTA GB"}
+          </div>
+          <div style="width:32px;height:32px;border-radius:50%;background:#0284c7;border:3px solid #ffffff;display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:15px;box-shadow:0 4px 10px rgba(2,132,199,0.45);">
+            🚗
+          </div>
+        </div>
+      `,
+      iconSize: [0, 0]
+    });
+
+    if (!marcadorMotorista) {
+      marcadorMotorista = window.L.marker([lat, lng], { icon: iconeCarro }).addTo(mapa);
+    } else {
+      marcadorMotorista.setLatLng([lat, lng]);
+      marcadorMotorista.setIcon(iconeCarro);
+    }
+
+    // Marca o ponto de destino se existir
+    const destLat = Number(viagem.destino_lat);
+    const destLng = Number(viagem.destino_lng);
+    if (destLat && destLng) {
+      if (!marcadorDestino) {
+        marcadorDestino = window.L.circleMarker([destLat, destLng], {
+          radius: 8,
+          color: "#059669",
+          fillColor: "#10b981",
+          fillOpacity: 0.9,
+          weight: 2
+        })
+          .bindPopup(`Destino: ${viagem.rota || "Chegada"}`)
+          .addTo(mapa);
+      } else {
+        marcadorDestino.setLatLng([destLat, destLng]);
+      }
+    }
+
+    // Centra suavemente o mapa no motorista enquanto a viagem decorre
+    if (viagem.status !== "concluida" && viagem.status !== "cancelada") {
+      mapa.panTo([lat, lng], { animate: true });
+    }
+  }
+
+  // Barra limpa de acompanhamento para o cliente (e seletor extra só no modo admin)
+  function renderizarBarraAcompanhamento(viagem, todasAtivas = []) {
+    let barra = document.getElementById("rotagb-client-tracking-bar");
+
+    if (!viagem && !modoAdminAtivo()) {
+      if (barra) barra.remove();
+      return;
+    }
+
+    if (!barra) {
+      barra = document.createElement("div");
+      barra.id = "rotagb-client-tracking-bar";
+      barra.style.cssText = [
+        "position: fixed",
+        "left: 12px",
+        "right: 12px",
+        "bottom: 14px",
+        "max-width: 440px",
+        "margin: 0 auto",
+        "z-index: 9998",
+        "background: #ffffff",
+        "color: #0f172a",
+        "border: 1px solid #cbd5e1",
+        "border-radius: 14px",
+        "box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18)",
+        "padding: 12px 14px",
+        "font-family: system-ui, -apple-system, sans-serif",
+        "font-size: 13px"
+      ].join(";");
+      document.body.appendChild(barra);
+    }
+
+    let seletorAdminHtml = "";
+    if (modoAdminAtivo()) {
+      const opcoes = todasAtivas.length
+        ? todasAtivas
+            .map(
+              (v) =>
+                `<option value="${v.codigo_viagem}" ${
+                  viagem && v.codigo_viagem === viagem.codigo_viagem ? "selected" : ""
+                }>${v.codigo_viagem} · ${v.motorista_nome || "Motorista"} (${v.status})</option>`
+            )
+            .join("")
+        : `<option value="">Sem viagens ativas no momento</option>`;
+
+      seletorAdminHtml = `
+        <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+          <label style="display:block;font-size:11px;font-weight:700;color:#0284c7;margin-bottom:4px;">
+            CONTROLO CENTRAL · Escolher motorista para seguir:
+          </label>
+          <select id="rotagb-select-motorista" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;background:#f8fafc;">
+            ${opcoes}
+          </select>
+        </div>
+      `;
+    }
+
+    if (!viagem) {
+      barra.innerHTML = `${seletorAdminHtml}<div style="color:#64748b;font-size:12px;">Nenhuma viagem selecionada para seguir no mapa.</div>`;
+    } else {
+      const textoEstado = LABELS_STATUS[viagem.status] || viagem.status;
+      const corBadge =
+        viagem.status === "concluida"
+          ? "#059669"
+          : viagem.status === "em_viagem"
+          ? "#0284c7"
+          : "#d97706";
+
+      barra.innerHTML = `
+        ${seletorAdminHtml}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-weight:800;font-size:14px;color:#0f172a;">
+              ${viagem.motorista_nome || "Motorista ROTA GB"}
+            </div>
+            <div style="font-size:12px;color:#475569;margin-top:2px;">
+              ${viagem.rota || "Rota em Bissau"} · <strong>${viagem.valor_xof || 0} XOF</strong>
+            </div>
+          </div>
+          <span style="background:${corBadge};color:#ffffff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;">
+            ${viagem.codigo_viagem}
+          </span>
+        </div>
+        <div style="margin-top:8px;padding:7px 10px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:600;color:#0f172a;">${textoEstado}</span>
+          <button id="rotagb-fechar-rastreio" type="button" style="border:none;background:transparent;color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline;">
+            Fechar
+          </button>
+        </div>
+      `;
+    }
+
+    const selectEl = document.getElementById("rotagb-select-motorista");
+    if (selectEl) {
+      selectEl.onchange = (e) => {
+        const novoCodigo = e.target.value;
+        if (novoCodigo) {
+          localStorage.setItem(STORAGE_KEY_VIAGEM, novoCodigo);
+          cicloRastreio();
+        }
+      };
+    }
+
+    const btnFechar = document.getElementById("rotagb-fechar-rastreio");
+    if (btnFechar) {
+      btnFechar.onclick = () => {
+        localStorage.removeItem(STORAGE_KEY_VIAGEM);
+        if (marcadorMotorista) {
+          marcadorMotorista.remove();
+          marcadorMotorista = null;
+        }
+        if (marcadorDestino) {
+          marcadorDestino.remove();
+          marcadorDestino = null;
+        }
+        barra.remove();
+      };
+    }
+  }
+
+  async function cicloRastreio() {
+    if (!credenciaisValidas()) return;
+
+    try {
+      let todasAtivas = [];
+      if (modoAdminAtivo()) {
+        todasAtivas = await consultarSupabase(
+          `${TABELA_VIAGENS}?status=neq.cancelada&order=criado_em.desc&limit=20`
+        );
+      }
+
+      let codigoAtivo = localStorage.getItem(STORAGE_KEY_VIAGEM);
+
+      // No modo admin, se não houver código guardado, seleciona automaticamente a viagem mais recente
+      if (!codigoAtivo && modoAdminAtivo() && todasAtivas.length > 0) {
+        codigoAtivo = todasAtivas[0].codigo_viagem;
+        localStorage.setItem(STORAGE_KEY_VIAGEM, codigoAtivo);
+      }
+
+      if (!codigoAtivo) {
+        renderizarBarraAcompanhamento(null, todasAtivas);
+        return;
+      }
+
+      const resultados = await consultarSupabase(
+        `${TABELA_VIAGENS}?codigo_viagem=eq.${encodeURIComponent(codigoAtivo)}&select=*`
+      );
+      const viagem = Array.isArray(resultados) && resultados.length ? resultados[0] : null;
+
+      if (!viagem) {
+        localStorage.removeItem(STORAGE_KEY_VIAGEM);
+        renderizarBarraAcompanhamento(null, todasAtivas);
+        return;
+      }
+
+      atualizarMarcadoresNoMapa(viagem);
+      renderizarBarraAcompanhamento(viagem, todasAtivas);
+    } catch (err) {
+      console.error("Erro no rastreio em tempo real ROTA GB:", err);
+    }
+  }
+
+  // Função pública para chamar quando o cliente confirmar um pedido de Táxi/Moto
+  window.seguirViagemRotaGB = function (codigoViagem) {
+    if (!codigoViagem) return;
+    localStorage.setItem(STORAGE_KEY_VIAGEM, String(codigoViagem));
+    cicloRastreio();
+  };
+
+  function iniciarServicoRastreio() {
+    if (timerRastreio) clearInterval(timerRastreio);
+    cicloRastreio();
+    timerRastreio = setInterval(cicloRastreio, 3000);
+  }
+
+  window.addEventListener("load", iniciarServicoRastreio);
+  setTimeout(iniciarServicoRastreio, 800);
+})();
