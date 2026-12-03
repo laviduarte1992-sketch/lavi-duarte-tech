@@ -6649,3 +6649,146 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     }
   });
 })();
+/* === FLUXO REAL DO CLIENTE · CRIAR VIAGEM PENDENTE NA ROTA GB === */
+(function () {
+  if (window.__rotaGBClienteReal_v1) return;
+  window.__rotaGBClienteReal_v1 = true;
+
+  const TABELA_VIAGENS = "viagens_rotagb";
+  const STORAGE_KEY_VIAGEM = "rotagb_codigo_viagem_ativa";
+
+  function obterCredenciais() {
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    if (!url || !key) {
+      throw new Error("Credenciais do Supabase não configuradas.");
+    }
+    return { url: url.replace(/\/+$/, ""), key };
+  }
+
+  async function inserirViagemReal(payload) {
+    const { url, key } = obterCredenciais();
+    const resp = await fetch(`${url}/rest/v1/${TABELA_VIAGENS}`, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify(payload)
+    });
+    const texto = await resp.text();
+    let dados = null;
+    try {
+      dados = texto ? JSON.parse(texto) : null;
+    } catch (_) {
+      dados = texto;
+    }
+    if (!resp.ok) {
+      throw new Error(typeof dados === "string" ? dados : JSON.stringify(dados));
+    }
+    return Array.isArray(dados) && dados.length ? dados[0] : dados;
+  }
+
+  function extrairDadosFormulario(origemElemento) {
+    const contentor = origemElemento?.closest("form, section, modal, [class*='modal'], [class*='booking'], [class*='checkout'], [class*='pedido']") || document.body;
+
+    const camposTexto = Array.from(contentor.querySelectorAll("input, select, textarea"));
+    let rotaTexto = "";
+    let valorXof = 1500;
+    let metodoPagamento = "numerario";
+
+    for (const el of camposTexto) {
+      const val = (el.value || "").trim();
+      if (!val) continue;
+      const dica = `${el.name || ""} ${el.id || ""} ${el.placeholder || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
+
+      if (dica.includes("xof") || dica.includes("valor") || dica.includes("preco") || dica.includes("preço") || dica.includes("tarifa")) {
+        const num = Number(val.replace(/[^\d.]/g, ""));
+        if (Number.isFinite(num) && num > 0) valorXof = num;
+      } else if (dica.includes("pag") || dica.includes("orange") || dica.includes("telecel") || dica.includes("numerario") || dica.includes("numerário")) {
+        metodoPagamento = val.toLowerCase();
+      } else if (!rotaTexto && (dica.includes("destino") || dica.includes("rota") || dica.includes("refer") || dica.includes("bairro") || dica.includes("onde") || dica.includes("origem"))) {
+        rotaTexto = val;
+      }
+    }
+
+    if (!rotaTexto) {
+      const selecaoAtiva = contentor.querySelector("select option:checked")?.textContent?.trim();
+      rotaTexto = selecaoAtiva && !selecaoAtiva.toLowerCase().includes("escolha")
+        ? selecaoAtiva
+        : "Pedido ROTA GB · Bissau";
+    }
+
+    return {
+      rota: rotaTexto,
+      valor_xof: valorXof,
+      metodo_pagamento: metodoPagamento
+    };
+  }
+
+  function parecerBotaoConfirmarPedido(el) {
+    if (!el) return false;
+    if (el.closest("#rotagb-tracker-box, #rotagb-client-tracking-bar, #rotagb-driver-console")) {
+      return false;
+    }
+    const texto = (el.textContent || "").trim().toLowerCase();
+    if (!texto || texto.length > 60) return false;
+
+    const palavrasChave = [
+      "confirmar",
+      "pedir",
+      "solicitar",
+      "chamar",
+      "reservar",
+      "enviar pedido",
+      "finalizar pedido",
+      "pedir agora"
+    ];
+    return palavrasChave.some((p) => texto.includes(p));
+  }
+
+  document.addEventListener("click", async (ev) => {
+    const botao = ev.target.closest("button, [role='button'], input[type='submit']");
+    if (!parecerBotaoConfirmarPedido(botao)) return;
+
+    // Evita duplo disparo rápido no mesmo botão
+    if (botao.dataset.rotagbEnviando === "1") return;
+    botao.dataset.rotagbEnviando = "1";
+
+    try {
+      const dados = extrairDadosFormulario(botao);
+      const codigo = `ROTA-${Date.now().toString().slice(-6)}`;
+
+      const criada = await inserirViagemReal({
+        codigo_viagem: codigo,
+        rota: dados.rota,
+        valor_xof: dados.valor_xof,
+        metodo_pagamento: dados.metodo_pagamento,
+        status: "pendente",
+        motorista_nome: null,
+        origem_lat: 11.8636,
+        origem_lng: -15.5977,
+        destino_lat: 11.8745,
+        destino_lng: -15.5865,
+        atual_lat: 11.8636,
+        atual_lng: -15.5977,
+        atualizado_em: new Date().toISOString()
+      });
+
+      const codigoFinal = criada?.codigo_viagem || codigo;
+      localStorage.setItem(STORAGE_KEY_VIAGEM, codigoFinal);
+
+      if (typeof window.seguirViagemRotaGB === "function") {
+        window.seguirViagemRotaGB(codigoFinal);
+      }
+    } catch (err) {
+      console.error("Erro ao registar viagem real:", err);
+    } finally {
+      setTimeout(() => {
+        delete botao.dataset.rotagbEnviando;
+      }, 1500);
+    }
+  });
+})();
