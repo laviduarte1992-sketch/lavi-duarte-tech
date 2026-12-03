@@ -7266,148 +7266,147 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     }
   };
 })();
-/* === MAPA AO VIVO + CARTÃO DE SEGURANÇA DO MOTORISTA · ROTA GB === */
+/* === MAPA AO VIVO + AVATAR DO MOTORISTA (REAL & DEMO) · ROTA GB === */
 (function () {
-  if (window.__rotaGBMapaVivoPassageiro) return;
-  window.__rotaGBMapaVivoPassageiro = true;
+  if (window.__rotaGBMapaVivoPassageiro_v2) return;
+  window.__rotaGBMapaVivoPassageiro_v2 = true;
 
   let mapaInstance = null;
   let marcadorVeiculo = null;
-  let leafletCarregado = false;
   let ultimaCoordChave = "";
 
   function carregarLeaflet(callback) {
     if (window.L) {
-      leafletCarregado = true;
       callback();
       return;
     }
-    if (document.getElementById("rgbd-leaflet-css")) {
+    if (!document.getElementById("rgbd-leaflet-css")) {
+      const link = document.createElement("link");
+      link.id = "rgbd-leaflet-css";
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById("rgbd-leaflet-js")) {
+      const script = document.createElement("script");
+      script.id = "rgbd-leaflet-js";
+      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      script.onload = callback;
+      document.body.appendChild(script);
+    } else {
       setTimeout(() => carregarLeaflet(callback), 300);
-      return;
     }
-
-    const link = document.createElement("link");
-    link.id = "rgbd-leaflet-css";
-    link.rel = "stylesheet";
-    link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-    document.head.appendChild(link);
-
-    const script = document.createElement("script");
-    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-    script.onload = () => {
-      leafletCarregado = true;
-      callback();
-    };
-    document.body.appendChild(script);
   }
 
   function gerarAvatarFallback(nome) {
-    const iniciais = (nome || "MG")
+    const iniciais = (nome || "AB")
+      .replace(/\(Demo\)/gi, "")
       .split(" ")
       .filter(Boolean)
       .slice(0, 2)
       .map((p) => p[0].toUpperCase())
-      .join("");
+      .join("") || "GB";
     return `data:image/svg+xml;utf8,${encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="100%" height="100%" rx="40" fill="#0f172a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="28" font-weight="800">${iniciais}</text></svg>`
     )}`;
   }
 
-  function obterCodigoViagemAtivaNaTela() {
-    const texto = document.body.innerText || "";
-    const match = texto.match(/ROTA-\d{4,10}/);
-    return match ? match[0] : null;
+  function encontrarCartaoViagemAtiva() {
+    const candidatos = Array.from(document.querySelectorAll("div, section, article"));
+    return candidatos.find((el) => {
+      const txt = el.innerText || "";
+      return (
+        txt.includes("DADOS DO MOTORISTA") &&
+        (txt.includes("Viagem em curso") || txt.includes("A procurar motorista")) &&
+        el.offsetHeight > 120 &&
+        el.offsetHeight < 1200
+      );
+    });
   }
 
-  function garantirContainerMapa() {
-    let box = document.getElementById("rgbd-live-tracker-box");
-    if (box) return box;
+  function extrairDadosDaTela(cartao) {
+    const txt = cartao ? cartao.innerText : document.body.innerText || "";
+    const matchCodigo = txt.match(/ROTA-\d{4,10}/);
+    const matchNome = txt.match(/DADOS DO MOTORISTA[^\n]*\n(?:[A-Z0-9-]+\n)?([^\n]+)/i);
+    const matchVeiculo = txt.match(/Veículo:\s*([^\n·]+)/i);
+    const matchPlaca = txt.match(/Matrícula:\s*([A-Z0-9-]+)/i);
 
-    const ancora =
-      document.querySelector('[id*="viagem"], [class*="viagem"], main, .container') ||
-      document.body;
+    return {
+      codigo: matchCodigo ? matchCodigo[0] : "ROTA-DEMO",
+      nome: matchNome ? matchNome[1].trim() : "Motorista ROTA GB",
+      veiculo: matchVeiculo ? matchVeiculo[1].trim() : "Táxi Oficial",
+      placa: matchPlaca ? matchPlaca[1].trim() : "GB-204-TX",
+      emCurso: txt.includes("3. Viagem em curso") || txt.includes("Viagem em curso")
+    };
+  }
+
+  function garantirBlocoMapaNoCartao(cartao) {
+    let box = document.getElementById("rgbd-live-tracker-box");
+    if (box && cartao.contains(box)) return box;
+    if (box) box.remove();
 
     box = document.createElement("div");
     box.id = "rgbd-live-tracker-box";
     box.style.cssText =
-      "display:none;max-width:460px;margin:14px auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;box-shadow:0 12px 28px rgba(15,23,42,0.12);font-family:system-ui,-apple-system,sans-serif;";
+      "margin:12px 0;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;box-shadow:0 8px 20px rgba(15,23,42,0.1);font-family:system-ui,-apple-system,sans-serif;";
     box.innerHTML = `
-      <div style="background:#0f172a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:12px;font-weight:800;letter-spacing:0.4px;">🛰️ RASTREIO AO VIVO · ROTA GB</span>
-        <span id="rgbd-live-status-badge" style="background:#10b981;color:#052e16;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">Aguardando</span>
+      <div style="background:#0f172a;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:11px;font-weight:800;letter-spacing:0.4px;">🛰️ RASTREIO AO VIVO · BISSAU</span>
+        <span id="rgbd-live-status-badge" style="background:#10b981;color:#052e16;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;">Ativo</span>
       </div>
-      <div id="rgbd-live-map" style="width:100%;height:210px;background:#e2e8f0;"></div>
-      <div id="rgbd-driver-trust-card" style="padding:12px 14px;display:flex;align-items:center;gap:12px;border-top:1px solid #e2e8f0;">
-        <img id="rgbd-driver-photo" src="" alt="Motorista" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #0284c7;flex-shrink:0;" />
+      <div id="rgbd-live-map" style="width:100%;height:190px;background:#e2e8f0;"></div>
+      <div style="padding:10px 12px;display:flex;align-items:center;gap:10px;border-top:1px solid #e2e8f0;background:#f8fafc;">
+        <img id="rgbd-driver-photo" src="" alt="Avatar Motorista" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #0284c7;flex-shrink:0;" />
         <div style="flex:1;min-width:0;">
-          <div id="rgbd-driver-name" style="font-size:14px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">A procurar motorista...</div>
-          <div id="rgbd-driver-vehicle" style="font-size:12px;color:#475569;margin-top:2px;">Bissau · Guiné-Bissau</div>
+          <div id="rgbd-driver-name" style="font-size:13px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Motorista</div>
+          <div id="rgbd-driver-vehicle" style="font-size:11px;color:#475569;margin-top:2px;">Veículo · Matrícula</div>
         </div>
-        <button id="rgbd-btn-partilhar-viagem" type="button" style="border:none;background:#16a34a;color:#ffffff;font-size:11px;font-weight:800;padding:8px 10px;border-radius:8px;cursor:pointer;flex-shrink:0;">
+        <button id="rgbd-btn-partilhar-viagem" type="button" style="border:none;background:#16a34a;color:#ffffff;font-size:11px;font-weight:800;padding:7px 10px;border-radius:8px;cursor:pointer;flex-shrink:0;">
           Partilhar
         </button>
       </div>
     `;
 
-    if (ancora === document.body) {
-      document.body.prepend(box);
+    // Insere logo antes do bloco "DADOS DO MOTORISTA" ou no topo do cartão
+    const alvoInterno = Array.from(cartao.querySelectorAll("div")).find((d) =>
+      (d.innerText || "").trim().startsWith("DADOS DO MOTORISTA")
+    );
+    if (alvoInterno && alvoInterno.parentElement) {
+      alvoInterno.parentElement.insertBefore(box, alvoInterno);
     } else {
-      ancora.prepend(box);
+      cartao.appendChild(box);
     }
 
+    mapaInstance = null;
+    marcadorVeiculo = null;
+    ultimaCoordChave = "";
     return box;
   }
 
-  function atualizarMapaECartao(viagem) {
-    const box = garantirContainerMapa();
-    if (!viagem || viagem.status === "concluida" || viagem.status === "cancelada") {
-      box.style.display = "none";
-      return;
-    }
-
-    box.style.display = "block";
-
-    const badge = document.getElementById("rgbd-live-status-badge");
-    const labelsStatus = {
-      pendente: "À procura de motorista",
-      aceite: "Motorista atribuído",
-      a_caminho: "A caminho de si",
-      em_viagem: "Em viagem"
-    };
-    if (badge) badge.textContent = labelsStatus[viagem.status] || viagem.status;
-
-    const nomeMot = viagem.motorista_nome || "A aguardar aceitação...";
-    const veiculo = viagem.motorista_veiculo || "";
-    const placa = viagem.motorista_placa || "";
-    const foto = viagem.motorista_foto_url || gerarAvatarFallback(nomeMot);
-
+  function renderizarMapaEAvatar(dados) {
     const imgEl = document.getElementById("rgbd-driver-photo");
     const nameEl = document.getElementById("rgbd-driver-name");
     const vehEl = document.getElementById("rgbd-driver-vehicle");
-
-    if (imgEl && imgEl.src !== foto) imgEl.src = foto;
-    if (nameEl) nameEl.textContent = nomeMot;
-    if (vehEl) {
-      vehEl.textContent =
-        veiculo || placa
-          ? `${veiculo}${placa ? ` · Matrícula: ${placa}` : ""}`
-          : `Código: ${viagem.codigo_viagem || ""}`;
-    }
-
+    const badgeEl = document.getElementById("rgbd-live-status-badge");
     const btnPartilhar = document.getElementById("rgbd-btn-partilhar-viagem");
+
+    const foto = dados.foto || gerarAvatarFallback(dados.nome);
+    if (imgEl && imgEl.src !== foto) imgEl.src = foto;
+    if (nameEl) nameEl.textContent = dados.nome;
+    if (vehEl) vehEl.textContent = `${dados.veiculo} · ${dados.placa}`;
+    if (badgeEl) badgeEl.textContent = dados.statusTexto || "Em curso";
+
     if (btnPartilhar) {
       btnPartilhar.onclick = () => {
         const msg = encodeURIComponent(
-          `ROTA GB · Segurança de Viagem\nCódigo: ${viagem.codigo_viagem || ""}\nMotorista: ${nomeMot}\nVeículo: ${veiculo} (${placa})\nEstado: ${labelsStatus[viagem.status] || viagem.status}`
+          `ROTA GB · Segurança de Viagem\nCódigo: ${dados.codigo}\nMotorista: ${dados.nome}\nVeículo: ${dados.veiculo} (${dados.placa})`
         );
         window.open(`https://wa.me/?text=${msg}`, "_blank");
       };
     }
 
-    // Coordenadas padrão do centro de Bissau caso o GPS ainda não tenha sido enviado
-    const lat = parseFloat(viagem.motorista_lat || viagem.lat_atual) || 11.8636;
-    const lng = parseFloat(viagem.motorista_lng || viagem.lng_atual) || -15.5977;
+    const lat = parseFloat(dados.lat) || 11.8636;
+    const lng = parseFloat(dados.lng) || -15.5977;
 
     carregarLeaflet(() => {
       const mapEl = document.getElementById("rgbd-live-map");
@@ -7439,32 +7438,60 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     });
   }
 
-  async function sincronizarRastreioPassageiro() {
-    const codigo = obterCodigoViagemAtivaNaTela();
+  async function atualizarRastreioCompleto() {
+    const cartao = encontrarCartaoViagemAtiva();
+    if (!cartao) return;
+
+    garantirBlocoMapaNoCartao(cartao);
+    const dadosTela = extrairDadosDaTela(cartao);
+
+    // Se existir código ROTA- real no Supabase, busca GPS e foto reais
     const url = window.ROTAGB_SUPABASE_URL;
     const key = window.ROTAGB_SUPABASE_ANON_KEY;
-    if (!codigo || !url || !key) return;
-
-    try {
-      const base = url.replace(/\/+$/, "");
-      const resp = await fetch(
-        `${base}/rest/v1/viagens_rotagb?codigo_viagem=eq.${encodeURIComponent(codigo)}&limit=1`,
-        {
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`
+    if (url && key && dadosTela.codigo && dadosTela.codigo !== "ROTA-DEMO") {
+      try {
+        const base = url.replace(/\/+$/, "");
+        const resp = await fetch(
+          `${base}/rest/v1/viagens_rotagb?codigo_viagem=eq.${encodeURIComponent(dadosTela.codigo)}&limit=1`,
+          {
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`
+            }
+          }
+        );
+        if (resp.ok) {
+          const rows = await resp.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            const v = rows[0];
+            renderizarMapaEAvatar({
+              codigo: v.codigo_viagem || dadosTela.codigo,
+              nome: v.motorista_nome || dadosTela.nome,
+              veiculo: v.motorista_veiculo || dadosTela.veiculo,
+              placa: v.motorista_placa || dadosTela.placa,
+              foto: v.motorista_foto_url || "",
+              lat: v.motorista_lat || v.lat_atual,
+              lng: v.motorista_lng || v.lng_atual,
+              statusTexto: v.status || "Em curso"
+            });
+            return;
           }
         }
-      );
-      if (!resp.ok) return;
-      const rows = await resp.json();
-      if (Array.isArray(rows) && rows.length > 0) {
-        atualizarMapaECartao(rows[0]);
-      }
-    } catch (_) {
-      // Ignora falhas temporárias de rede
+      } catch (_) {}
     }
+
+    // Fallback imediato (Modo Demo ou antes da sincronização)
+    renderizarMapaEAvatar({
+      codigo: dadosTela.codigo,
+      nome: dadosTela.nome,
+      veiculo: dadosTela.veiculo,
+      placa: dadosTela.placa,
+      foto: "",
+      lat: 11.8636,
+      lng: -15.5977,
+      statusTexto: dadosTela.emCurso ? "Em viagem" : "A caminho"
+    });
   }
 
-  setInterval(sincronizarRastreioPassageiro, 4000);
+  setInterval(atualizarRastreioCompleto, 2500);
 })();
