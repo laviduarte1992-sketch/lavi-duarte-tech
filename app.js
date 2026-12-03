@@ -6792,3 +6792,63 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     }
   });
 })();
+/* === MODO LIMPO NO MODO NORMAL · SEM BARRA FLUTUANTE SOBRE O ECRÃ === */
+(function () {
+  if (window.__rotaGBModoLimpo_v1) return;
+  window.__rotaGBModoLimpo_v1 = true;
+
+  const STORAGE_KEY_VIAGEM = "rotagb_codigo_viagem_ativa";
+
+  function estaEmModoTeste() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("teste") === "rotagb" || window.__ROTAGB_MODO_TESTE__ === true;
+  }
+
+  function limparBarraFlutuanteNormal() {
+    if (estaEmModoTeste()) return;
+    const barra = document.getElementById("rotagb-client-tracking-bar");
+    if (barra) barra.remove();
+  }
+
+  // Observa e remove a barra flutuante sempre que surgir no modo normal
+  const observer = new MutationObserver(() => {
+    limparBarraFlutuanteNormal();
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // Limpa código de viagem antiga se já estiver concluída ou cancelada no Supabase
+  async function limparViagemFinalizada() {
+    if (estaEmModoTeste()) return;
+    const codigo = localStorage.getItem(STORAGE_KEY_VIAGEM);
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    if (!codigo || !url || !key) return;
+
+    try {
+      const resp = await fetch(
+        `${url.replace(/\/+$/, "")}/rest/v1/viagens_rotagb?codigo_viagem=eq.${encodeURIComponent(codigo)}&select=status`,
+        {
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`
+          }
+        }
+      );
+      if (!resp.ok) return;
+      const dados = await resp.json();
+      const estado = Array.isArray(dados) && dados[0] ? dados[0].status : null;
+      if (estado === "concluida" || estado === "cancelada") {
+        localStorage.removeItem(STORAGE_KEY_VIAGEM);
+        limparBarraFlutuanteNormal();
+      }
+    } catch (_) {}
+  }
+
+  limparBarraFlutuanteNormal();
+  limparViagemFinalizada();
+  setInterval(() => {
+    limparBarraFlutuanteNormal();
+    limparViagemFinalizada();
+  }, 3000);
+})();
