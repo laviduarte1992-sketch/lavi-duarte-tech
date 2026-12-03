@@ -7606,3 +7606,228 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   setInterval(injetarCampoOutraPessoa, 1000);
 })();
+/* === PAINEL CENTRAL DO ADMINISTRADOR & COMISSÕES · ROTA GB (VISÍVEL) === */
+(function () {
+  if (window.__rotaGBPainelAdmin_v2) return;
+  window.__rotaGBPainelAdmin_v2 = true;
+
+  let taxaComissaoPct = 10;
+  let pinAdminAtual = "";
+
+  function calcularMetricas(viagens) {
+    let brutoConcluido = 0;
+    let brutoTotal = 0;
+    let concluidas = 0;
+    let ativas = 0;
+
+    (viagens || []).forEach((v) => {
+      const valor = parseFloat(v.preco_xof) || 0;
+      brutoTotal += valor;
+      if (v.status === "concluida") {
+        brutoConcluido += valor;
+        concluidas += 1;
+      } else if (v.status !== "cancelada") {
+        ativas += 1;
+      }
+    });
+
+    const comissaoAdmin = Math.round((brutoConcluido * taxaComissaoPct) / 100);
+    const liquidoMotoristas = Math.max(0, Math.round(brutoConcluido - comissaoAdmin));
+
+    return {
+      brutoConcluido,
+      brutoTotal,
+      concluidas,
+      ativas,
+      comissaoAdmin,
+      liquidoMotoristas
+    };
+  }
+
+  function renderizarConteudoAdmin(dados) {
+    const corpo = document.getElementById("rgbd-admin-corpo");
+    if (!corpo) return;
+
+    const m = calcularMetricas(dados.viagens);
+    const linhasViagens = (dados.viagens || [])
+      .slice(0, 12)
+      .map((v) => {
+        const val = parseFloat(v.preco_xof) || 0;
+        const com = v.status === "concluida" ? Math.round((val * taxaComissaoPct) / 100) : 0;
+        return `
+          <tr>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-weight:700;">${v.codigo_viagem || "-"}</td>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;">${v.status || "-"}</td>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;">${val.toLocaleString("pt-PT")} XOF</td>
+            <td style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;color:#0284c7;font-weight:700;">${com.toLocaleString("pt-PT")} XOF</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const linhasMotoristas = (dados.motoristas || [])
+      .map(
+        (mot) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:6px;background:#f8fafc;">
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#0f172a;">${mot.nome || "Sem nome"} · PIN: <span style="color:#0284c7;">${mot.pin || "—"}</span></div>
+            <div style="font-size:11px;color:#475569;">${mot.modelo_veiculo || ""} ${mot.placa_veiculo ? `(${mot.placa_veiculo})` : ""}</div>
+          </div>
+          <span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;background:${mot.ativo !== false ? "#dcfce7" : "#fee2e2"};color:${mot.ativo !== false ? "#166534" : "#991b1b"};">
+            ${mot.ativo !== false ? "Ativo" : "Inativo"}
+          </span>
+        </div>
+      `
+      )
+      .join("");
+
+    corpo.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;">
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;">
+          <div style="font-size:10px;font-weight:700;color:#166534;">FATURAÇÃO CONCLUÍDA</div>
+          <div style="font-size:15px;font-weight:800;color:#052e16;">${m.brutoConcluido.toLocaleString("pt-PT")} XOF</div>
+          <div style="font-size:10px;color:#15803d;">${m.concluidas} viagens concluídas · ${m.ativas} ativas</div>
+        </div>
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px;">
+          <div style="font-size:10px;font-weight:700;color:#1e40af;">COMISSÃO ROTA GB (${taxaComissaoPct}%)</div>
+          <div style="font-size:15px;font-weight:800;color:#0284c7;">${m.comissaoAdmin.toLocaleString("pt-PT")} XOF</div>
+          <div style="font-size:10px;color:#334155;">Líquido motoristas: ${m.liquidoMotoristas.toLocaleString("pt-PT")} XOF</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:12px;">
+        <label for="rgbd-taxa-comissao-input" style="font-weight:700;color:#334155;">Taxa de comissão (%):</label>
+        <input id="rgbd-taxa-comissao-input" type="number" min="0" max="50" value="${taxaComissaoPct}" style="width:68px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;" />
+        <button id="rgbd-recalcular-comissao" type="button" style="border:none;background:#0f172a;color:#fff;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Atualizar</button>
+      </div>
+
+      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">Motoristas & PINs (${(dados.motoristas || []).length})</div>
+      <div style="max-height:150px;overflow-y:auto;margin-bottom:12px;">${linhasMotoristas || "<div style='font-size:12px;color:#64748b;'>Sem motoristas registados.</div>"}</div>
+
+      <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">Viagens Recentes & Comissões</div>
+      <div style="max-height:180px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;">
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#f1f5f9;text-align:left;">
+              <th style="padding:6px;">Código</th>
+              <th style="padding:6px;">Estado</th>
+              <th style="padding:6px;text-align:right;">Valor</th>
+              <th style="padding:6px;text-align:right;">Comissão</th>
+            </tr>
+          </thead>
+          <tbody>${linhasViagens || "<tr><td colspan='4' style='padding:8px;text-align:center;'>Sem viagens.</td></tr>"}</tbody>
+        </table>
+      </div>
+    `;
+
+    const btnRecalc = document.getElementById("rgbd-recalcular-comissao");
+    if (btnRecalc) {
+      btnRecalc.onclick = () => {
+        const inp = document.getElementById("rgbd-taxa-comissao-input");
+        const novaTaxa = parseFloat(inp && inp.value);
+        if (!Number.isNaN(novaTaxa) && novaTaxa >= 0 && novaTaxa <= 50) {
+          taxaComissaoPct = novaTaxa;
+          renderizarConteudoAdmin(dados);
+        }
+      };
+    }
+  }
+
+  async function carregarDadosAdmin(pin) {
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    const corpo = document.getElementById("rgbd-admin-corpo");
+    if (!url || !key || !corpo) return;
+
+    corpo.innerHTML = "<div style='font-size:12px;color:#475569;padding:12px 0;'>A carregar métricas e comissões...</div>";
+
+    try {
+      const base = url.replace(/\/+$/, "");
+      const resp = await fetch(`${base}/rest/v1/rpc/admin_resumo_rotagb`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: key,
+          Authorization: `Bearer ${key}`
+        },
+        body: JSON.stringify({ p_pin_admin: String(pin).trim() })
+      });
+
+      if (!resp.ok) {
+        corpo.innerHTML = "<div style='color:#dc2626;font-size:12px;font-weight:700;padding:10px 0;'>PIN de administrador incorreto ou sem permissão.</div>";
+        return;
+      }
+
+      pinAdminAtual = String(pin).trim();
+      const dados = await resp.json();
+      renderizarConteudoAdmin(dados || { viagens: [], motoristas: [] });
+    } catch (_) {
+      corpo.innerHTML = "<div style='color:#dc2626;font-size:12px;padding:10px 0;'>Erro ao ligar ao Supabase.</div>";
+    }
+  }
+
+  function abrirModalAdmin() {
+    let modal = document.getElementById("rgbd-modal-admin");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rgbd-modal-admin";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,0.72);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,-apple-system,sans-serif;";
+      modal.innerHTML = `
+        <div style="width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#ffffff;border-radius:16px;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#0f172a;">ROTA GB · Painel Admin & Comissões</div>
+              <div style="font-size:11px;color:#64748b;">Controlo financeiro, motoristas e PINs</div>
+            </div>
+            <button id="rgbd-fechar-admin" type="button" style="border:none;background:#f1f5f9;color:#0f172a;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input id="rgbd-input-pin-admin" type="password" placeholder="PIN de Administrador" style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+            <button id="rgbd-entrar-admin" type="button" style="border:none;background:#0284c7;color:#ffffff;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;">Entrar</button>
+          </div>
+
+          <div id="rgbd-admin-corpo">
+            <div style="font-size:12px;color:#64748b;">Introduza o PIN de administrador para ver a faturação, comissões e motoristas.</div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      document.getElementById("rgbd-fechar-admin").onclick = () => {
+        modal.style.display = "none";
+      };
+      document.getElementById("rgbd-entrar-admin").onclick = () => {
+        const val = document.getElementById("rgbd-input-pin-admin").value;
+        carregarDadosAdmin(val);
+      };
+    }
+
+    modal.style.display = "flex";
+    if (pinAdminAtual) {
+      const inp = document.getElementById("rgbd-input-pin-admin");
+      if (inp) inp.value = pinAdminAtual;
+      carregarDadosAdmin(pinAdminAtual);
+    }
+  }
+
+  function garantirBotaoAdmin() {
+    let btn = document.getElementById("rgbd-btn-admin-fixo");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "rgbd-btn-admin-fixo";
+      btn.type = "button";
+      btn.style.cssText =
+        "position:fixed;bottom:16px;left:16px;z-index:2147483645;background:#0f172a;color:#38bdf8;border:2px solid #ffffff;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;box-shadow:0 10px 24px rgba(0,0,0,0.4);cursor:pointer;font-family:system-ui,-apple-system,sans-serif;display:inline-flex;align-items:center;gap:6px;";
+      btn.textContent = "🛡️ Admin";
+      btn.onclick = abrirModalAdmin;
+      document.body.appendChild(btn);
+    } else if (btn.parentElement !== document.body) {
+      document.body.appendChild(btn);
+    }
+  }
+
+  garantirBotaoAdmin();
+  setInterval(garantirBotaoAdmin, 1500);
+})();
