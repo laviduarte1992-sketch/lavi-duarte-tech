@@ -6368,3 +6368,284 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   window.addEventListener("load", arrancar);
   setTimeout(arrancar, 600);
 })();
+/* === PAINEL DO MOTORISTA · ACEITAR CORRIDAS & GPS REAL ROTA GB === */
+(function () {
+  if (window.__rotaGBMotoristaReal_v1) return;
+  window.__rotaGBMotoristaReal_v1 = true;
+
+  const TABELA_VIAGENS = "viagens_rotagb";
+  const STORAGE_KEY_MOTORISTA_NOME = "rotagb_motorista_nome";
+  const STORAGE_KEY_VIAGEM_MOTORISTA = "rotagb_viagem_motorista_ativa";
+
+  let watchIdGPS = null;
+  let viagemMotoristaAtual = null;
+
+  function obterCredenciais() {
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    if (!url || !key) {
+      throw new Error("Credenciais do Supabase não encontradas.");
+    }
+    return { url: url.replace(/\/+$/, ""), key };
+  }
+
+  async function apiMotorista(caminho, opcoes = {}) {
+    const { url, key } = obterCredenciais();
+    const resp = await fetch(`${url}/rest/v1/${caminho}`, {
+      ...opcoes,
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        ...(opcoes.headers || {})
+      }
+    });
+    const texto = await resp.text();
+    let dados = null;
+    try {
+      dados = texto ? JSON.parse(texto) : null;
+    } catch (_) {
+      dados = texto;
+    }
+    if (!resp.ok) {
+      throw new Error(typeof dados === "string" ? dados : JSON.stringify(dados));
+    }
+    return dados;
+  }
+
+  function criarModalMotorista() {
+    let modal = document.getElementById("rotagb-driver-console");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "rotagb-driver-console";
+    modal.style.cssText = [
+      "position: fixed",
+      "inset: 0",
+      "z-index: 10000",
+      "background: rgba(15, 23, 42, 0.55)",
+      "display: none",
+      "align-items: center",
+      "justify-content: center",
+      "padding: 14px",
+      "font-family: system-ui, -apple-system, sans-serif"
+    ].join(";");
+
+    const nomeGuardado = localStorage.getItem(STORAGE_KEY_MOTORISTA_NOME) || "Motorista Bissau";
+
+    modal.innerHTML = `
+      <div style="width:100%;max-width:440px;max-height:88vh;overflow-y:auto;background:#ffffff;color:#0f172a;border-radius:16px;padding:16px;box-shadow:0 20px 40px rgba(0,0,0,0.28);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:800;">ROTA GB · Painel Motorista</div>
+            <div style="font-size:12px;color:#64748b;">Aceitar corridas e enviar GPS real</div>
+          </div>
+          <button id="rgbd-fechar" type="button" style="border:none;background:#f1f5f9;color:#0f172a;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Nome do Motorista</label>
+          <input id="rgbd-nome" type="text" value="${nomeGuardado}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+        </div>
+
+        <div id="rgbd-viagem-ativa" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:12px;color:#64748b;">Nenhuma corrida ativa no momento.</div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13px;">Corridas Disponíveis</strong>
+          <button id="rgbd-atualizar" type="button" style="border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer;">Atualizar</button>
+        </div>
+        <div id="rgbd-lista-pendentes" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12px;color:#64748b;">A carregar corridas...</div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById("rgbd-fechar").onclick = () => {
+      modal.style.display = "none";
+    };
+
+    document.getElementById("rgbd-nome").onchange = (e) => {
+      localStorage.setItem(STORAGE_KEY_MOTORISTA_NOME, e.target.value.trim() || "Motorista Bissau");
+    };
+
+    document.getElementById("rgbd-atualizar").onclick = carregarDadosMotorista;
+
+    return modal;
+  }
+
+  function pararGPS() {
+    if (watchIdGPS !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdGPS);
+      watchIdGPS = null;
+    }
+  }
+
+  function iniciarGPSReal(codigoViagem) {
+    pararGPS();
+    if (!navigator.geolocation) {
+      alert("Este dispositivo não suporta geolocalização GPS.");
+      return;
+    }
+
+    watchIdGPS = navigator.geolocation.watchPosition(
+      async (pos) => {
+        try {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          await apiMotorista(`${TABELA_VIAGENS}?codigo_viagem=eq.${encodeURIComponent(codigoViagem)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              atual_lat: lat,
+              atual_lng: lng,
+              atualizado_em: new Date().toISOString()
+            })
+          });
+        } catch (err) {
+          console.error("Erro ao enviar GPS:", err);
+        }
+      },
+      (err) => {
+        console.warn("Aviso GPS:", err.message);
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 3000,
+        timeout: 10000
+      }
+    );
+  }
+
+  async function atualizarEstadoViagem(codigoViagem, novoStatus) {
+    const nomeMotorista = (document.getElementById("rgbd-nome")?.value || localStorage.getItem(STORAGE_KEY_MOTORISTA_NOME) || "Motorista Bissau").trim();
+    localStorage.setItem(STORAGE_KEY_MOTORISTA_NOME, nomeMotorista);
+
+    await apiMotorista(`${TABELA_VIAGENS}?codigo_viagem=eq.${encodeURIComponent(codigoViagem)}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        status: novoStatus,
+        motorista_nome: nomeMotorista,
+        atualizado_em: new Date().toISOString()
+      })
+    });
+
+    if (novoStatus === "aceite" || novoStatus === "a_caminho_recolha" || novoStatus === "em_viagem") {
+      localStorage.setItem(STORAGE_KEY_VIAGEM_MOTORISTA, codigoViagem);
+      if (typeof window.seguirViagemRotaGB === "function") {
+        window.seguirViagemRotaGB(codigoViagem);
+      }
+      iniciarGPSReal(codigoViagem);
+    } else if (novoStatus === "concluida" || novoStatus === "cancelada") {
+      pararGPS();
+      localStorage.removeItem(STORAGE_KEY_VIAGEM_MOTORISTA);
+    }
+
+    await carregarDadosMotorista();
+  }
+
+  function renderizarViagemAtivaMotorista(viagem) {
+    const box = document.getElementById("rgbd-viagem-ativa");
+    if (!box) return;
+
+    if (!viagem) {
+      box.innerHTML = `<div style="font-size:12px;color:#64748b;">Nenhuma corrida ativa atribuída a este motorista.</div>`;
+      return;
+    }
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:14px;">${viagem.codigo_viagem}</strong>
+        <span style="background:#0284c7;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">${viagem.status}</span>
+      </div>
+      <div style="font-size:12px;color:#334155;margin-bottom:10px;">
+        ${viagem.rota || "Rota em Bissau"} · <strong>${viagem.valor_xof || 0} XOF</strong><br/>
+        GPS: ${viagem.atual_lat ?? "-"}, ${viagem.atual_lng ?? "-"}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button id="rgbd-btn-recolha" type="button" style="border:none;background:#d97706;color:#fff;font-weight:700;border-radius:8px;padding:8px;font-size:12px;cursor:pointer;">A caminho recolha</button>
+        <button id="rgbd-btn-viagem" type="button" style="border:none;background:#0284c7;color:#fff;font-weight:700;border-radius:8px;padding:8px;font-size:12px;cursor:pointer;">Iniciar viagem</button>
+        <button id="rgbd-btn-gps" type="button" style="border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-weight:700;border-radius:8px;padding:8px;font-size:12px;cursor:pointer;">Enviar GPS agora</button>
+        <button id="rgbd-btn-concluir" type="button" style="border:none;background:#059669;color:#fff;font-weight:700;border-radius:8px;padding:8px;font-size:12px;cursor:pointer;">Concluir corrida</button>
+      </div>
+    `;
+
+    document.getElementById("rgbd-btn-recolha").onclick = () => atualizarEstadoViagem(viagem.codigo_viagem, "a_caminho_recolha");
+    document.getElementById("rgbd-btn-viagem").onclick = () => atualizarEstadoViagem(viagem.codigo_viagem, "em_viagem");
+    document.getElementById("rgbd-btn-concluir").onclick = () => atualizarEstadoViagem(viagem.codigo_viagem, "concluida");
+    document.getElementById("rgbd-btn-gps").onclick = () => {
+      iniciarGPSReal(viagem.codigo_viagem);
+      alert("GPS ativado! A posição será enviada automaticamente para a viagem " + viagem.codigo_viagem + ".");
+    };
+  }
+
+  async function carregarDadosMotorista() {
+    const listaEl = document.getElementById("rgbd-lista-pendentes");
+    if (!listaEl) return;
+
+    try {
+      const pendentes = await apiMotorista(`${TABELA_VIAGENS}?status=eq.pendente&order=criado_em.desc&limit=15`);
+      const codigoGuardado = localStorage.getItem(STORAGE_KEY_VIAGEM_MOTORISTA);
+      let ativa = null;
+
+      if (codigoGuardado) {
+        const resAtiva = await apiMotorista(`${TABELA_VIAGENS}?codigo_viagem=eq.${encodeURIComponent(codigoGuardado)}&select=*`);
+        if (Array.isArray(resAtiva) && resAtiva.length && resAtiva[0].status !== "concluida" && resAtiva[0].status !== "cancelada") {
+          ativa = resAtiva[0];
+        } else {
+          localStorage.removeItem(STORAGE_KEY_VIAGEM_MOTORISTA);
+        }
+      }
+
+      viagemMotoristaAtual = ativa;
+      renderizarViagemAtivaMotorista(ativa);
+
+      if (!Array.isArray(pendentes) || pendentes.length === 0) {
+        listaEl.innerHTML = `<div style="font-size:12px;color:#64748b;padding:8px;background:#f8fafc;border-radius:8px;">Não há viagens pendentes no momento.</div>`;
+        return;
+      }
+
+      listaEl.innerHTML = pendentes
+        .map(
+          (v) => `
+          <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-weight:700;font-size:13px;">${v.codigo_viagem} · ${v.valor_xof || 0} XOF</div>
+              <div style="font-size:12px;color:#475569;">${v.rota || "Rota em Bissau"}</div>
+            </div>
+            <button data-aceitar="${v.codigo_viagem}" type="button" style="border:none;background:#0284c7;color:#fff;font-weight:700;border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer;white-space:nowrap;">Aceitar</button>
+          </div>
+        `
+        )
+        .join("");
+
+      listaEl.querySelectorAll("[data-aceitar]").forEach((btn) => {
+        btn.onclick = () => atualizarEstadoViagem(btn.getAttribute("data-aceitar"), "aceite");
+      });
+    } catch (err) {
+      listaEl.innerHTML = `<div style="font-size:12px;color:#dc2626;">Erro ao carregar viagens: ${String(err.message || err)}</div>`;
+    }
+  }
+
+  function abrirPainelMotorista() {
+    const modal = criarModalMotorista();
+    modal.style.display = "flex";
+    carregarDadosMotorista();
+  }
+
+  document.addEventListener("click", (ev) => {
+    const alvo = ev.target.closest("button, [role='button'], a, span, div");
+    if (!alvo) return;
+    const texto = (alvo.textContent || "").trim().toLowerCase();
+    const idOuClasse = `${alvo.id || ""} ${alvo.className || ""}`.toLowerCase();
+
+    if (texto === "motorista" || idOuClasse.includes("motorista") || alvo.dataset?.mode === "motorista" || alvo.dataset?.role === "motorista") {
+      // Evita abrir em contentores gigantes da página inteira
+      if (alvo.offsetHeight > 0 && alvo.offsetHeight < 120 && alvo.offsetWidth < 300) {
+        abrirPainelMotorista();
+      }
+    }
+  });
+})();
