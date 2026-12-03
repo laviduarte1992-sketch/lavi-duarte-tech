@@ -7495,3 +7495,114 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   setInterval(atualizarRastreioCompleto, 2500);
 })();
+/* === PEDIR VIAGEM PARA OUTRA PESSOA + PARTILHA COMPLETA · ROTA GB === */
+(function () {
+  if (window.__rotaGBPassageiroAlternativo) return;
+  window.__rotaGBPassageiroAlternativo = true;
+
+  function obterEstadoPassageiroExtra() {
+    const chk = document.getElementById("rgbd-chk-outra-pessoa");
+    const nomeEl = document.getElementById("rgbd-nome-passageiro-extra");
+    const telEl = document.getElementById("rgbd-tel-passageiro-extra");
+    if (!chk || !chk.checked) {
+      return { ativo: false, nome: "", telefone: "" };
+    }
+    return {
+      ativo: true,
+      nome: (nomeEl && nomeEl.value ? nomeEl.value.trim() : ""),
+      telefone: (telEl && telEl.value ? telEl.value.trim() : "")
+    };
+  }
+
+  function encontrarBotaoConfirmarPedido() {
+    const botoes = Array.from(document.querySelectorAll("button"));
+    return botoes.find((b) => {
+      const t = (b.innerText || "").trim();
+      return (
+        t.startsWith("Pedir ") ||
+        t.includes("Confirmar Pedido") ||
+        t.includes("Solicitar Viagem")
+      );
+    });
+  }
+
+  function injetarCampoOutraPessoa() {
+    if (document.getElementById("rgbd-bloco-outra-pessoa")) return;
+    const btnConfirmar = encontrarBotaoConfirmarPedido();
+    if (!btnConfirmar || !btnConfirmar.parentElement) return;
+
+    const bloco = document.createElement("div");
+    bloco.id = "rgbd-bloco-outra-pessoa";
+    bloco.style.cssText =
+      "margin:10px 0 12px 0;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-family:system-ui,-apple-system,sans-serif;";
+    bloco.innerHTML = `
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#0f172a;cursor:pointer;">
+        <input id="rgbd-chk-outra-pessoa" type="checkbox" style="width:15px;height:15px;cursor:pointer;" />
+        <span>Pedir viagem para outra pessoa</span>
+      </label>
+      <div id="rgbd-campos-outra-pessoa" style="display:none;margin-top:8px;gap:8px;flex-direction:column;">
+        <input id="rgbd-nome-passageiro-extra" type="text" placeholder="Nome de quem vai viajar (ex.: Maria Baldé)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#ffffff;" />
+        <input id="rgbd-tel-passageiro-extra" type="tel" placeholder="Telemóvel/WhatsApp do passageiro (ex.: +245 955...)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#ffffff;" />
+      </div>
+    `;
+
+    btnConfirmar.parentElement.insertBefore(bloco, btnConfirmar);
+
+    const chk = document.getElementById("rgbd-chk-outra-pessoa");
+    const campos = document.getElementById("rgbd-campos-outra-pessoa");
+    chk.onchange = () => {
+      campos.style.display = chk.checked ? "flex" : "none";
+    };
+  }
+
+  // Envia passageiro_nome e passageiro_telefone nos pedidos POST para viagens_rotagb
+  const fetchOriginal = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    try {
+      const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+      const method = (init && init.method ? init.method : "GET").toUpperCase();
+
+      if (urlStr.includes("/rest/v1/viagens_rotagb") && method === "POST" && init && init.body) {
+        const extra = obterEstadoPassageiroExtra();
+        if (extra.ativo && (extra.nome || extra.telefone)) {
+          const parsed = JSON.parse(init.body);
+          const payload = Array.isArray(parsed) ? parsed[0] : parsed;
+          if (payload && typeof payload === "object") {
+            if (extra.nome) payload.passageiro_nome = extra.nome;
+            if (extra.telefone) payload.passageiro_telefone = extra.telefone;
+            init = Object.assign({}, init, {
+              body: JSON.stringify(Array.isArray(parsed) ? [payload] : payload)
+            });
+          }
+        }
+      }
+    } catch (_) {}
+
+    return fetchOriginal(input, init);
+  };
+
+  // Reforça a mensagem de partilha WhatsApp com os dados do passageiro alternativo quando existirem
+  document.addEventListener("click", function (ev) {
+    const btn = ev.target && ev.target.closest ? ev.target.closest("#rgbd-btn-partilhar-viagem") : null;
+    if (!btn) return;
+
+    const extra = obterEstadoPassageiroExtra();
+    if (!extra.ativo || (!extra.nome && !extra.telefone)) return;
+
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    const nomeMot = (document.getElementById("rgbd-driver-name") || {}).innerText || "Motorista";
+    const veicMot = (document.getElementById("rgbd-driver-vehicle") || {}).innerText || "";
+    const txtCartao = document.body.innerText || "";
+    const matchCodigo = txtCartao.match(/ROTA-\d{4,10}|ROTA-DEMO/);
+    const codigo = matchCodigo ? matchCodigo[0] : "ROTA GB";
+
+    const msg = encodeURIComponent(
+      `ROTA GB · Viagem Agendada/Ativa\nCódigo: ${codigo}\nPassageiro: ${extra.nome || "—"}${extra.telefone ? ` (${extra.telefone})` : ""}\nMotorista: ${nomeMot}\nVeículo: ${veicMot}`
+    );
+    window.open(`https://wa.me/?text=${msg}`, "_blank");
+  }, true);
+
+  setInterval(injetarCampoOutraPessoa, 1000);
+})();
