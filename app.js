@@ -5974,3 +5974,397 @@ function atualizarMarcadoresNoMapa(viagem) {
       };
     }
   }
+window.ROTAGB_SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+(function () {
+  if (window.__rotaGBMasterLive_v3) return;
+  window.__rotaGBMasterLive_v3 = true;
+
+  const SUPABASE_URL = window.ROTAGB_SUPABASE_URL;
+  const SUPABASE_ANON_KEY = window.ROTAGB_SUPABASE_ANON_KEY;
+  const TABELA_VIAGENS = "viagens_rotagb";
+  const STORAGE_KEY_VIAGEM = "rotagb_codigo_viagem_ativa";
+
+  const ROTA_EXEMPLO = {
+    rota: "Centro / Praça -> Bairro Militar",
+    valor_xof: 1500,
+    metodo_pagamento: "numerario",
+    motorista_nome: "Motorista Teste ROTA GB",
+    origem_lat: 11.8636,
+    origem_lng: -15.5977,
+    destino_lat: 11.8745,
+    destino_lng: -15.5865
+  };
+
+  const LABELS_STATUS = {
+    pendente: "A procurar motorista próximo...",
+    aceite: "Motorista atribuído · A preparar saída",
+    a_caminho_recolha: "Motorista a caminho do ponto de recolha",
+    em_viagem: "Em viagem rumo ao destino",
+    concluida: "Viagem concluída · Chegou ao destino",
+    cancelada: "Viagem cancelada"
+  };
+
+  let codigoViagemAtiva = null;
+  let timerSimulacao = null;
+  let timerRastreio = null;
+  let passoAtual = 0;
+  let marcadorMotorista = null;
+  let marcadorDestino = null;
+
+  function modoTesteAtivo() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("teste") === "rotagb" || window.__ROTAGB_MODO_TESTE__ === true;
+  }
+
+  async function apiSupabase(caminho, opcoes = {}) {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${caminho}`;
+    const headers = {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json",
+      ...(opcoes.headers || {})
+    };
+    const resp = await fetch(url, { ...opcoes, headers });
+    const texto = await resp.text();
+    let dados = null;
+    try {
+      dados = texto ? JSON.parse(texto) : null;
+    } catch (_) {
+      dados = texto;
+    }
+    if (!resp.ok) {
+      throw new Error(typeof dados === "string" ? dados : JSON.stringify(dados));
+    }
+    return dados;
+  }
+
+  function obterMapaLeaflet() {
+    if (window.map && typeof window.map.setView === "function" && window.L) return window.map;
+    for (const chave of Object.keys(window)) {
+      const obj = window[chave];
+      if (obj && typeof obj === "object" && typeof obj.addLayer === "function" && typeof obj.setView === "function") {
+        return obj;
+      }
+    }
+    return null;
+  }
+
+  function atualizarMarcadoresNoMapa(viagem) {
+    const mapa = obterMapaLeaflet();
+    if (!mapa || !window.L) return;
+
+    if (typeof mapa.invalidateSize === "function") {
+      mapa.invalidateSize();
+    }
+
+    const lat = Number(viagem.atual_lat || viagem.origem_lat);
+    const lng = Number(viagem.atual_lng || viagem.origem_lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    const iconeCarro = window.L.divIcon({
+      className: "rotagb-live-driver-marker",
+      html: `
+        <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
+          <div style="background:#0f172a;color:#ffffff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.3);margin-bottom:3px;">
+            ${viagem.motorista_nome || "Motorista ROTA GB"}
+          </div>
+          <div style="width:32px;height:32px;border-radius:50%;background:#0284c7;border:3px solid #ffffff;display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:15px;box-shadow:0 4px 10px rgba(2,132,199,0.45);">
+            🚗
+          </div>
+        </div>
+      `,
+      iconSize: [0, 0]
+    });
+
+    if (!marcadorMotorista) {
+      marcadorMotorista = window.L.marker([lat, lng], { icon: iconeCarro }).addTo(mapa);
+    } else {
+      marcadorMotorista.setLatLng([lat, lng]);
+      marcadorMotorista.setIcon(iconeCarro);
+    }
+
+    const destLat = Number(viagem.destino_lat);
+    const destLng = Number(viagem.destino_lng);
+    if (Number.isFinite(destLat) && Number.isFinite(destLng)) {
+      if (!marcadorDestino) {
+        marcadorDestino = window.L.circleMarker([destLat, destLng], {
+          radius: 8,
+          color: "#059669",
+          fillColor: "#10b981",
+          fillOpacity: 0.9,
+          weight: 2
+        }).bindPopup(`Destino: ${viagem.rota || "Chegada"}`).addTo(mapa);
+      } else {
+        marcadorDestino.setLatLng([destLat, destLng]);
+      }
+    }
+
+    if (viagem.status !== "concluida" && viagem.status !== "cancelada") {
+      mapa.setView([lat, lng], mapa.getZoom() || 14, { animate: true });
+    }
+  }
+
+  function renderizarBarraAcompanhamento(viagem, todasAtivas = []) {
+    let barra = document.getElementById("rotagb-client-tracking-bar");
+
+    if (!viagem) {
+      if (barra) barra.remove();
+      return;
+    }
+
+    if (!barra) {
+      barra = document.createElement("div");
+      barra.id = "rotagb-client-tracking-bar";
+      barra.style.cssText = [
+        "position: fixed",
+        "left: 12px",
+        "right: 12px",
+        "bottom: 14px",
+        "max-width: 440px",
+        "margin: 0 auto",
+        "z-index: 9998",
+        "background: #ffffff",
+        "color: #0f172a",
+        "border: 1px solid #cbd5e1",
+        "border-radius: 14px",
+        "box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18)",
+        "padding: 12px 14px",
+        "font-family: system-ui, -apple-system, sans-serif",
+        "font-size: 13px"
+      ].join(";");
+      document.body.appendChild(barra);
+    }
+
+    let seletorAdminHtml = "";
+    if (modoTesteAtivo()) {
+      const opcoes = todasAtivas.length
+        ? todasAtivas.map((v) =>
+            `<option value="${v.codigo_viagem}" ${v.codigo_viagem === viagem.codigo_viagem ? "selected" : ""}>${v.codigo_viagem} · ${v.motorista_nome || "Motorista"} (${v.status})</option>`
+          ).join("")
+        : `<option value="${viagem.codigo_viagem}">${viagem.codigo_viagem}</option>`;
+
+      seletorAdminHtml = `
+        <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+          <label style="display:block;font-size:11px;font-weight:700;color:#0284c7;margin-bottom:4px;">
+            CONTROLO CENTRAL · Escolher motorista para seguir:
+          </label>
+          <select id="rotagb-select-motorista" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;background:#f8fafc;">
+            ${opcoes}
+          </select>
+        </div>
+      `;
+    }
+
+    const textoEstado = LABELS_STATUS[viagem.status] || viagem.status;
+    const corBadge = viagem.status === "concluida" ? "#059669" : viagem.status === "em_viagem" ? "#0284c7" : "#d97706";
+
+    barra.innerHTML = `
+      ${seletorAdminHtml}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-weight:800;font-size:14px;color:#0f172a;">${viagem.motorista_nome || "Motorista ROTA GB"}</div>
+          <div style="font-size:12px;color:#475569;margin-top:2px;">${viagem.rota || "Rota em Bissau"} · <strong>${viagem.valor_xof || 0} XOF</strong></div>
+        </div>
+        <span style="background:${corBadge};color:#ffffff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;">${viagem.codigo_viagem}</span>
+      </div>
+      <div style="margin-top:8px;padding:7px 10px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:600;color:#0f172a;">${textoEstado}</span>
+        <button id="rotagb-fechar-rastreio" type="button" style="border:none;background:transparent;color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline;">Fechar</button>
+      </div>
+    `;
+
+    const selectEl = document.getElementById("rotagb-select-motorista");
+    if (selectEl) {
+      selectEl.onchange = (e) => {
+        if (e.target.value) {
+          localStorage.setItem(STORAGE_KEY_VIAGEM, e.target.value);
+          cicloRastreio();
+        }
+      };
+    }
+
+    const btnFechar = document.getElementById("rotagb-fechar-rastreio");
+    if (btnFechar) {
+      btnFechar.onclick = () => {
+        localStorage.removeItem(STORAGE_KEY_VIAGEM);
+        if (marcadorMotorista) { marcadorMotorista.remove(); marcadorMotorista = null; }
+        if (marcadorDestino) { marcadorDestino.remove(); marcadorDestino = null; }
+        barra.remove();
+      };
+    }
+  }
+
+  function montarPainelTeste() {
+    if (!modoTesteAtivo()) return;
+
+    const antigo = document.getElementById("rotagb-tracker-box");
+    if (antigo) antigo.remove();
+
+    const box = document.createElement("div");
+    box.id = "rotagb-tracker-box";
+    box.style.cssText = [
+      "position: fixed",
+      "top: 14px",
+      "right: 14px",
+      "z-index: 9999",
+      "width: 280px",
+      "background: #ffffff",
+      "color: #0f172a",
+      "border: 1px solid #cbd5e1",
+      "border-radius: 12px",
+      "box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16)",
+      "padding: 12px",
+      "font-family: system-ui, -apple-system, sans-serif",
+      "font-size: 12px"
+    ].join(";");
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:#0f172a;font-size:13px;">ROTA GB · Simulador GPS</strong>
+        <button id="rgbt-minimizar-v3" type="button" style="border:none;background:#e2e8f0;color:#0f172a;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;">_</button>
+      </div>
+      <div id="rgbt-corpo-v3">
+        <div id="rgbt-info-v3" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px;line-height:1.45;">
+          Ligado a <strong>rotagb-db</strong>. Pronto para testar.
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="rgbt-iniciar-v3" type="button" style="flex:1;border:none;background:#0284c7;color:#ffffff;font-weight:600;border-radius:8px;padding:7px 8px;cursor:pointer;">Iniciar Teste</button>
+          <button id="rgbt-parar-v3" type="button" style="border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-weight:600;border-radius:8px;padding:7px 8px;cursor:pointer;">Parar</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(box);
+
+    document.getElementById("rgbt-iniciar-v3").onclick = iniciarTesteViagem;
+    document.getElementById("rgbt-parar-v3").onclick = () => {
+      clearInterval(timerSimulacao);
+      timerSimulacao = null;
+    };
+    document.getElementById("rgbt-minimizar-v3").onclick = () => {
+      const c = document.getElementById("rgbt-corpo-v3");
+      if (c) c.style.display = c.style.display === "none" ? "block" : "none";
+    };
+  }
+
+  async function iniciarTesteViagem() {
+    clearInterval(timerSimulacao);
+    passoAtual = 0;
+    const infoEl = document.getElementById("rgbt-info-v3");
+
+    try {
+      if (infoEl) infoEl.innerHTML = "A criar viagem no Supabase...";
+      const codigo = `ROTA-${Date.now().toString().slice(-6)}`;
+      await apiSupabase(TABELA_VIAGENS, {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          codigo_viagem: codigo,
+          rota: ROTA_EXEMPLO.rota,
+          valor_xof: ROTA_EXEMPLO.valor_xof,
+          metodo_pagamento: ROTA_EXEMPLO.metodo_pagamento,
+          status: "aceite",
+          motorista_nome: ROTA_EXEMPLO.motorista_nome,
+          origem_lat: ROTA_EXEMPLO.origem_lat,
+          origem_lng: ROTA_EXEMPLO.origem_lng,
+          destino_lat: ROTA_EXEMPLO.destino_lat,
+          destino_lng: ROTA_EXEMPLO.destino_lng,
+          atual_lat: ROTA_EXEMPLO.origem_lat,
+          atual_lng: ROTA_EXEMPLO.origem_lng,
+          atualizado_em: new Date().toISOString()
+        })
+      });
+
+      codigoViagemAtiva = codigo;
+      localStorage.setItem(STORAGE_KEY_VIAGEM, codigo);
+      cicloRastreio();
+
+      const totalPassos = 10;
+      timerSimulacao = setInterval(async () => {
+        try {
+          passoAtual += 1;
+          const frac = Math.min(passoAtual / totalPassos, 1);
+          const latAtual = ROTA_EXEMPLO.origem_lat + (ROTA_EXEMPLO.destino_lat - ROTA_EXEMPLO.origem_lat) * frac;
+          const lngAtual = ROTA_EXEMPLO.origem_lng + (ROTA_EXEMPLO.destino_lng - ROTA_EXEMPLO.origem_lng) * frac;
+          const proximoStatus = passoAtual === 1 ? "a_caminho_recolha" : passoAtual < totalPassos ? "em_viagem" : "concluida";
+
+          await apiSupabase(`${TABELA_VIAGENS}?codigo_viagem=eq.${encodeURIComponent(codigoViagemAtiva)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              status: proximoStatus,
+              atual_lat: Number(latAtual.toFixed(6)),
+              atual_lng: Number(lngAtual.toFixed(6)),
+              atualizado_em: new Date().toISOString()
+            })
+          });
+
+          if (infoEl) {
+            infoEl.innerHTML = `<strong>${codigoViagemAtiva}</strong> · ${proximoStatus}<br>GPS: ${latAtual.toFixed(4)}, ${lngAtual.toFixed(4)}`;
+          }
+
+          if (passoAtual >= totalPassos) {
+            clearInterval(timerSimulacao);
+            timerSimulacao = null;
+          }
+        } catch (err) {
+          console.error("Erro na simulação:", err);
+        }
+      }, 2500);
+    } catch (err) {
+      console.error("Erro ao criar viagem:", err);
+      if (infoEl) infoEl.innerHTML = `Erro: ${String(err.message || err)}`;
+    }
+  }
+
+  async function cicloRastreio() {
+    try {
+      let todasAtivas = [];
+      if (modoTesteAtivo()) {
+        todasAtivas = await apiSupabase(`${TABELA_VIAGENS}?status=neq.cancelada&order=criado_em.desc&limit=20`);
+      }
+
+      let codigoAtivo = localStorage.getItem(STORAGE_KEY_VIAGEM);
+      if (!codigoAtivo && modoTesteAtivo() && todasAtivas.length > 0) {
+        codigoAtivo = todasAtivas[0].codigo_viagem;
+        localStorage.setItem(STORAGE_KEY_VIAGEM, codigoAtivo);
+      }
+
+      if (!codigoAtivo) {
+        renderizarBarraAcompanhamento(null, todasAtivas);
+        return;
+      }
+
+      const lista = await apiSupabase(`${TABELA_VIAGENS}?codigo_viagem=eq.${encodeURIComponent(codigoAtivo)}&select=*`);
+      const viagem = Array.isArray(lista) && lista.length ? lista[0] : null;
+
+      if (!viagem) {
+        localStorage.removeItem(STORAGE_KEY_VIAGEM);
+        renderizarBarraAcompanhamento(null, todasAtivas);
+        return;
+      }
+
+      atualizarMarcadoresNoMapa(viagem);
+      renderizarBarraAcompanhamento(viagem, todasAtivas);
+    } catch (err) {
+      console.error("Erro no rastreio:", err);
+    }
+  }
+
+  window.seguirViagemRotaGB = function (codigoViagem) {
+    if (!codigoViagem) return;
+    localStorage.setItem(STORAGE_KEY_VIAGEM, String(codigoViagem));
+    cicloRastreio();
+  };
+
+  function arrancar() {
+    montarPainelTeste();
+    cicloRastreio();
+    if (timerRastreio) clearInterval(timerRastreio);
+    timerRastreio = setInterval(cicloRastreio, 3000);
+  }
+
+  window.addEventListener("load", arrancar);
+  setTimeout(arrancar, 600);
+})();
