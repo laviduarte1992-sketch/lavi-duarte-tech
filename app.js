@@ -7230,3 +7230,39 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   setInterval(verificarNovasCorridas, 4000);
 })();
+/* === SEGURANÇA RPC: AUTENTICAÇÃO DE MOTORISTA VIA SUPABASE === */
+(function () {
+  if (window.__rotaGBSegurancaRPC) return;
+  window.__rotaGBSegurancaRPC = true;
+
+  const STORAGE_KEY_AUTH = "rotagb_motorista_autenticado";
+
+  window.rotaGBAutenticarViaRPC = async function (pinDigitado) {
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    if (!url || !key || !pinDigitado) return null;
+
+    try {
+      const base = url.replace(/\/+$/, "");
+      const resp = await fetch(`${base}/rest/v1/rpc/autenticar_motorista_pin`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: key,
+          Authorization: `Bearer ${key}`
+        },
+        body: JSON.stringify({ p_pin: String(pinDigitado).trim() })
+      });
+
+      if (!resp.ok) return null;
+      const rows = await resp.json();
+      if (!Array.isArray(rows) || rows.length === 0) return null;
+
+      const motorista = rows[0];
+      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(motorista));
+      return motorista;
+    } catch (_) {
+      return null;
+    }
+  };
+})();
