@@ -7030,3 +7030,191 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   setInterval(aplicarEstadoAutenticacaoNoModal, 600);
 })();
+/* === ALERTA SONORO AUTOMÁTICO DE NOVA CORRIDA · ROTA GB (NÍVEL PROFISSIONAL) === */
+(function () {
+  if (window.__rotaGBAlertaSonoroMotorista) return;
+  window.__rotaGBAlertaSonoroMotorista = true;
+
+  const STORAGE_KEY_AUTH = "rotagb_motorista_autenticado";
+  const corridasJaNotificadas = new Set();
+  let primeiraCargaConcluida = false;
+  let audioCtx = null;
+  let somAtivo = true;
+
+  function obterMotoristaLogado() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_AUTH);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function desbloquearAudio() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Gera um toque duplo estilo chamada Uber/Bolt sem depender de ficheiros externos
+  function tocarAlertaNovaCorrida() {
+    if (!somAtivo) return;
+    const ctx = desbloquearAudio();
+    if (!ctx) return;
+
+    const notas = [
+      { freq: 880, inicio: 0.0, duracao: 0.16 },
+      { freq: 1174.66, inicio: 0.19, duracao: 0.22 },
+      { freq: 880, inicio: 0.52, duracao: 0.16 },
+      { freq: 1174.66, inicio: 0.71, duracao: 0.28 }
+    ];
+
+    notas.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.inicio);
+
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + n.inicio);
+      gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + n.inicio + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.inicio + n.duracao);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(ctx.currentTime + n.inicio);
+      osc.stop(ctx.currentTime + n.inicio + n.duracao + 0.02);
+    });
+
+    if (navigator.vibrate) {
+      navigator.vibrate([250, 120, 250, 120, 400]);
+    }
+  }
+
+  function mostrarBannerNovaCorrida(corrida) {
+    let banner = document.getElementById("rgbd-banner-alerta-corrida");
+    if (banner) banner.remove();
+
+    const codigo = corrida.codigo_viagem || corrida.id || "Nova Corrida";
+    const preco = corrida.preco_xof ? `${corrida.preco_xof} XOF` : "";
+    const origem = corrida.origem || "Bissau";
+    const destino = corrida.destino || "";
+
+    banner = document.createElement("div");
+    banner.id = "rgbd-banner-alerta-corrida";
+    banner.style.cssText =
+      "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:999999;width:92%;max-width:420px;background:#0f172a;color:#ffffff;border:2px solid #38bdf8;border-radius:14px;padding:14px 16px;box-shadow:0 18px 38px rgba(0,0,0,0.45);font-family:system-ui,-apple-system,sans-serif;";
+    banner.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="background:#0284c7;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;letter-spacing:0.5px;">NOVA CORRIDA DISPONÍVEL</span>
+        <button id="rgbd-fechar-banner" type="button" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;line-height:1;">✕</button>
+      </div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:3px;">${codigo} ${preco ? `· ${preco}` : ""}</div>
+      <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">${origem}${destino ? ` → ${destino}` : ""}</div>
+      <button id="rgbd-ver-corrida-banner" type="button" style="width:100%;border:none;background:#10b981;color:#052e16;font-weight:800;border-radius:8px;padding:9px;font-size:13px;cursor:pointer;">
+        Abrir Painel e Aceitar Corrida
+      </button>
+    `;
+    document.body.appendChild(banner);
+
+    document.getElementById("rgbd-fechar-banner").onclick = () => banner.remove();
+    document.getElementById("rgbd-ver-corrida-banner").onclick = () => {
+      banner.remove();
+      const modal = document.getElementById("rotagb-driver-console");
+      if (modal) modal.style.display = "flex";
+      const btnAtualizar = document.getElementById("rgbd-atualizar");
+      if (btnAtualizar) btnAtualizar.click();
+    };
+  }
+
+  function injetarControloSomNoPainel() {
+    const barraSessao = document.getElementById("rgbd-barra-sessao");
+    if (!barraSessao || document.getElementById("rgbd-btn-testar-som")) return;
+
+    const btnSom = document.createElement("button");
+    btnSom.id = "rgbd-btn-testar-som";
+    btnSom.type = "button";
+    btnSom.style.cssText =
+      "border:1px solid #065f46;background:#ffffff;color:#065f46;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px;";
+    btnSom.textContent = "🔔 Testar Som";
+    btnSom.onclick = () => {
+      somAtivo = true;
+      desbloquearAudio();
+      tocarAlertaNovaCorrida();
+    };
+
+    const btnSair = document.getElementById("rgbd-btn-sair-pin");
+    if (btnSair && btnSair.parentElement === barraSessao) {
+      barraSessao.insertBefore(btnSom, btnSair);
+    }
+  }
+
+  async function verificarNovasCorridas() {
+    const motorista = obterMotoristaLogado();
+    if (!motorista) {
+      primeiraCargaConcluida = false;
+      corridasJaNotificadas.clear();
+      return;
+    }
+
+    injetarControloSomNoPainel();
+
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    if (!url || !key) return;
+
+    try {
+      const base = url.replace(/\/+$/, "");
+      const resp = await fetch(
+        `${base}/rest/v1/viagens_rotagb?status=eq.pendente&order=created_at.desc&limit=10`,
+        {
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`
+          }
+        }
+      );
+      if (!resp.ok) return;
+      const pendentes = await resp.json();
+      if (!Array.isArray(pendentes)) return;
+
+      // Na primeira leitura após login, apenas regista as corridas que já lá estavam
+      if (!primeiraCargaConcluida) {
+        pendentes.forEach((c) => corridasJaNotificadas.add(String(c.id || c.codigo_viagem)));
+        primeiraCargaConcluida = true;
+        return;
+      }
+
+      let novaDetectada = null;
+      pendentes.forEach((c) => {
+        const chave = String(c.id || c.codigo_viagem);
+        if (!corridasJaNotificadas.has(chave)) {
+          corridasJaNotificadas.add(chave);
+          novaDetectada = c;
+        }
+      });
+
+      if (novaDetectada) {
+        tocarAlertaNovaCorrida();
+        mostrarBannerNovaCorrida(novaDetectada);
+        const btnAtualizar = document.getElementById("rgbd-atualizar");
+        if (btnAtualizar) btnAtualizar.click();
+      }
+    } catch (_) {
+      // Ignora falhas temporárias de rede
+    }
+  }
+
+  // Desbloqueia o áudio no primeiro toque/clique do motorista na página
+  ["click", "touchstart"].forEach((evt) => {
+    document.addEventListener(evt, desbloquearAudio, { passive: true });
+  });
+
+  setInterval(verificarNovasCorridas, 4000);
+})();
