@@ -7030,10 +7030,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   setInterval(aplicarEstadoAutenticacaoNoModal, 600);
 })();
-/* === ALERTA SONORO AUTOMÁTICO DE NOVA CORRIDA · ROTA GB (FIXO SEM PISCAR) === */
+/* === ALERTA SONORO AUTOMÁTICO DE NOVA CORRIDA · ROTA GB (SEM PISCAR) === */
 (function () {
-  if (window.__rotaGBAlertaSonoroMotorista_v3) return;
-  window.__rotaGBAlertaSonoroMotorista_v3 = true;
+  if (window.__rotaGBAlertaSonoroMotorista_v4) return;
+  window.__rotaGBAlertaSonoroMotorista_v4 = true;
 
   const STORAGE_KEY_AUTH = "rotagb_motorista_autenticado";
   const corridasJaNotificadas = new Set();
@@ -7142,73 +7142,42 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     };
   }
 
-  function criarOuAtualizarBarraSom() {
+  function atualizarBotaoFlutuanteSom() {
     const motorista = obterMotoristaLogado();
-    const barraSessao = document.getElementById("rgbd-barra-sessao");
-    let caixaSom = document.getElementById("rgbd-controlo-som-fixo");
+    let btn = document.getElementById("rgbd-btn-som-flutuante");
 
-    if (!motorista || !barraSessao || barraSessao.style.display === "none") {
-      if (caixaSom && caixaSom.style.display !== "none") {
-        caixaSom.style.display = "none";
-      }
+    if (!motorista) {
+      if (btn) btn.remove();
       return;
     }
 
-    if (!caixaSom && barraSessao.parentElement) {
-      caixaSom = document.createElement("div");
-      caixaSom.id = "rgbd-controlo-som-fixo";
-      caixaSom.style.cssText =
-        "display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:8px;padding:7px 10px;margin-bottom:10px;font-size:12px;";
-      caixaSom.innerHTML = `
-        <span id="rgbd-status-som-texto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔔 <strong>Alerta Sonoro Ativo</strong></span>
-        <div style="display:flex;gap:6px;flex-shrink:0;">
-          <button id="rgbd-btn-testar-som-fixo" type="button" style="white-space:nowrap;border:1px solid #0284c7;background:#ffffff;color:#0284c7;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Testar Som</button>
-          <button id="rgbd-btn-toggle-som-fixo" type="button" style="white-space:nowrap;border:none;background:#0284c7;color:#ffffff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Som: ON</button>
-        </div>
-      `;
-      barraSessao.insertAdjacentElement("afterend", caixaSom);
-
-      document.getElementById("rgbd-btn-testar-som-fixo").onclick = () => {
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "rgbd-btn-som-flutuante";
+      btn.type = "button";
+      btn.style.cssText =
+        "position:fixed;bottom:16px;right:16px;z-index:999990;background:#0284c7;color:#ffffff;border:2px solid #ffffff;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;box-shadow:0 10px 24px rgba(0,0,0,0.35);cursor:pointer;font-family:system-ui,-apple-system,sans-serif;";
+      btn.textContent = "🔔 Som ON";
+      btn.onclick = () => {
         somAtivo = true;
-        const btnToggle = document.getElementById("rgbd-btn-toggle-som-fixo");
-        const txtStatus = document.getElementById("rgbd-status-som-texto");
-        if (btnToggle && btnToggle.textContent !== "Som: ON") btnToggle.textContent = "Som: ON";
-        if (txtStatus) txtStatus.innerHTML = "🔔 <strong>Alerta Sonoro Ativo</strong>";
+        btn.textContent = "🔔 Som ON";
+        btn.style.background = "#0284c7";
         desbloquearAudio();
         tocarAlertaNovaCorrida();
       };
-
-      document.getElementById("rgbd-btn-toggle-som-fixo").onclick = () => {
-        somAtivo = !somAtivo;
-        const btnToggle = document.getElementById("rgbd-btn-toggle-som-fixo");
-        const txtStatus = document.getElementById("rgbd-status-som-texto");
-        if (somAtivo) {
-          desbloquearAudio();
-          tocarAlertaNovaCorrida();
-          if (btnToggle) btnToggle.textContent = "Som: ON";
-          if (txtStatus) txtStatus.innerHTML = "🔔 <strong>Alerta Sonoro Ativo</strong>";
-        } else {
-          if (btnToggle) btnToggle.textContent = "Som: OFF";
-          if (txtStatus) txtStatus.innerHTML = "🔕 <strong>Som Desligado</strong>";
-        }
-      };
-    }
-
-    if (caixaSom && caixaSom.style.display !== "flex") {
-      caixaSom.style.display = "flex";
+      document.body.appendChild(btn);
     }
   }
 
   async function verificarNovasCorridas() {
+    atualizarBotaoFlutuanteSom();
+
     const motorista = obterMotoristaLogado();
     if (!motorista) {
       primeiraCargaConcluida = false;
       corridasJaNotificadas.clear();
-      criarOuAtualizarBarraSom();
       return;
     }
-
-    criarOuAtualizarBarraSom();
 
     const url = window.ROTAGB_SUPABASE_URL;
     const key = window.ROTAGB_SUPABASE_ANON_KEY;
@@ -7259,6 +7228,5 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     document.addEventListener(evt, desbloquearAudio, { passive: true });
   });
 
-  setInterval(criarOuAtualizarBarraSom, 1500);
   setInterval(verificarNovasCorridas, 4000);
 })();
