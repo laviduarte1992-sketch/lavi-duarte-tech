@@ -6852,3 +6852,175 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     limparViagemFinalizada();
   }, 3000);
 })();
+/* === CONTROLO DE ACESSO POR PIN · TABELA MOTORISTAS ROTA GB === */
+(function () {
+  if (window.__rotaGBPinMotorista_v2) return;
+  window.__rotaGBPinMotorista_v2 = true;
+
+  const TABELA_MOTORISTAS = "motoristas";
+  const STORAGE_KEY_AUTH = "rotagb_motorista_autenticado";
+  const STORAGE_KEY_MOTORISTA_NOME = "rotagb_motorista_nome";
+
+  function obterCredenciais() {
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    if (!url || !key) throw new Error("Credenciais Supabase em falta.");
+    return { url: url.replace(/\/+$/, ""), key };
+  }
+
+  async function validarPinNoSupabase(pinDigitado) {
+    const { url, key } = obterCredenciais();
+    const pinLimpo = String(pinDigitado || "").trim();
+    if (!pinLimpo) return null;
+
+    const resp = await fetch(
+      `${url}/rest/v1/${TABELA_MOTORISTAS}?pin=eq.${encodeURIComponent(pinLimpo)}&select=*`,
+      {
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`
+        }
+      }
+    );
+    if (!resp.ok) throw new Error("Erro ao validar PIN do motorista.");
+    const dados = await resp.json();
+    if (!Array.isArray(dados) || dados.length === 0) return null;
+
+    const motorista = dados[0];
+    if (motorista.ativo === false) return null;
+    return motorista;
+  }
+
+  function obterMotoristaLogado() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_AUTH);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function aplicarEstadoAutenticacaoNoModal() {
+    const modal = document.getElementById("rotagb-driver-console");
+    if (!modal) return;
+
+    const caixaInterna = modal.firstElementChild;
+    if (!caixaInterna) return;
+
+    const motorista = obterMotoristaLogado();
+    let telaPin = document.getElementById("rgbd-tela-pin");
+
+    if (!telaPin) {
+      telaPin = document.createElement("div");
+      telaPin.id = "rgbd-tela-pin";
+      telaPin.style.cssText = "padding: 8px 0;";
+      telaPin.innerHTML = `
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:10px;">
+          <div style="font-weight:800;font-size:14px;color:#0f172a;margin-bottom:4px;">Acesso Restrito a Motoristas</div>
+          <div style="font-size:12px;color:#475569;margin-bottom:12px;">
+            Introduza o seu <strong>PIN de motorista</strong> cadastrado na ROTA GB para ver e aceitar corridas.
+          </div>
+          <input id="rgbd-input-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Digite o seu PIN"
+            style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #94a3b8;border-radius:8px;font-size:15px;letter-spacing:3px;text-align:center;margin-bottom:10px;" />
+          <div id="rgbd-erro-pin" style="display:none;color:#dc2626;font-size:12px;font-weight:600;margin-bottom:8px;"></div>
+          <button id="rgbd-btn-entrar-pin" type="button"
+            style="width:100%;border:none;background:#0284c7;color:#ffffff;font-weight:700;border-radius:8px;padding:10px;font-size:13px;cursor:pointer;">
+            Entrar como Motorista
+          </button>
+        </div>
+      `;
+      caixaInterna.insertBefore(telaPin, caixaInterna.children[1] || null);
+
+      const inputPin = document.getElementById("rgbd-input-pin");
+      const btnEntrar = document.getElementById("rgbd-btn-entrar-pin");
+      const erroEl = document.getElementById("rgbd-erro-pin");
+
+      const tentarLogin = async () => {
+        erroEl.style.display = "none";
+        btnEntrar.disabled = true;
+        btnEntrar.textContent = "A verificar PIN...";
+        try {
+          const encontrado = await validarPinNoSupabase(inputPin.value);
+          if (!encontrado) {
+            erroEl.textContent = "PIN inválido ou motorista inativo. Contacte a central ROTA GB.";
+            erroEl.style.display = "block";
+            return;
+          }
+          localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(encontrado));
+          localStorage.setItem(STORAGE_KEY_MOTORISTA_NOME, encontrado.nome);
+          inputPin.value = "";
+          aplicarEstadoAutenticacaoNoModal();
+          const btnAtualizar = document.getElementById("rgbd-atualizar");
+          if (btnAtualizar) btnAtualizar.click();
+        } catch (err) {
+          erroEl.textContent = "Erro de ligação: " + String(err.message || err);
+          erroEl.style.display = "block";
+        } finally {
+          btnEntrar.disabled = false;
+          btnEntrar.textContent = "Entrar como Motorista";
+        }
+      };
+
+      btnEntrar.onclick = tentarLogin;
+      inputPin.onkeydown = (e) => {
+        if (e.key === "Enter") tentarLogin();
+      };
+    }
+
+    const filhosOperacionais = Array.from(caixaInterna.children).filter(
+      (el, idx) => idx > 0 && el.id !== "rgbd-tela-pin" && el.id !== "rgbd-barra-sessao"
+    );
+
+    let barraSessao = document.getElementById("rgbd-barra-sessao");
+
+    if (!motorista) {
+      telaPin.style.display = "block";
+      if (barraSessao) barraSessao.style.display = "none";
+      filhosOperacionais.forEach((el) => (el.style.display = "none"));
+    } else {
+      telaPin.style.display = "none";
+      filhosOperacionais.forEach((el) => (el.style.display = ""));
+
+      const infoVeiculo = [motorista.modelo_veiculo, motorista.placa_veiculo].filter(Boolean).join(" · ");
+      const nomeCompleto = infoVeiculo ? `${motorista.nome} (${infoVeiculo})` : motorista.nome;
+
+      const campoNome = document.getElementById("rgbd-nome");
+      if (campoNome) {
+        campoNome.value = nomeCompleto;
+        campoNome.readOnly = true;
+        campoNome.style.background = "#f1f5f9";
+      }
+
+      if (!barraSessao) {
+        barraSessao = document.createElement("div");
+        barraSessao.id = "rgbd-barra-sessao";
+        barraSessao.style.cssText =
+          "display:flex;justify-content:space-between;align-items:center;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:8px;padding:7px 10px;margin-bottom:10px;font-size:12px;";
+        caixaInterna.insertBefore(barraSessao, telaPin.nextSibling);
+      }
+      barraSessao.style.display = "flex";
+      barraSessao.innerHTML = `
+        <span>Sessão ativa: <strong>${motorista.nome}</strong>${infoVeiculo ? ` · ${infoVeiculo}` : ""}</span>
+        <button id="rgbd-btn-sair-pin" type="button" style="border:none;background:#065f46;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sair</button>
+      `;
+      document.getElementById("rgbd-btn-sair-pin").onclick = () => {
+        localStorage.removeItem(STORAGE_KEY_AUTH);
+        aplicarEstadoAutenticacaoNoModal();
+      };
+    }
+  }
+
+  const obs = new MutationObserver(() => {
+    const modal = document.getElementById("rotagb-driver-console");
+    if (modal && modal.style.display !== "none") {
+      aplicarEstadoAutenticacaoNoModal();
+    }
+  });
+
+  obs.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style"]
+  });
+})();
