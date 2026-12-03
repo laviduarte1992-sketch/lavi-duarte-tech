@@ -7266,3 +7266,205 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     }
   };
 })();
+/* === MAPA AO VIVO + CARTÃO DE SEGURANÇA DO MOTORISTA · ROTA GB === */
+(function () {
+  if (window.__rotaGBMapaVivoPassageiro) return;
+  window.__rotaGBMapaVivoPassageiro = true;
+
+  let mapaInstance = null;
+  let marcadorVeiculo = null;
+  let leafletCarregado = false;
+  let ultimaCoordChave = "";
+
+  function carregarLeaflet(callback) {
+    if (window.L) {
+      leafletCarregado = true;
+      callback();
+      return;
+    }
+    if (document.getElementById("rgbd-leaflet-css")) {
+      setTimeout(() => carregarLeaflet(callback), 300);
+      return;
+    }
+
+    const link = document.createElement("link");
+    link.id = "rgbd-leaflet-css";
+    link.rel = "stylesheet";
+    link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(link);
+
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    script.onload = () => {
+      leafletCarregado = true;
+      callback();
+    };
+    document.body.appendChild(script);
+  }
+
+  function gerarAvatarFallback(nome) {
+    const iniciais = (nome || "MG")
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join("");
+    return `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="100%" height="100%" rx="40" fill="#0f172a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="28" font-weight="800">${iniciais}</text></svg>`
+    )}`;
+  }
+
+  function obterCodigoViagemAtivaNaTela() {
+    const texto = document.body.innerText || "";
+    const match = texto.match(/ROTA-\d{4,10}/);
+    return match ? match[0] : null;
+  }
+
+  function garantirContainerMapa() {
+    let box = document.getElementById("rgbd-live-tracker-box");
+    if (box) return box;
+
+    const ancora =
+      document.querySelector('[id*="viagem"], [class*="viagem"], main, .container') ||
+      document.body;
+
+    box = document.createElement("div");
+    box.id = "rgbd-live-tracker-box";
+    box.style.cssText =
+      "display:none;max-width:460px;margin:14px auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;box-shadow:0 12px 28px rgba(15,23,42,0.12);font-family:system-ui,-apple-system,sans-serif;";
+    box.innerHTML = `
+      <div style="background:#0f172a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;font-weight:800;letter-spacing:0.4px;">🛰️ RASTREIO AO VIVO · ROTA GB</span>
+        <span id="rgbd-live-status-badge" style="background:#10b981;color:#052e16;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">Aguardando</span>
+      </div>
+      <div id="rgbd-live-map" style="width:100%;height:210px;background:#e2e8f0;"></div>
+      <div id="rgbd-driver-trust-card" style="padding:12px 14px;display:flex;align-items:center;gap:12px;border-top:1px solid #e2e8f0;">
+        <img id="rgbd-driver-photo" src="" alt="Motorista" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #0284c7;flex-shrink:0;" />
+        <div style="flex:1;min-width:0;">
+          <div id="rgbd-driver-name" style="font-size:14px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">A procurar motorista...</div>
+          <div id="rgbd-driver-vehicle" style="font-size:12px;color:#475569;margin-top:2px;">Bissau · Guiné-Bissau</div>
+        </div>
+        <button id="rgbd-btn-partilhar-viagem" type="button" style="border:none;background:#16a34a;color:#ffffff;font-size:11px;font-weight:800;padding:8px 10px;border-radius:8px;cursor:pointer;flex-shrink:0;">
+          Partilhar
+        </button>
+      </div>
+    `;
+
+    if (ancora === document.body) {
+      document.body.prepend(box);
+    } else {
+      ancora.prepend(box);
+    }
+
+    return box;
+  }
+
+  function atualizarMapaECartao(viagem) {
+    const box = garantirContainerMapa();
+    if (!viagem || viagem.status === "concluida" || viagem.status === "cancelada") {
+      box.style.display = "none";
+      return;
+    }
+
+    box.style.display = "block";
+
+    const badge = document.getElementById("rgbd-live-status-badge");
+    const labelsStatus = {
+      pendente: "À procura de motorista",
+      aceite: "Motorista atribuído",
+      a_caminho: "A caminho de si",
+      em_viagem: "Em viagem"
+    };
+    if (badge) badge.textContent = labelsStatus[viagem.status] || viagem.status;
+
+    const nomeMot = viagem.motorista_nome || "A aguardar aceitação...";
+    const veiculo = viagem.motorista_veiculo || "";
+    const placa = viagem.motorista_placa || "";
+    const foto = viagem.motorista_foto_url || gerarAvatarFallback(nomeMot);
+
+    const imgEl = document.getElementById("rgbd-driver-photo");
+    const nameEl = document.getElementById("rgbd-driver-name");
+    const vehEl = document.getElementById("rgbd-driver-vehicle");
+
+    if (imgEl && imgEl.src !== foto) imgEl.src = foto;
+    if (nameEl) nameEl.textContent = nomeMot;
+    if (vehEl) {
+      vehEl.textContent =
+        veiculo || placa
+          ? `${veiculo}${placa ? ` · Matrícula: ${placa}` : ""}`
+          : `Código: ${viagem.codigo_viagem || ""}`;
+    }
+
+    const btnPartilhar = document.getElementById("rgbd-btn-partilhar-viagem");
+    if (btnPartilhar) {
+      btnPartilhar.onclick = () => {
+        const msg = encodeURIComponent(
+          `ROTA GB · Segurança de Viagem\nCódigo: ${viagem.codigo_viagem || ""}\nMotorista: ${nomeMot}\nVeículo: ${veiculo} (${placa})\nEstado: ${labelsStatus[viagem.status] || viagem.status}`
+        );
+        window.open(`https://wa.me/?text=${msg}`, "_blank");
+      };
+    }
+
+    // Coordenadas padrão do centro de Bissau caso o GPS ainda não tenha sido enviado
+    const lat = parseFloat(viagem.motorista_lat || viagem.lat_atual) || 11.8636;
+    const lng = parseFloat(viagem.motorista_lng || viagem.lng_atual) || -15.5977;
+
+    carregarLeaflet(() => {
+      const mapEl = document.getElementById("rgbd-live-map");
+      if (!mapEl || !window.L) return;
+
+      if (!mapaInstance) {
+        mapaInstance = window.L.map(mapEl, { zoomControl: true }).setView([lat, lng], 15);
+        window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(mapaInstance);
+
+        const iconeCarro = window.L.divIcon({
+          html: '<div style="background:#0f172a;color:#38bdf8;border:2px solid #fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 10px rgba(0,0,0,0.4);">🚕</div>',
+          className: "",
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+
+        marcadorVeiculo = window.L.marker([lat, lng], { icon: iconeCarro }).addTo(mapaInstance);
+      }
+
+      const novaChave = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+      if (novaChave !== ultimaCoordChave && marcadorVeiculo) {
+        ultimaCoordChave = novaChave;
+        marcadorVeiculo.setLatLng([lat, lng]);
+        mapaInstance.panTo([lat, lng], { animate: true });
+      }
+      setTimeout(() => mapaInstance && mapaInstance.invalidateSize(), 200);
+    });
+  }
+
+  async function sincronizarRastreioPassageiro() {
+    const codigo = obterCodigoViagemAtivaNaTela();
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    if (!codigo || !url || !key) return;
+
+    try {
+      const base = url.replace(/\/+$/, "");
+      const resp = await fetch(
+        `${base}/rest/v1/viagens_rotagb?codigo_viagem=eq.${encodeURIComponent(codigo)}&limit=1`,
+        {
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`
+          }
+        }
+      );
+      if (!resp.ok) return;
+      const rows = await resp.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        atualizarMapaECartao(rows[0]);
+      }
+    } catch (_) {
+      // Ignora falhas temporárias de rede
+    }
+  }
+
+  setInterval(sincronizarRastreioPassageiro, 4000);
+})();
