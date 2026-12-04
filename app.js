@@ -8165,54 +8165,104 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   prepararModaisReserva();
   setInterval(prepararModaisReserva, 800);
 })();
-/* === TOCA-TOCA: ALUGUER DIÁRIO (FUNERAL, DESPORTO, EVENTOS) · ROTA GB === */
+/* === MÓDULO COMPLETO TOCA-TOCA (ALUGUER DIÁRIO & LINHA) · ROTA GB === */
 (function () {
-  if (window.__rotaGBTocaTocaAluguer_v2) return;
-  window.__rotaGBTocaTocaAluguer_v2 = true;
+  if (window.__rotaGBTocaTocaModuloCompleto_v1) return;
+  window.__rotaGBTocaTocaModuloCompleto_v1 = true;
 
-  const PRECO_DIARIO_TOCATOCA = 35000; // Ajuste o valor diário em XOF conforme desejar
-  const PRECO_LINHA_TOCATOCA = 350;
+  const CONFIG_TOCATOCA = {
+    precoDiarioXof: 35000, // Altere aqui o valor diário em XOF se desejar
+    precoLinhaXof: 350,   // Valor da passagem avulsa na linha
+    finalidades: [
+      "Funeral",
+      "Desporto / Jogo",
+      "Cerimónia / Festa",
+      "Transporte de Grupo"
+    ]
+  };
 
   function ehModalTocaToca(modal) {
+    if (!modal || !modal.querySelector) return false;
     const txt = (modal.innerText || "").toLowerCase();
-    return (
-      txt.includes("confirmar & pagar") &&
-      (txt.includes("toca-toca") || txt.includes("terminal tub") || txt.includes("linha bissau"))
-    );
+    const temConfirmar = txt.includes("confirmar & pagar");
+    const temToca =
+      txt.includes("toca-toca") ||
+      txt.includes("terminal tub") ||
+      txt.includes("linha bissau") ||
+      Boolean(modal.querySelector("#rgbd-bloco-toca-aluguer"));
+    return temConfirmar && temToca;
   }
 
-  function limparPrecoFixo350(modal) {
+  function limparPrecoFixoAntigo(modal) {
     const els = Array.from(modal.querySelectorAll("div, p, span, h2, h3, h4, strong"));
     els.forEach((el) => {
+      if (el.id === "rgbd-toca-resumo-xof") return;
       if (el.children.length === 0 && /toca-toca.*350\s*xof/i.test(el.textContent || "")) {
-        el.textContent = el.textContent.replace(/\s*[–—-]\s*350\s*XOF/i, "");
+        el.textContent = el.textContent.replace(/\s*[–—-]\s*350\s*XOF/i, "").trim();
       }
     });
   }
 
-  function sincronizarOpcoesDestinoToca(modal, modo) {
+  function formatarOpcoesDestino(modal, modo) {
     const selDestino = modal.querySelector("#rgbd-select-destino");
     if (!selDestino) return;
 
     Array.from(selDestino.options).forEach((opt) => {
-      if (!opt.dataset.textoOriginal) {
-        opt.dataset.textoOriginal = opt.textContent;
+      if (!opt.dataset.tocaTextoBase) {
+        opt.dataset.tocaTextoBase = opt.textContent || "";
       }
       if (modo === "diario") {
-        opt.textContent = opt.dataset.textoOriginal.replace(/\s*[—–-]\s*\d[\d.\s]*\s*XOF.*$/i, "").trim();
+        opt.textContent = opt.dataset.tocaTextoBase
+          .replace(/\s*[—–-]\s*\d[\d.\s]*\s*XOF.*$/i, "")
+          .trim();
       } else {
-        opt.textContent = opt.dataset.textoOriginal;
+        opt.textContent = opt.dataset.tocaTextoBase;
       }
     });
   }
 
-  function sincronizarTocaToca(modal, modo, motivo, dias, destinoTexto) {
-    sincronizarOpcoesDestinoToca(modal, modo);
+  function obterDestinoAtual(modal) {
+    const inputLivre = modal.querySelector("#rgbd-input-destino-livre");
+    const selDestino = modal.querySelector("#rgbd-select-destino");
+
+    if (inputLivre && inputLivre.style.display !== "none" && inputLivre.value.trim()) {
+      return inputLivre.value.trim();
+    }
+    if (selDestino && selDestino.selectedOptions && selDestino.selectedOptions[0]) {
+      const rotulo = selDestino.selectedOptions[0].textContent || "";
+      if (!/outro destino/i.test(rotulo)) {
+        return rotulo.replace(/\s*[—–-]\s*\d[\d.\s]*\s*XOF.*$/i, "").trim();
+      }
+    }
+    return (modal.dataset.rgbdDestinoEscolhido || "").trim();
+  }
+
+  function atualizarEstadoTocaToca(modal) {
+    if (!modal) return;
+    limparPrecoFixoAntigo(modal);
+
+    const selModo = modal.querySelector("#rgbd-toca-modo");
+    const divDiario = modal.querySelector("#rgbd-toca-opcoes-diario");
+    const selMotivo = modal.querySelector("#rgbd-toca-motivo");
+    const inpDias = modal.querySelector("#rgbd-toca-dias");
+    if (!selModo || !selMotivo || !inpDias) return;
+
+    const modo = selModo.value === "linha" ? "linha" : "diario";
+    const motivo = selMotivo.value || "Funeral";
+    const dias = Math.max(1, parseInt(inpDias.value, 10) || 1);
+
+    if (divDiario) {
+      divDiario.style.display = modo === "diario" ? "grid" : "none";
+    }
+
+    formatarOpcoesDestino(modal, modo);
 
     const totalXof =
       modo === "diario"
-        ? PRECO_DIARIO_TOCATOCA * Math.max(1, dias)
-        : PRECO_LINHA_TOCATOCA;
+        ? CONFIG_TOCATOCA.precoDiarioXof * dias
+        : CONFIG_TOCATOCA.precoLinhaXof;
+
+    const destinoTexto = obterDestinoAtual(modal);
 
     const resumoTexto =
       modo === "diario"
@@ -8224,7 +8274,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       badge = document.createElement("div");
       badge.id = "rgbd-toca-resumo-xof";
       badge.style.cssText =
-        "margin:8px 0 10px 0;padding:9px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12px;font-weight:800;font-family:system-ui,-apple-system,sans-serif;";
+        "margin:8px 0 10px 0;padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12px;font-weight:800;font-family:system-ui,-apple-system,sans-serif;";
       const blocoDestino = modal.querySelector("#rgbd-bloco-destino-cliente");
       if (blocoDestino && blocoDestino.parentElement) {
         blocoDestino.parentElement.insertBefore(badge, blocoDestino);
@@ -8234,107 +8284,118 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
     const inputs = Array.from(modal.querySelectorAll("input, textarea"));
     const campoDetalhes = inputs.find((inp) => {
+      if (inp.id === "rgbd-toca-dias" || inp.id === "rgbd-input-destino-livre") return false;
       const ph = (inp.placeholder || "").toLowerCase();
       return ph.includes("detalhes") || ph.includes("destino") || ph.includes("referência");
     });
 
     if (campoDetalhes) {
-      const baseSemTag = (campoDetalhes.value || "")
-        .replace(/Modalidade:\s*[^|]+(\|\s*)?/i, "")
+      const semTags = (campoDetalhes.value || "")
+        .replace(/Modalidade:\s*[^|]+(\|\s*)?/gi, "")
+        .replace(/Destino:\s*[^|]+(\|\s*)?/gi, "")
         .trim();
+
       const tagModo =
         modo === "diario"
           ? `Modalidade: Aluguer (${motivo}, ${dias}d)`
           : "Modalidade: Linha";
-      const parteDestino = destinoTexto ? `Destino: ${destinoTexto}` : "";
-      const parteExtra = baseSemTag.replace(/Destino:\s*[^|]+(\|\s*)?/i, "").trim();
+      const tagDestino = destinoTexto ? `Destino: ${destinoTexto}` : "";
 
-      campoDetalhes.value = [tagModo, parteDestino, parteExtra]
-        .filter(Boolean)
-        .join(" | ");
-      campoDetalhes.dispatchEvent(new Event("input", { bubbles: true }));
-      campoDetalhes.dispatchEvent(new Event("change", { bubbles: true }));
+      const novoValor = [tagDestino, tagModo, semTags].filter(Boolean).join(" | ");
+      if (campoDetalhes.value !== novoValor) {
+        campoDetalhes.value = novoValor;
+        campoDetalhes.dispatchEvent(new Event("input", { bubbles: true }));
+        campoDetalhes.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     }
 
     modal.dataset.rgbdPrecoXof = String(totalXof);
+    modal.dataset.rgbdModoToca = modo;
+    modal.dataset.rgbdMotivoToca = motivo;
+    modal.dataset.rgbdDiasToca = String(dias);
   }
 
-  function prepararTocaToca() {
-    const modais = Array.from(document.querySelectorAll("div")).filter(ehModalTocaToca);
+  function montarBlocoTocaToca(modal) {
+    if (modal.querySelector("#rgbd-bloco-toca-aluguer")) {
+      atualizarEstadoTocaToca(modal);
+      return;
+    }
 
-    modais.forEach((modal) => {
-      limparPrecoFixo350(modal);
+    const btns = Array.from(modal.querySelectorAll("button"));
+    const btnConfirmar = btns.find((b) => (b.innerText || "").trim().includes("Confirmar & Pagar"));
+    if (!btnConfirmar || !btnConfirmar.parentElement) return;
 
-      if (modal.querySelector("#rgbd-bloco-toca-aluguer")) {
-        const selModoExistente = modal.querySelector("#rgbd-toca-modo");
-        if (selModoExistente) {
-          sincronizarOpcoesDestinoToca(modal, selModoExistente.value);
-        }
-        return;
-      }
+    const bloco = document.createElement("div");
+    bloco.id = "rgbd-bloco-toca-aluguer";
+    bloco.style.cssText =
+      "margin:10px 0 10px 0;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-family:system-ui,-apple-system,sans-serif;";
 
-      const btns = Array.from(modal.querySelectorAll("button"));
-      const btnConfirmar = btns.find((b) => (b.innerText || "").trim().includes("Confirmar & Pagar"));
-      if (!btnConfirmar || !btnConfirmar.parentElement) return;
+    const finalidadesHtml = CONFIG_TOCATOCA.finalidades
+      .map((f) => `<option value="${f}">${f}</option>`)
+      .join("");
 
-      const bloco = document.createElement("div");
-      bloco.id = "rgbd-bloco-toca-aluguer";
-      bloco.style.cssText =
-        "margin:10px 0 10px 0;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-family:system-ui,-apple-system,sans-serif;";
+    bloco.innerHTML = `
+      <label for="rgbd-toca-modo" style="display:block;font-size:12px;font-weight:800;color:#78350f;margin-bottom:6px;">
+        Tipo de serviço de Toca-toca
+      </label>
+      <select id="rgbd-toca-modo" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:700;margin-bottom:8px;">
+        <option value="diario">Aluguer Diário / Eventos — ${CONFIG_TOCATOCA.precoDiarioXof.toLocaleString("pt-PT")} XOF/dia</option>
+        <option value="linha">Passagem na Linha — ${CONFIG_TOCATOCA.precoLinhaXof.toLocaleString("pt-PT")} XOF</option>
+      </select>
 
-      bloco.innerHTML = `
-        <label for="rgbd-toca-modo" style="display:block;font-size:12px;font-weight:800;color:#78350f;margin-bottom:6px;">
-          Tipo de serviço de Toca-toca
-        </label>
-        <select id="rgbd-toca-modo" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:700;margin-bottom:8px;">
-          <option value="diario">Aluguer Diário / Eventos — ${PRECO_DIARIO_TOCATOCA.toLocaleString("pt-PT")} XOF/dia</option>
-          <option value="linha">Passagem na Linha — ${PRECO_LINHA_TOCATOCA.toLocaleString("pt-PT")} XOF</option>
-        </select>
-
-        <div id="rgbd-toca-opcoes-diario" style="display:grid;grid-template-columns:1.4fr 0.8fr;gap:8px;">
-          <div>
-            <label for="rgbd-toca-motivo" style="display:block;font-size:11px;font-weight:700;color:#92400e;margin-bottom:4px;">Finalidade</label>
-            <select id="rgbd-toca-motivo" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:600;">
-              <option value="Funeral">Funeral</option>
-              <option value="Desporto / Jogo">Desporto / Jogo</option>
-              <option value="Cerimónia / Festa">Cerimónia / Festa</option>
-              <option value="Transporte de Grupo">Transporte de Grupo</option>
-            </select>
-          </div>
-          <div>
-            <label for="rgbd-toca-dias" style="display:block;font-size:11px;font-weight:700;color:#92400e;margin-bottom:4px;">Dias</label>
-            <input id="rgbd-toca-dias" type="number" min="1" max="30" value="1" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:700;" />
-          </div>
+      <div id="rgbd-toca-opcoes-diario" style="display:grid;grid-template-columns:1.4fr 0.8fr;gap:8px;">
+        <div>
+          <label for="rgbd-toca-motivo" style="display:block;font-size:11px;font-weight:700;color:#92400e;margin-bottom:4px;">Finalidade</label>
+          <select id="rgbd-toca-motivo" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:600;">
+            ${finalidadesHtml}
+          </select>
         </div>
-      `;
+        <div>
+          <label for="rgbd-toca-dias" style="display:block;font-size:11px;font-weight:700;color:#92400e;margin-bottom:4px;">Dias</label>
+          <input id="rgbd-toca-dias" type="number" min="1" max="30" value="1" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:700;" />
+        </div>
+      </div>
+    `;
 
-      const blocoDestino = modal.querySelector("#rgbd-bloco-destino-cliente");
-      if (blocoDestino && blocoDestino.parentElement) {
-        blocoDestino.parentElement.insertBefore(bloco, blocoDestino);
-      } else {
-        btnConfirmar.parentElement.insertBefore(bloco, btnConfirmar);
-      }
+    const blocoDestino = modal.querySelector("#rgbd-bloco-destino-cliente");
+    if (blocoDestino && blocoDestino.parentElement) {
+      blocoDestino.parentElement.insertBefore(bloco, blocoDestino);
+    } else {
+      btnConfirmar.parentElement.insertBefore(bloco, btnConfirmar);
+    }
 
-      const selModo = bloco.querySelector("#rgbd-toca-modo");
-      const divDiario = bloco.querySelector("#rgbd-toca-opcoes-diario");
-      const selMotivo = bloco.querySelector("#rgbd-toca-motivo");
-      const inpDias = bloco.querySelector("#rgbd-toca-dias");
+    const selModo = bloco.querySelector("#rgbd-toca-modo");
+    const selMotivo = bloco.querySelector("#rgbd-toca-motivo");
+    const inpDias = bloco.querySelector("#rgbd-toca-dias");
 
-      function atualizar() {
-        const modo = selModo.value;
-        divDiario.style.display = modo === "diario" ? "grid" : "none";
-        const dias = Math.max(1, parseInt(inpDias.value, 10) || 1);
-        const destinoAtual = modal.dataset.rgbdDestinoEscolhido || "";
-        sincronizarTocaToca(modal, modo, selMotivo.value, dias, destinoAtual);
-      }
+    selModo.addEventListener("change", () => atualizarEstadoTocaToca(modal));
+    selMotivo.addEventListener("change", () => atualizarEstadoTocaToca(modal));
+    inpDias.addEventListener("input", () => atualizarEstadoTocaToca(modal));
 
-      selModo.addEventListener("change", atualizar);
-      selMotivo.addEventListener("change", atualizar);
-      inpDias.addEventListener("input", atualizar);
-      atualizar();
+    const selDestino = modal.querySelector("#rgbd-select-destino");
+    const inputLivre = modal.querySelector("#rgbd-input-destino-livre");
+    if (selDestino) {
+      selDestino.addEventListener("change", () =>
+        setTimeout(() => atualizarEstadoTocaToca(modal), 30)
+      );
+    }
+    if (inputLivre) {
+      inputLivre.addEventListener("input", () =>
+        setTimeout(() => atualizarEstadoTocaToca(modal), 30)
+      );
+    }
+
+    atualizarEstadoTocaToca(modal);
+  }
+
+  function executarCicloTocaToca() {
+    const modais = Array.from(document.querySelectorAll("div")).filter(ehModalTocaToca);
+    modais.forEach((modal) => {
+      montarBlocoTocaToca(modal);
+      atualizarEstadoTocaToca(modal);
     });
   }
 
-  prepararTocaToca();
-  setInterval(prepararTocaToca, 800);
+  executarCicloTocaToca();
+  setInterval(executarCicloTocaToca, 500);
 })();
