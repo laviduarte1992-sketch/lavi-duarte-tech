@@ -8399,3 +8399,249 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   executarCicloTocaToca();
   setInterval(executarCicloTocaToca, 500);
 })();
+/* === TRANSPORTE MISTO PARA AS REGIÕES (7 LUGARES, 10 LUGARES, AUTOCARRO) · ROTA GB === */
+(function () {
+  if (window.__rotaGBTransporteMisto_v1) return;
+  window.__rotaGBTransporteMisto_v1 = true;
+
+  const CONFIG_MISTO = {
+    rotas: [
+      {
+        destino: "Bafatá",
+        preco7Lugares: 3500,
+        preco10Lugares: 3000,
+        precoAutocarro: 2500
+      },
+      {
+        destino: "Gabú",
+        preco7Lugares: 4500,
+        preco10Lugares: 4000,
+        precoAutocarro: 3500
+      },
+      {
+        destino: "Mansoa",
+        preco7Lugares: 2000,
+        preco10Lugares: 1800,
+        precoAutocarro: 1500
+      },
+      {
+        destino: "Canchungo",
+        preco7Lugares: 2500,
+        preco10Lugares: 2000,
+        precoAutocarro: 1800
+      },
+      {
+        destino: "Cacheu",
+        preco7Lugares: 3000,
+        preco10Lugares: 2500,
+        precoAutocarro: 2000
+      },
+      {
+        destino: "Buba / Sul",
+        preco7Lugares: 4000,
+        preco10Lugares: 3500,
+        precoAutocarro: 3000
+      }
+    ]
+  };
+
+  function obterPrecoFixo(rota, tipoVeiculo) {
+    if (!rota) return 2500;
+    if (tipoVeiculo === "10_lugares") return rota.preco10Lugares;
+    if (tipoVeiculo === "autocarro") return rota.precoAutocarro;
+    return rota.preco7Lugares;
+  }
+
+  function nomeTipoVeiculo(tipoVeiculo) {
+    if (tipoVeiculo === "10_lugares") return "Misto 10 Lugares";
+    if (tipoVeiculo === "autocarro") return "Autocarro Regional";
+    return "Misto 7 Lugares";
+  }
+
+  function abrirModalTransporteMisto() {
+    let modal = document.getElementById("rgbd-modal-transporte-misto");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rgbd-modal-transporte-misto";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,0.72);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,-apple-system,sans-serif;";
+
+      const rotasOpts = CONFIG_MISTO.rotas
+        .map((r, idx) => `<option value="${idx}">${r.destino}</option>`)
+        .join("");
+
+      modal.innerHTML = `
+        <div style="width:100%;max-width:440px;max-height:90vh;overflow-y:auto;background:#ffffff;border-radius:16px;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#0f172a;">Transporte Misto · Regiões</div>
+              <div style="font-size:11px;color:#64748b;">7 lugares, 10 lugares e autocarros com preço fixo</div>
+            </div>
+            <button id="rgbd-fechar-misto" type="button" style="border:none;background:#f1f5f9;color:#0f172a;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label for="rgbd-misto-rota" style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Região / Destino</label>
+            <select id="rgbd-misto-rota" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+              ${rotasOpts}
+            </select>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label for="rgbd-misto-tipo" style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Tipo de transporte</label>
+            <select id="rgbd-misto-tipo" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+              <option value="7_lugares">Misto 7 Lugares (Passageiros + Carga)</option>
+              <option value="10_lugares">Misto 10 Lugares (Passageiros + Carga)</option>
+              <option value="autocarro">Autocarro para a Região</option>
+            </select>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div>
+              <label for="rgbd-misto-lugares" style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Lugares / bilhetes</label>
+              <input id="rgbd-misto-lugares" type="number" min="1" max="50" value="1" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;" />
+            </div>
+            <div>
+              <label for="rgbd-misto-pagamento" style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Pagamento</label>
+              <select id="rgbd-misto-pagamento" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;">
+                <option value="Mobile Money (Orange / Telecel)">Mobile Money (Orange / Telecel)</option>
+                <option value="Dinheiro (Cash)">Dinheiro (Cash)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <input id="rgbd-misto-telefone" type="tel" placeholder="Número de contacto / Orange ou Telecel (+245...)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <input id="rgbd-misto-carga" type="text" placeholder="Bagagem / mercadoria / ponto de partida em Bissau..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          </div>
+
+          <div id="rgbd-misto-resumo" style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;font-weight:800;margin-bottom:12px;">
+            Preço fixo por lugar: 3 500 XOF · Total: 3 500 XOF
+          </div>
+
+          <button id="rgbd-misto-confirmar" type="button" style="width:100%;border:none;border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#059669 0%,#047857 100%);color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:8px;">
+            Confirmar Reserva Mista
+          </button>
+          <button id="rgbd-misto-cancelar" type="button" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;background:#ffffff;color:#475569;font-size:12px;font-weight:700;cursor:pointer;">
+            Cancelar
+          </button>
+        </div>
+      `;
+
+      document.body.appendChild(modal);
+
+      const selRota = modal.querySelector("#rgbd-misto-rota");
+      const selTipo = modal.querySelector("#rgbd-misto-tipo");
+      const inpLugares = modal.querySelector("#rgbd-misto-lugares");
+      const resumoEl = modal.querySelector("#rgbd-misto-resumo");
+
+      function atualizarResumo() {
+        const rota = CONFIG_MISTO.rotas[parseInt(selRota.value, 10)] || CONFIG_MISTO.rotas[0];
+        const tipo = selTipo.value;
+        const qtd = Math.max(1, parseInt(inpLugares.value, 10) || 1);
+        const precoUnit = obterPrecoFixo(rota, tipo);
+        const total = precoUnit * qtd;
+        resumoEl.textContent = `Preço fixo (${nomeTipoVeiculo(tipo)}): ${precoUnit.toLocaleString("pt-PT")} XOF · Total (${qtd}): ${total.toLocaleString("pt-PT")} XOF`;
+      }
+
+      selRota.addEventListener("change", atualizarResumo);
+      selTipo.addEventListener("change", atualizarResumo);
+      inpLugares.addEventListener("input", atualizarResumo);
+      atualizarResumo();
+
+      modal.querySelector("#rgbd-fechar-misto").onclick = () => {
+        modal.style.display = "none";
+      };
+      modal.querySelector("#rgbd-misto-cancelar").onclick = () => {
+        modal.style.display = "none";
+      };
+
+      modal.querySelector("#rgbd-misto-confirmar").onclick = () => {
+        const rota = CONFIG_MISTO.rotas[parseInt(selRota.value, 10)] || CONFIG_MISTO.rotas[0];
+        const tipo = selTipo.value;
+        const qtd = Math.max(1, parseInt(inpLugares.value, 10) || 1);
+        const precoUnit = obterPrecoFixo(rota, tipo);
+        const total = precoUnit * qtd;
+        const pagamento = modal.querySelector("#rgbd-misto-pagamento").value;
+        const contacto = (modal.querySelector("#rgbd-misto-telefone").value || "").trim();
+        const carga = (modal.querySelector("#rgbd-misto-carga").value || "").trim();
+
+        const pedidoMisto = {
+          servico: "transporte_misto",
+          tipo_veiculo: nomeTipoVeiculo(tipo),
+          destino_regiao: rota.destino,
+          lugares: qtd,
+          preco_unitario_xof: precoUnit,
+          preco_xof: total,
+          metodo_pagamento: pagamento,
+          contacto,
+          detalhes_carga: carga,
+          criado_em: new Date().toISOString()
+        };
+
+        window.__ROTAGB_ULTIMO_PEDIDO_MISTO = pedidoMisto;
+        try {
+          localStorage.setItem("rotagb_ultimo_pedido_misto", JSON.stringify(pedidoMisto));
+        } catch (_) {}
+
+        modal.style.display = "none";
+        alert(
+          `Reserva de ${nomeTipoVeiculo(tipo)} para ${rota.destino} (${qtd} lugar/bilhete) confirmada — ${total.toLocaleString("pt-PT")} XOF.`
+        );
+      };
+    }
+
+    modal.style.display = "flex";
+  }
+
+  function inserirCartaoTransporteMisto() {
+    if (document.getElementById("rgbd-cartao-transporte-misto")) return;
+
+    const candidatos = Array.from(document.querySelectorAll("div, section"));
+    const grelhaVoos = candidatos.find((el) => {
+      const txt = (el.innerText || "").trim();
+      return (
+        txt.includes("Voos") &&
+        !txt.includes("Alojamento") &&
+        !txt.includes("Pedir entregas") &&
+        el.children.length >= 3 &&
+        el.children.length <= 8
+      );
+    });
+
+    if (!grelhaVoos) return;
+
+    const modeloCartao = grelhaVoos.children[0];
+    if (!modeloCartao) return;
+
+    const cartao = modeloCartao.cloneNode(true);
+    cartao.id = "rgbd-cartao-transporte-misto";
+    cartao.style.cursor = "pointer";
+
+    const textos = Array.from(cartao.querySelectorAll("span, p, div, strong, b")).filter(
+      (n) => n.children.length === 0 && (n.textContent || "").trim().length > 0
+    );
+    if (textos.length > 0) {
+      textos[textos.length - 1].textContent = "Transp. Misto";
+    }
+
+    const img = cartao.querySelector("img");
+    if (img) {
+      img.alt = "Transporte Misto Regiões";
+    }
+
+    cartao.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      abrirModalTransporteMisto();
+    });
+
+    grelhaVoos.appendChild(cartao);
+  }
+
+  inserirCartaoTransporteMisto();
+  setInterval(inserirCartaoTransporteMisto, 1000);
+})();
