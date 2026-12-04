@@ -7867,3 +7867,255 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   inserirLinkDiscretoSobAssinatura();
   setInterval(inserirLinkDiscretoSobAssinatura, 1500);
 })();
+/* === REFINAMENTO VISUAL DOS BOTÕES DE RESERVA (MANTÉM IMAGENS) · ROTA GB === */
+(function () {
+  if (window.__rotaGBBotoesPro) return;
+  window.__rotaGBBotoesPro = true;
+
+  const estilo = document.createElement("style");
+  estilo.id = "rgbd-estilo-botoes-reserva";
+  estilo.textContent = `
+    .rgbd-nav-grupo {
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 10px !important;
+      margin: 10px 0 12px 0 !important;
+    }
+
+    button.rgbd-btn-nav-pro {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border: 1px solid #1e293b !important;
+      border-radius: 10px !important;
+      padding: 8px 16px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.2px !important;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16) !important;
+      cursor: pointer !important;
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
+    }
+
+    button.rgbd-btn-nav-pro:hover {
+      background: #1e293b !important;
+      transform: translateY(-1px) !important;
+      box-shadow: 0 5px 12px rgba(15, 23, 42, 0.22) !important;
+    }
+
+    button.rgbd-btn-nav-pro:active {
+      transform: translateY(0) !important;
+    }
+
+    button.rgbd-btn-confirmar-pro {
+      width: 100% !important;
+      background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 12px !important;
+      padding: 13px 18px !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.3px !important;
+      box-shadow: 0 8px 18px rgba(5, 150, 105, 0.28) !important;
+      cursor: pointer !important;
+      margin-top: 4px !important;
+      margin-bottom: 8px !important;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease !important;
+    }
+
+    button.rgbd-btn-confirmar-pro:hover {
+      filter: brightness(1.05) !important;
+      transform: translateY(-1px) !important;
+      box-shadow: 0 10px 22px rgba(5, 150, 105, 0.35) !important;
+    }
+
+    button.rgbd-btn-confirmar-pro:active {
+      transform: translateY(0) !important;
+    }
+
+    button.rgbd-btn-cancelar-pro {
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #475569 !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 12px !important;
+      padding: 11px 16px !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+    }
+
+    button.rgbd-btn-cancelar-pro:hover {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
+    }
+  `;
+  document.head.appendChild(estilo);
+
+  function aplicarEstiloBotoes() {
+    const botoes = Array.from(document.querySelectorAll("button"));
+    const navBtns = [];
+
+    botoes.forEach((btn) => {
+      if (btn.closest("#rgbd-modal-admin") || btn.id === "rgbd-link-admin-rodape") return;
+
+      const txt = (btn.innerText || "").trim();
+
+      if (txt.includes("Anterior") || txt.includes("Seguinte")) {
+        btn.classList.add("rgbd-btn-nav-pro");
+        navBtns.push(btn);
+      } else if (txt === "Confirmar & Pagar") {
+        btn.classList.add("rgbd-btn-confirmar-pro");
+      } else if (txt === "Cancelar") {
+        btn.classList.add("rgbd-btn-cancelar-pro");
+      }
+    });
+
+    navBtns.forEach((btn) => {
+      if (btn.parentElement && !btn.parentElement.classList.contains("rgbd-nav-grupo")) {
+        const irmaosNav = Array.from(btn.parentElement.children).filter(
+          (el) => el.tagName === "BUTTON" && el.classList.contains("rgbd-btn-nav-pro")
+        );
+        if (irmaosNav.length >= 2) {
+          const grupo = document.createElement("div");
+          grupo.className = "rgbd-nav-grupo";
+          btn.parentElement.insertBefore(grupo, irmaosNav[0]);
+          irmaosNav.forEach((b) => grupo.appendChild(b));
+        }
+      }
+    });
+  }
+
+  aplicarEstiloBotoes();
+  setInterval(aplicarEstiloBotoes, 800);
+})();
+/* === ESCOLHER DESTINO + REMOVER ANTERIOR/SEGUINTE NOS MODAIS · ROTA GB === */
+(function () {
+  if (window.__rotaGBDestinoModal) return;
+  window.__rotaGBDestinoModal = true;
+
+  const DESTINOS_ROTA_GB = [
+    { label: "Aeroporto Osvaldo Vieira (Bissau)", preco: 1500 },
+    { label: "Mercado de Bandim", preco: 1000 },
+    { label: "Praça / Centro da Cidade", preco: 1000 },
+    { label: "Bairro Militar / Antula", preco: 1500 },
+    { label: "Safim / Linha do Interior", preco: 2000 },
+    { label: "Outro destino (escrever manualmente)", preco: null }
+  ];
+
+  function removerBotoesAnteriorSeguinte(container) {
+    const botoes = Array.from(container.querySelectorAll("button"));
+    botoes.forEach((btn) => {
+      const txt = (btn.innerText || "").trim();
+      if (txt.includes("Anterior") || txt.includes("Seguinte")) {
+        btn.remove();
+      }
+    });
+  }
+
+  function atualizarPrecoNoTexto(container, novoPreco) {
+    if (!novoPreco) return;
+    const candidatos = Array.from(container.querySelectorAll("div, p, span, h2, h3, h4"));
+    candidatos.forEach((el) => {
+      if (el.children.length === 0 && /\d[\d.\s]*\s*XOF/i.test(el.textContent || "")) {
+        el.textContent = el.textContent.replace(
+          /\d[\d.\s]*\s*XOF/i,
+          `${novoPreco.toLocaleString("pt-PT")} XOF`
+        );
+      }
+    });
+  }
+
+  function sincronizarDestinoNosCampos(container, destinoTexto, precoXof) {
+    const inputs = Array.from(container.querySelectorAll("input, textarea"));
+    const campoDetalhes = inputs.find((inp) => {
+      const ph = (inp.placeholder || "").toLowerCase();
+      return ph.includes("detalhes") || ph.includes("destino") || ph.includes("referência");
+    });
+
+    if (campoDetalhes) {
+      const limpo = (campoDetalhes.value || "")
+        .replace(/Destino:\s*[^|]+(\|\s*)?/i, "")
+        .trim();
+      campoDetalhes.value = destinoTexto
+        ? (limpo ? `Destino: ${destinoTexto} | ${limpo}` : `Destino: ${destinoTexto}`)
+        : limpo;
+      campoDetalhes.dispatchEvent(new Event("input", { bubbles: true }));
+      campoDetalhes.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    if (precoXof) {
+      container.dataset.rgbdDestinoEscolhido = destinoTexto;
+      container.dataset.rgbdPrecoXof = String(precoXof);
+      atualizarPrecoNoTexto(container, precoXof);
+    }
+  }
+
+  function prepararModaisReserva() {
+    const modais = Array.from(document.querySelectorAll("div")).filter((el) => {
+      const txt = el.innerText || "";
+      return (
+        txt.includes("Confirmar & Pagar") &&
+        (txt.includes("Método de Pagamento") || txt.includes("Táxi") || txt.includes("Toca-toca") || txt.includes("Aluguer")) &&
+        el.querySelector("button")
+      );
+    });
+
+    modais.forEach((modal) => {
+      removerBotoesAnteriorSeguinte(modal);
+
+      if (modal.querySelector("#rgbd-bloco-destino-cliente")) return;
+
+      const btns = Array.from(modal.querySelectorAll("button"));
+      const btnConfirmar = btns.find((b) => (b.innerText || "").trim().includes("Confirmar & Pagar"));
+      if (!btnConfirmar || !btnConfirmar.parentElement) return;
+
+      const bloco = document.createElement("div");
+      bloco.id = "rgbd-bloco-destino-cliente";
+      bloco.style.cssText =
+        "margin:10px 0 12px 0;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-family:system-ui,-apple-system,sans-serif;";
+
+      const opcoesHtml = DESTINOS_ROTA_GB.map(
+        (d, idx) =>
+          `<option value="${idx}">${d.label}${d.preco ? ` — ${d.preco.toLocaleString("pt-PT")} XOF` : ""}</option>`
+      ).join("");
+
+      bloco.innerHTML = `
+        <label for="rgbd-select-destino" style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">
+          Escolher destino da viagem
+        </label>
+        <select id="rgbd-select-destino" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:600;">
+          ${opcoesHtml}
+        </select>
+        <input id="rgbd-input-destino-livre" type="text" placeholder="Digite o bairro ou local de destino em Bissau..." style="display:none;width:100%;box-sizing:border-box;margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#ffffff;" />
+      `;
+
+      btnConfirmar.parentElement.insertBefore(bloco, btnConfirmar);
+
+      const selectEl = bloco.querySelector("#rgbd-select-destino");
+      const inputLivre = bloco.querySelector("#rgbd-input-destino-livre");
+
+      function aplicarSelecao() {
+        const item = DESTINOS_ROTA_GB[parseInt(selectEl.value, 10)] || DESTINOS_ROTA_GB[0];
+        if (item.preco === null) {
+          inputLivre.style.display = "block";
+          const textoLivre = (inputLivre.value || "").trim();
+          sincronizarDestinoNosCampos(modal, textoLivre, 1500);
+        } else {
+          inputLivre.style.display = "none";
+          sincronizarDestinoNosCampos(modal, item.label, item.preco);
+        }
+      }
+
+      selectEl.addEventListener("change", aplicarSelecao);
+      inputLivre.addEventListener("input", aplicarSelecao);
+      aplicarSelecao();
+    });
+  }
+
+  prepararModaisReserva();
+  setInterval(prepararModaisReserva, 800);
+})();
