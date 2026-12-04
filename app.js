@@ -8399,12 +8399,12 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   executarCicloTocaToca();
   setInterval(executarCicloTocaToca, 500);
 })();
-/* === CÓDIGO COMPLETO: TRANSPORTE MISTO · REGIÕES (IMAGEM REAL INTEGRADA, SEM PISCAR) · ROTA GB === */
+/* === CÓDIGO COMPLETO FIXO: TRANSPORTE MISTO · REGIÕES · ROTA GB === */
 (function () {
-  if (window.__rotaGBTransporteMistoCompleto_v5) return;
-  window.__rotaGBTransporteMistoCompleto_v5 = true;
+  if (window.__rotaGBTransporteMistoFixo_v6) return;
+  window.__rotaGBTransporteMistoFixo_v6 = true;
 
-  // Se guardar a imagem no projeto (ex.: public/transporte-misto.jpg), pode trocar aqui por "/transporte-misto.jpg"
+  // Guarde a imagem escolhida em public/transporte-misto.jpg (acessível em /transporte-misto.jpg)
   const IMAGEM_MISTO_URL = "/transporte-misto.jpg";
 
   const CONFIG_MISTO = {
@@ -8484,28 +8484,25 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   function aplicarVisualCartaoMisto(cartao) {
     if (!cartao) return;
-    if (cartao.dataset.mistoVisualPronto === "1") return;
-    cartao.dataset.mistoVisualPronto = "1";
+    if (cartao.dataset.mistoVisualFixado === "1") return;
+    cartao.dataset.mistoVisualFixado = "1";
 
     const urlLimpa = (IMAGEM_MISTO_URL || "").trim();
-    const imgExistente = cartao.querySelector("img");
-
     if (!urlLimpa) {
-      if (imgExistente) imgExistente.replaceWith(criarIconeAutocarroSvg());
+      const imgAtual = cartao.querySelector("img");
+      if (imgAtual) imgAtual.replaceWith(criarIconeAutocarroSvg());
       else if (!cartao.querySelector("svg")) cartao.prepend(criarIconeAutocarroSvg());
       return;
     }
 
-    const img = imgExistente || document.createElement("img");
+    const img = document.createElement("img");
     img.alt = "Transporte Misto · 7 Lugares e Autocarro";
     img.style.cssText =
       "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
 
-    if (!imgExistente) {
-      const svgAntigo = cartao.querySelector("svg");
-      if (svgAntigo) svgAntigo.replaceWith(img);
-      else cartao.prepend(img);
-    }
+    img.onload = function () {
+      cartao.dataset.mistoImagemCarregada = "1";
+    };
 
     img.onerror = function () {
       img.onerror = null;
@@ -8513,6 +8510,13 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
         img.replaceWith(criarIconeAutocarroSvg());
       }
     };
+
+    const mediaAntiga = cartao.querySelector("img, svg");
+    if (mediaAntiga) {
+      mediaAntiga.replaceWith(img);
+    } else {
+      cartao.prepend(img);
+    }
 
     img.src = urlLimpa;
   }
