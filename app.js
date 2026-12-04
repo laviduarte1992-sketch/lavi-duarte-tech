@@ -7606,10 +7606,14 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   setInterval(injetarCampoOutraPessoa, 1000);
 })();
-/* === PAINEL CENTRAL DO ADMINISTRADOR & COMISSÕES · ROTA GB (VISÍVEL) === */
+/* === PAINEL ADMIN DISCRETO SOB A ASSINATURA · ROTA GB === */
 (function () {
-  if (window.__rotaGBPainelAdmin_v2) return;
-  window.__rotaGBPainelAdmin_v2 = true;
+  if (window.__rotaGBPainelAdmin_v3) return;
+  window.__rotaGBPainelAdmin_v3 = true;
+
+  // Remove qualquer botão flutuante antigo no canto inferior esquerdo
+  const antigoFixo = document.getElementById("rgbd-btn-admin-fixo");
+  if (antigoFixo) antigoFixo.remove();
 
   let taxaComissaoPct = 10;
   let pinAdminAtual = "";
@@ -7621,7 +7625,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     let ativas = 0;
 
     (viagens || []).forEach((v) => {
-      const valor = parseFloat(v.preco_xof) || 0;
+      const valor =
+        parseFloat(
+          v.preco_xof ?? v.valor_xof ?? v.preco ?? v.total_xof ?? v.valor ?? 0
+        ) || 0;
       brutoTotal += valor;
       if (v.status === "concluida") {
         brutoConcluido += valor;
@@ -7652,7 +7659,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     const linhasViagens = (dados.viagens || [])
       .slice(0, 12)
       .map((v) => {
-        const val = parseFloat(v.preco_xof) || 0;
+        const val =
+          parseFloat(
+            v.preco_xof ?? v.valor_xof ?? v.preco ?? v.total_xof ?? v.valor ?? 0
+          ) || 0;
         const com = v.status === "concluida" ? Math.round((val * taxaComissaoPct) / 100) : 0;
         return `
           <tr>
@@ -7754,7 +7764,8 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       });
 
       if (!resp.ok) {
-        corpo.innerHTML = "<div style='color:#dc2626;font-size:12px;font-weight:700;padding:10px 0;'>PIN de administrador incorreto ou sem permissão.</div>";
+        corpo.innerHTML =
+          "<div style='color:#dc2626;font-size:12px;font-weight:700;padding:10px 0;'>PIN de administrador incorreto ou sem permissão.</div>";
         return;
       }
 
@@ -7812,22 +7823,47 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     }
   }
 
-  function garantirBotaoAdmin() {
-    let btn = document.getElementById("rgbd-btn-admin-fixo");
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.id = "rgbd-btn-admin-fixo";
-      btn.type = "button";
-      btn.style.cssText =
-        "position:fixed;bottom:16px;left:16px;z-index:2147483645;background:#0f172a;color:#38bdf8;border:2px solid #ffffff;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;box-shadow:0 10px 24px rgba(0,0,0,0.4);cursor:pointer;font-family:system-ui,-apple-system,sans-serif;display:inline-flex;align-items:center;gap:6px;";
-      btn.textContent = "🛡️ Admin";
-      btn.onclick = abrirModalAdmin;
-      document.body.appendChild(btn);
-    } else if (btn.parentElement !== document.body) {
-      document.body.appendChild(btn);
-    }
+  function encontrarElementoAssinatura() {
+    const candidatos = Array.from(document.querySelectorAll("div, p, span, footer, small"));
+    return candidatos.find((el) => {
+      const txt = (el.innerText || "").trim();
+      return (
+        txt.includes("Powered by Engenheiro Lavi Duarte Indeque") &&
+        txt.length < 180 &&
+        el.children.length <= 2
+      );
+    });
   }
 
-  garantirBotaoAdmin();
-  setInterval(garantirBotaoAdmin, 1500);
+  function inserirLinkDiscretoSobAssinatura() {
+    if (document.getElementById("rgbd-link-admin-rodape")) return;
+    const alvo = encontrarElementoAssinatura();
+    if (!alvo || !alvo.parentElement) return;
+
+    const wrap = document.createElement("div");
+    wrap.id = "rgbd-link-admin-rodape";
+    wrap.style.cssText =
+      "text-align:center;margin-top:4px;margin-bottom:8px;font-family:system-ui,-apple-system,sans-serif;";
+
+    const link = document.createElement("button");
+    link.type = "button";
+    link.textContent = "Acesso Restrito · Admin";
+    link.style.cssText =
+      "background:transparent;border:none;color:#94a3b8;font-size:10px;font-weight:600;text-decoration:underline;cursor:pointer;padding:2px 6px;opacity:0.75;";
+    link.onmouseenter = () => {
+      link.style.opacity = "1";
+      link.style.color = "#475569";
+    };
+    link.onmouseleave = () => {
+      link.style.opacity = "0.75";
+      link.style.color = "#94a3b8";
+    };
+    link.onclick = abrirModalAdmin;
+
+    wrap.appendChild(link);
+    alvo.parentElement.insertBefore(wrap, alvo.nextSibling);
+  }
+
+  inserirLinkDiscretoSobAssinatura();
+  setInterval(inserirLinkDiscretoSobAssinatura, 1500);
 })();
