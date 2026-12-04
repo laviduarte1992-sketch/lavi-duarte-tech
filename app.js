@@ -8401,10 +8401,12 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 })();
 /* === CÓDIGO COMPLETO: TRANSPORTE MISTO · REGIÕES (7 LUGARES, 10 LUGARES, AUTOCARRO) · ROTA GB === */
 (function () {
-  if (window.__rotaGBTransporteMistoCompleto_v2) return;
-  window.__rotaGBTransporteMistoCompleto_v2 = true;
+  if (window.__rotaGBTransporteMistoCompleto_v3) return;
+  window.__rotaGBTransporteMistoCompleto_v3 = true;
 
-  const IMAGEM_MISTO_URL = ""; // Opcional: cole aqui o link de uma foto sua de autocarro ou carro de 7 lugares
+  // Coloque aqui o caminho da sua imagem recortada (ex.: "/transporte-misto.jpg" ou "/img/transporte-misto.jpg")
+  // Se deixar vazio ("") ou se o ficheiro ainda não existir, ele mostra o emblema de transporte regional sem erro.
+  const IMAGEM_MISTO_URL = "/transporte-misto.jpg";
 
   const CONFIG_MISTO = {
     rotas: [
@@ -8483,24 +8485,66 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   function aplicarVisualCartaoMisto(cartao) {
     if (!cartao) return;
 
-    const img = cartao.querySelector("img");
-    if (IMAGEM_MISTO_URL && IMAGEM_MISTO_URL.trim() !== "") {
-      if (img) {
-        img.src = IMAGEM_MISTO_URL.trim();
-        img.alt = "Transporte Misto · 7 Lugares e Autocarro";
-        img.style.objectFit = "cover";
-      }
+    const urlLimpa = (IMAGEM_MISTO_URL || "").trim();
+    if (!urlLimpa) {
+      const imgAtual = cartao.querySelector("img");
+      if (imgAtual) imgAtual.replaceWith(criarIconeAutocarroSvg());
       return;
     }
 
-    if (img) {
-      img.replaceWith(criarIconeAutocarroSvg());
-    } else if (!cartao.querySelector("svg")) {
-      cartao.prepend(criarIconeAutocarroSvg());
+    let img = cartao.querySelector("img");
+    if (!img) {
+      img = document.createElement("img");
+      img.style.cssText =
+        "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
+      const svgAntigo = cartao.querySelector("svg");
+      if (svgAntigo) {
+        svgAntigo.replaceWith(img);
+      } else {
+        cartao.prepend(img);
+      }
+    }
+
+    img.alt = "Transporte Misto · 7 Lugares e Autocarro";
+    img.style.objectFit = "cover";
+    img.style.borderRadius = "10px";
+
+    if (img.getAttribute("src") !== urlLimpa) {
+      img.onerror = function () {
+        img.onerror = null;
+        img.replaceWith(criarIconeAutocarroSvg());
+      };
+      img.src = urlLimpa;
     }
   }
 
+  function fecharModaisTaxiInterferentes() {
+    const candidatos = Array.from(document.querySelectorAll("div, section"));
+    candidatos.forEach((el) => {
+      if (el.id === "rgbd-modal-transporte-misto") return;
+      const txt = (el.innerText || "").toLowerCase();
+      const ehTaxiModal =
+        txt.includes("trip / táxi & moto") ||
+        txt.includes("central táxis bissau") ||
+        txt.includes("táxi oficial rota gb");
+      if (ehTaxiModal && el.offsetParent !== null) {
+        const btnFechar = Array.from(el.querySelectorAll("button")).find((b) => {
+          const t = (b.innerText || b.textContent || "").trim();
+          return t === "✕" || t === "×" || t === "X";
+        });
+        if (btnFechar) {
+          btnFechar.click();
+        } else {
+          el.style.display = "none";
+        }
+      }
+    });
+  }
+
   function abrirModalTransporteMisto() {
+    fecharModaisTaxiInterferentes();
+    setTimeout(fecharModaisTaxiInterferentes, 60);
+
     let modal = document.getElementById("rgbd-modal-transporte-misto");
     if (!modal) {
       modal = document.createElement("div");
@@ -8512,6 +8556,11 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
         .map((r, idx) => `<option value="${idx}">${r.destino}</option>`)
         .join("");
 
+      const bannerHtml =
+        IMAGEM_MISTO_URL && IMAGEM_MISTO_URL.trim() !== ""
+          ? `<img src="${IMAGEM_MISTO_URL.trim()}" alt="Transporte Misto Regiões" onerror="this.style.display='none'" style="width:100%;height:125px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:block;" />`
+          : "";
+
       modal.innerHTML = `
         <div style="width:100%;max-width:440px;max-height:90vh;overflow-y:auto;background:#ffffff;border-radius:16px;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -8521,6 +8570,8 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
             </div>
             <button id="rgbd-fechar-misto" type="button" style="border:none;background:#f1f5f9;color:#0f172a;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
           </div>
+
+          ${bannerHtml}
 
           <div style="margin-bottom:10px;">
             <label for="rgbd-misto-rota" style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Região / Destino</label>
@@ -8663,9 +8714,15 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     const modeloCartao = grelhaVoos.children[0];
     if (!modeloCartao) return;
 
-    const cartao = modeloCartao.cloneNode(true);
+    const cartaoBruto = modeloCartao.cloneNode(true);
+    const cartao = cartaoBruto.cloneNode(true);
     cartao.id = "rgbd-cartao-transporte-misto";
     cartao.style.cursor = "pointer";
+    cartao.removeAttribute("onclick");
+
+    cartao.querySelectorAll("*").forEach((filho) => {
+      filho.removeAttribute("onclick");
+    });
 
     aplicarVisualCartaoMisto(cartao);
 
@@ -8676,11 +8733,18 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       textos[textos.length - 1].textContent = "Transp. Misto";
     }
 
-    cartao.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      abrirModalTransporteMisto();
-    });
+    cartao.addEventListener(
+      "click",
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === "function") {
+          e.stopImmediatePropagation();
+        }
+        abrirModalTransporteMisto();
+      },
+      true
+    );
 
     grelhaVoos.appendChild(cartao);
   }
