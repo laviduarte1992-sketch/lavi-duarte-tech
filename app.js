@@ -8399,10 +8399,12 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   executarCicloTocaToca();
   setInterval(executarCicloTocaToca, 500);
 })();
-/* === TRANSPORTE MISTO PARA AS REGIÕES (7 LUGARES, 10 LUGARES, AUTOCARRO) · ROTA GB === */
+/* === CÓDIGO COMPLETO: TRANSPORTE MISTO · REGIÕES (7 LUGARES, 10 LUGARES, AUTOCARRO) · ROTA GB === */
 (function () {
-  if (window.__rotaGBTransporteMisto_v1) return;
-  window.__rotaGBTransporteMisto_v1 = true;
+  if (window.__rotaGBTransporteMistoCompleto_v2) return;
+  window.__rotaGBTransporteMistoCompleto_v2 = true;
+
+  const IMAGEM_MISTO_URL = ""; // Opcional: cole aqui o link de uma foto sua de autocarro ou carro de 7 lugares
 
   const CONFIG_MISTO = {
     rotas: [
@@ -8456,6 +8458,46 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     if (tipoVeiculo === "10_lugares") return "Misto 10 Lugares";
     if (tipoVeiculo === "autocarro") return "Autocarro Regional";
     return "Misto 7 Lugares";
+  }
+
+  function criarIconeAutocarroSvg() {
+    const svgIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svgIcon.setAttribute("viewBox", "0 0 80 56");
+    svgIcon.setAttribute("width", "100%");
+    svgIcon.setAttribute("height", "56");
+    svgIcon.style.cssText =
+      "display:block;border-radius:10px;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);padding:6px;box-sizing:border-box;";
+
+    svgIcon.innerHTML = `
+      <rect x="10" y="10" width="60" height="28" rx="6" fill="#f8fafc" />
+      <rect x="15" y="14" width="14" height="10" rx="2" fill="#0284c7" />
+      <rect x="33" y="14" width="14" height="10" rx="2" fill="#0284c7" />
+      <rect x="51" y="14" width="14" height="10" rx="2" fill="#0284c7" />
+      <rect x="15" y="28" width="50" height="4" rx="2" fill="#f59e0b" />
+      <circle cx="24" cy="42" r="5" fill="#0f172a" stroke="#f8fafc" stroke-width="2" />
+      <circle cx="56" cy="42" r="5" fill="#0f172a" stroke="#f8fafc" stroke-width="2" />
+    `;
+    return svgIcon;
+  }
+
+  function aplicarVisualCartaoMisto(cartao) {
+    if (!cartao) return;
+
+    const img = cartao.querySelector("img");
+    if (IMAGEM_MISTO_URL && IMAGEM_MISTO_URL.trim() !== "") {
+      if (img) {
+        img.src = IMAGEM_MISTO_URL.trim();
+        img.alt = "Transporte Misto · 7 Lugares e Autocarro";
+        img.style.objectFit = "cover";
+      }
+      return;
+    }
+
+    if (img) {
+      img.replaceWith(criarIconeAutocarroSvg());
+    } else if (!cartao.querySelector("svg")) {
+      cartao.prepend(criarIconeAutocarroSvg());
+    }
   }
 
   function abrirModalTransporteMisto() {
@@ -8598,7 +8640,11 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   }
 
   function inserirCartaoTransporteMisto() {
-    if (document.getElementById("rgbd-cartao-transporte-misto")) return;
+    const existente = document.getElementById("rgbd-cartao-transporte-misto");
+    if (existente) {
+      aplicarVisualCartaoMisto(existente);
+      return;
+    }
 
     const candidatos = Array.from(document.querySelectorAll("div, section"));
     const grelhaVoos = candidatos.find((el) => {
@@ -8621,16 +8667,13 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     cartao.id = "rgbd-cartao-transporte-misto";
     cartao.style.cursor = "pointer";
 
+    aplicarVisualCartaoMisto(cartao);
+
     const textos = Array.from(cartao.querySelectorAll("span, p, div, strong, b")).filter(
       (n) => n.children.length === 0 && (n.textContent || "").trim().length > 0
     );
     if (textos.length > 0) {
       textos[textos.length - 1].textContent = "Transp. Misto";
-    }
-
-    const img = cartao.querySelector("img");
-    if (img) {
-      img.alt = "Transporte Misto Regiões";
     }
 
     cartao.addEventListener("click", (e) => {
