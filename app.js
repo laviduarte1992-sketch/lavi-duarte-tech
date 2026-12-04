@@ -8399,13 +8399,12 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   executarCicloTocaToca();
   setInterval(executarCicloTocaToca, 500);
 })();
-/* === CÓDIGO COMPLETO ESTÁVEL: TRANSPORTE MISTO · REGIÕES (SEM PISCAR) · ROTA GB === */
+/* === CÓDIGO COMPLETO: TRANSPORTE MISTO · REGIÕES (IMAGEM REAL INTEGRADA, SEM PISCAR) · ROTA GB === */
 (function () {
-  if (window.__rotaGBTransporteMistoCompleto_v4) return;
-  window.__rotaGBTransporteMistoCompleto_v4 = true;
+  if (window.__rotaGBTransporteMistoCompleto_v5) return;
+  window.__rotaGBTransporteMistoCompleto_v5 = true;
 
-  // Confirme que o ficheiro existe na pasta public/ do seu projeto (ex.: public/transporte-misto.jpg -> "/transporte-misto.jpg")
-  // Deixe "" para usar apenas o ícone fixo sem tentar carregar ficheiro externo.
+  // Se guardar a imagem no projeto (ex.: public/transporte-misto.jpg), pode trocar aqui por "/transporte-misto.jpg"
   const IMAGEM_MISTO_URL = "/transporte-misto.jpg";
 
   const CONFIG_MISTO = {
@@ -8510,7 +8509,6 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
     img.onerror = function () {
       img.onerror = null;
-      cartao.dataset.mistoImagemFalhou = "1";
       if (img.parentElement) {
         img.replaceWith(criarIconeAutocarroSvg());
       }
