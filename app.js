@@ -8167,8 +8167,8 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 })();
 /* === TOCA-TOCA: ALUGUER DIÁRIO (FUNERAL, DESPORTO, EVENTOS) · ROTA GB === */
 (function () {
-  if (window.__rotaGBTocaTocaAluguer) return;
-  window.__rotaGBTocaTocaAluguer = true;
+  if (window.__rotaGBTocaTocaAluguer_v2) return;
+  window.__rotaGBTocaTocaAluguer_v2 = true;
 
   const PRECO_DIARIO_TOCATOCA = 35000; // Ajuste o valor diário em XOF conforme desejar
   const PRECO_LINHA_TOCATOCA = 350;
@@ -8176,7 +8176,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   function ehModalTocaToca(modal) {
     const txt = (modal.innerText || "").toLowerCase();
     return (
-      txt.includes("Confirmar & Pagar".toLowerCase()) &&
+      txt.includes("confirmar & pagar") &&
       (txt.includes("toca-toca") || txt.includes("terminal tub") || txt.includes("linha bissau"))
     );
   }
@@ -8190,7 +8190,25 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     });
   }
 
+  function sincronizarOpcoesDestinoToca(modal, modo) {
+    const selDestino = modal.querySelector("#rgbd-select-destino");
+    if (!selDestino) return;
+
+    Array.from(selDestino.options).forEach((opt) => {
+      if (!opt.dataset.textoOriginal) {
+        opt.dataset.textoOriginal = opt.textContent;
+      }
+      if (modo === "diario") {
+        opt.textContent = opt.dataset.textoOriginal.replace(/\s*[—–-]\s*\d[\d.\s]*\s*XOF.*$/i, "").trim();
+      } else {
+        opt.textContent = opt.dataset.textoOriginal;
+      }
+    });
+  }
+
   function sincronizarTocaToca(modal, modo, motivo, dias, destinoTexto) {
+    sincronizarOpcoesDestinoToca(modal, modo);
+
     const totalXof =
       modo === "diario"
         ? PRECO_DIARIO_TOCATOCA * Math.max(1, dias)
@@ -8247,7 +8265,13 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     modais.forEach((modal) => {
       limparPrecoFixo350(modal);
 
-      if (modal.querySelector("#rgbd-bloco-toca-aluguer")) return;
+      if (modal.querySelector("#rgbd-bloco-toca-aluguer")) {
+        const selModoExistente = modal.querySelector("#rgbd-toca-modo");
+        if (selModoExistente) {
+          sincronizarOpcoesDestinoToca(modal, selModoExistente.value);
+        }
+        return;
+      }
 
       const btns = Array.from(modal.querySelectorAll("button"));
       const btnConfirmar = btns.find((b) => (b.innerText || "").trim().includes("Confirmar & Pagar"));
