@@ -8399,13 +8399,13 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   executarCicloTocaToca();
   setInterval(executarCicloTocaToca, 500);
 })();
-/* === CÓDIGO COMPLETO: TRANSPORTE MISTO · REGIÕES (7 LUGARES, 10 LUGARES, AUTOCARRO) · ROTA GB === */
+/* === CÓDIGO COMPLETO ESTÁVEL: TRANSPORTE MISTO · REGIÕES (SEM PISCAR) · ROTA GB === */
 (function () {
-  if (window.__rotaGBTransporteMistoCompleto_v3) return;
-  window.__rotaGBTransporteMistoCompleto_v3 = true;
+  if (window.__rotaGBTransporteMistoCompleto_v4) return;
+  window.__rotaGBTransporteMistoCompleto_v4 = true;
 
-  // Coloque aqui o caminho da sua imagem recortada (ex.: "/transporte-misto.jpg" ou "/img/transporte-misto.jpg")
-  // Se deixar vazio ("") ou se o ficheiro ainda não existir, ele mostra o emblema de transporte regional sem erro.
+  // Confirme que o ficheiro existe na pasta public/ do seu projeto (ex.: public/transporte-misto.jpg -> "/transporte-misto.jpg")
+  // Deixe "" para usar apenas o ícone fixo sem tentar carregar ficheiro externo.
   const IMAGEM_MISTO_URL = "/transporte-misto.jpg";
 
   const CONFIG_MISTO = {
@@ -8467,6 +8467,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     svgIcon.setAttribute("viewBox", "0 0 80 56");
     svgIcon.setAttribute("width", "100%");
     svgIcon.setAttribute("height", "56");
+    svgIcon.dataset.mistoSvg = "1";
     svgIcon.style.cssText =
       "display:block;border-radius:10px;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);padding:6px;box-sizing:border-box;";
 
@@ -8484,38 +8485,38 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   function aplicarVisualCartaoMisto(cartao) {
     if (!cartao) return;
+    if (cartao.dataset.mistoVisualPronto === "1") return;
+    cartao.dataset.mistoVisualPronto = "1";
 
     const urlLimpa = (IMAGEM_MISTO_URL || "").trim();
+    const imgExistente = cartao.querySelector("img");
+
     if (!urlLimpa) {
-      const imgAtual = cartao.querySelector("img");
-      if (imgAtual) imgAtual.replaceWith(criarIconeAutocarroSvg());
+      if (imgExistente) imgExistente.replaceWith(criarIconeAutocarroSvg());
+      else if (!cartao.querySelector("svg")) cartao.prepend(criarIconeAutocarroSvg());
       return;
     }
 
-    let img = cartao.querySelector("img");
-    if (!img) {
-      img = document.createElement("img");
-      img.style.cssText =
-        "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
-      const svgAntigo = cartao.querySelector("svg");
-      if (svgAntigo) {
-        svgAntigo.replaceWith(img);
-      } else {
-        cartao.prepend(img);
-      }
-    }
-
+    const img = imgExistente || document.createElement("img");
     img.alt = "Transporte Misto · 7 Lugares e Autocarro";
-    img.style.objectFit = "cover";
-    img.style.borderRadius = "10px";
+    img.style.cssText =
+      "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
 
-    if (img.getAttribute("src") !== urlLimpa) {
-      img.onerror = function () {
-        img.onerror = null;
-        img.replaceWith(criarIconeAutocarroSvg());
-      };
-      img.src = urlLimpa;
+    if (!imgExistente) {
+      const svgAntigo = cartao.querySelector("svg");
+      if (svgAntigo) svgAntigo.replaceWith(img);
+      else cartao.prepend(img);
     }
+
+    img.onerror = function () {
+      img.onerror = null;
+      cartao.dataset.mistoImagemFalhou = "1";
+      if (img.parentElement) {
+        img.replaceWith(criarIconeAutocarroSvg());
+      }
+    };
+
+    img.src = urlLimpa;
   }
 
   function fecharModaisTaxiInterferentes() {
@@ -8750,5 +8751,5 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   }
 
   inserirCartaoTransporteMisto();
-  setInterval(inserirCartaoTransporteMisto, 1000);
+  setInterval(inserirCartaoTransporteMisto, 1500);
 })();
