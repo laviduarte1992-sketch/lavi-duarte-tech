@@ -7992,10 +7992,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   aplicarEstiloBotoes();
   setInterval(aplicarEstiloBotoes, 800);
 })();
-/* === ESCOLHER DESTINO + REMOVER ANTERIOR/SEGUINTE NOS MODAIS · ROTA GB === */
+/* === ESCOLHER DESTINO INTELIGENTE + REMOVER ANTERIOR/SEGUINTE · ROTA GB === */
 (function () {
-  if (window.__rotaGBDestinoModal) return;
-  window.__rotaGBDestinoModal = true;
+  if (window.__rotaGBDestinoModal_v2) return;
+  window.__rotaGBDestinoModal_v2 = true;
 
   const DESTINOS_ROTA_GB = [
     { label: "Aeroporto Osvaldo Vieira (Bissau)", preco: 1500 },
@@ -8005,6 +8005,17 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     { label: "Safim / Linha do Interior", preco: 2000 },
     { label: "Outro destino (escrever manualmente)", preco: null }
   ];
+
+  function identificarTipoModal(modal) {
+    const txt = (modal.innerText || "").toLowerCase();
+    if (txt.includes("aluguer de carros") || txt.includes("sem motorista") || txt.includes("xof/dia")) {
+      return "aluguer";
+    }
+    if (txt.includes("toca-toca") || txt.includes("terminal tub") || txt.includes("linha bissau")) {
+      return "tocatoca";
+    }
+    return "taxi";
+  }
 
   function removerBotoesAnteriorSeguinte(container) {
     const botoes = Array.from(container.querySelectorAll("button"));
@@ -8016,41 +8027,65 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     });
   }
 
+  function extrairPrecoBaseXof(container) {
+    const candidatos = Array.from(container.querySelectorAll("div, p, span, h2, h3, h4"));
+    for (const el of candidatos) {
+      if (el.children.length === 0) {
+        const match = (el.textContent || "").match(/(\d[\d.\s]*)\s*XOF/i);
+        if (match) {
+          const limpo = parseFloat(match[1].replace(/[^\d]/g, ""));
+          if (!Number.isNaN(limpo) && limpo > 0) return limpo;
+        }
+      }
+    }
+    return 1500;
+  }
+
   function atualizarPrecoNoTexto(container, novoPreco) {
     if (!novoPreco) return;
     const candidatos = Array.from(container.querySelectorAll("div, p, span, h2, h3, h4"));
     candidatos.forEach((el) => {
       if (el.children.length === 0 && /\d[\d.\s]*\s*XOF/i.test(el.textContent || "")) {
         el.textContent = el.textContent.replace(
-          /\d[\d.\s]*\s*XOF/i,
-          `${novoPreco.toLocaleString("pt-PT")} XOF`
+          /(\d[\d.\s]*)\s*XOF(\/dia)?/i,
+          (_, __, sufixo) => `${novoPreco.toLocaleString("pt-PT")} XOF${sufixo || ""}`
         );
       }
     });
   }
 
-  function sincronizarDestinoNosCampos(container, destinoTexto, precoXof) {
+  function sincronizarDestinoNosCampos(container, tipoModal, destinoTexto, precoDestino) {
     const inputs = Array.from(container.querySelectorAll("input, textarea"));
     const campoDetalhes = inputs.find((inp) => {
       const ph = (inp.placeholder || "").toLowerCase();
       return ph.includes("detalhes") || ph.includes("destino") || ph.includes("referência");
     });
 
+    const rotuloCampo = tipoModal === "aluguer" ? "Entrega/Destino" : "Destino";
+
     if (campoDetalhes) {
       const limpo = (campoDetalhes.value || "")
-        .replace(/Destino:\s*[^|]+(\|\s*)?/i, "")
+        .replace(/(Entrega\/Destino|Destino):\s*[^|]+(\|\s*)?/i, "")
         .trim();
       campoDetalhes.value = destinoTexto
-        ? (limpo ? `Destino: ${destinoTexto} | ${limpo}` : `Destino: ${destinoTexto}`)
+        ? (limpo ? `${rotuloCampo}: ${destinoTexto} | ${limpo}` : `${rotuloCampo}: ${destinoTexto}`)
         : limpo;
       campoDetalhes.dispatchEvent(new Event("input", { bubbles: true }));
       campoDetalhes.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
-    if (precoXof) {
-      container.dataset.rgbdDestinoEscolhido = destinoTexto;
-      container.dataset.rgbdPrecoXof = String(precoXof);
-      atualizarPrecoNoTexto(container, precoXof);
+    const precoBase = container.dataset.rgbdPrecoBase
+      ? parseFloat(container.dataset.rgbdPrecoBase)
+      : extrairPrecoBaseXof(container);
+    container.dataset.rgbdPrecoBase = String(precoBase);
+
+    const precoFinal = tipoModal === "taxi" && precoDestino ? precoDestino : precoBase;
+
+    container.dataset.rgbdDestinoEscolhido = destinoTexto || "";
+    container.dataset.rgbdPrecoXof = String(precoFinal);
+
+    if (tipoModal === "taxi" && precoDestino) {
+      atualizarPrecoNoTexto(container, precoDestino);
     }
   }
 
@@ -8059,7 +8094,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       const txt = el.innerText || "";
       return (
         txt.includes("Confirmar & Pagar") &&
-        (txt.includes("Método de Pagamento") || txt.includes("Táxi") || txt.includes("Toca-toca") || txt.includes("Aluguer")) &&
+        (txt.includes("Método de Pagamento") ||
+          txt.includes("Táxi") ||
+          txt.includes("Toca-toca") ||
+          txt.includes("Aluguer")) &&
         el.querySelector("button")
       );
     });
@@ -8073,6 +8111,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       const btnConfirmar = btns.find((b) => (b.innerText || "").trim().includes("Confirmar & Pagar"));
       if (!btnConfirmar || !btnConfirmar.parentElement) return;
 
+      const tipoModal = identificarTipoModal(modal);
       const bloco = document.createElement("div");
       bloco.id = "rgbd-bloco-destino-cliente";
       bloco.style.cssText =
@@ -8080,17 +8119,24 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
       const opcoesHtml = DESTINOS_ROTA_GB.map(
         (d, idx) =>
-          `<option value="${idx}">${d.label}${d.preco ? ` — ${d.preco.toLocaleString("pt-PT")} XOF` : ""}</option>`
+          `<option value="${idx}">${d.label}${
+            tipoModal === "taxi" && d.preco ? ` — ${d.preco.toLocaleString("pt-PT")} XOF` : ""
+          }</option>`
       ).join("");
+
+      const tituloBloco =
+        tipoModal === "aluguer"
+          ? "Escolher local de entrega / destino"
+          : "Escolher destino da viagem";
 
       bloco.innerHTML = `
         <label for="rgbd-select-destino" style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">
-          Escolher destino da viagem
+          ${tituloBloco}
         </label>
         <select id="rgbd-select-destino" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#ffffff;color:#0f172a;font-weight:600;">
           ${opcoesHtml}
         </select>
-        <input id="rgbd-input-destino-livre" type="text" placeholder="Digite o bairro ou local de destino em Bissau..." style="display:none;width:100%;box-sizing:border-box;margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#ffffff;" />
+        <input id="rgbd-input-destino-livre" type="text" placeholder="Digite o bairro ou local em Bissau..." style="display:none;width:100%;box-sizing:border-box;margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#ffffff;" />
       `;
 
       btnConfirmar.parentElement.insertBefore(bloco, btnConfirmar);
@@ -8103,10 +8149,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
         if (item.preco === null) {
           inputLivre.style.display = "block";
           const textoLivre = (inputLivre.value || "").trim();
-          sincronizarDestinoNosCampos(modal, textoLivre, 1500);
+          sincronizarDestinoNosCampos(modal, tipoModal, textoLivre, 1500);
         } else {
           inputLivre.style.display = "none";
-          sincronizarDestinoNosCampos(modal, item.label, item.preco);
+          sincronizarDestinoNosCampos(modal, tipoModal, item.label, item.preco);
         }
       }
 
