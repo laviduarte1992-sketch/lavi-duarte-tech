@@ -8755,3 +8755,175 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   inserirCartaoTransporteMisto();
   setInterval(inserirCartaoTransporteMisto, 1500);
 })();
+/* === MÓDULO CONVENIÊNCIA · ROTA GB === */
+(function () {
+  if (window.__rotaGBConveniencia_v1) return;
+  window.__rotaGBConveniencia_v1 = true;
+
+  const PRODUTOS_CONVENIENCIA = [
+    { nome: "Água Mineral 1,5L (Pack 6)", preco: 1800 },
+    { nome: "Sumos / Refrigerantes (Lata)", preco: 500 },
+    { nome: "Pão + Manteiga / Pequeno-Almoço", preco: 1000 },
+    { nome: "Recarga Móvel / Dados (Orange / Telecel)", preco: 1000 },
+    { nome: "Snacks, Bolachas e Doces", preco: 1200 },
+    { nome: "Artigos de Higiene / Essenciais", preco: 2500 },
+    { nome: "Outro pedido personalizado (descrever abaixo)", preco: 1500 }
+  ];
+
+  function abrirModalConveniencia() {
+    let modal = document.getElementById("rgbd-modal-conveniencia");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rgbd-modal-conveniencia";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,0.72);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,-apple-system,sans-serif;";
+
+      const optsProdutos = PRODUTOS_CONVENIENCIA.map(
+        (p, idx) => `<option value="${idx}">${p.nome} — ${p.preco.toLocaleString("pt-PT")} XOF</option>`
+      ).join("");
+
+      modal.innerHTML = `
+        <div style="width:100%;max-width:440px;max-height:90vh;overflow-y:auto;background:#ffffff;border-radius:16px;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#0f172a;">Conveniência · Entrega Rápida</div>
+              <div style="font-size:11px;color:#64748b;">Bebidas, snacks, recargas e essenciais em Bissau</div>
+            </div>
+            <button id="rgbd-fechar-conv" type="button" style="border:none;background:#f1f5f9;color:#0f172a;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label for="rgbd-conv-produto" style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Produto / Categoria</label>
+            <select id="rgbd-conv-produto" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+              ${optsProdutos}
+            </select>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div>
+              <label for="rgbd-conv-qtd" style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Quantidade</label>
+              <input id="rgbd-conv-qtd" type="number" min="1" max="30" value="1" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;" />
+            </div>
+            <div>
+              <label for="rgbd-conv-pagamento" style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Pagamento</label>
+              <select id="rgbd-conv-pagamento" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;">
+                <option value="Mobile Money (Orange / Telecel)">Mobile Money (Orange / Telecel)</option>
+                <option value="Dinheiro (Cash na entrega)">Dinheiro (Cash na entrega)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <input id="rgbd-conv-endereco" type="text" placeholder="Bairro / ponto de entrega em Bissau..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <input id="rgbd-conv-telefone" type="tel" placeholder="Número de contacto (+245...)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <input id="rgbd-conv-notas" type="text" placeholder="Detalhes do pedido (ex.: marca, sabor, número para recarga)..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          </div>
+
+          <div id="rgbd-conv-resumo" style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;font-weight:800;margin-bottom:12px;">
+            Total estimado (incl. entrega 500 XOF): 2 300 XOF
+          </div>
+
+          <button id="rgbd-conv-confirmar" type="button" style="width:100%;border:none;border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#0284c7 0%,#0369a1 100%);color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:8px;">
+            Pedir Conveniência
+          </button>
+          <button id="rgbd-conv-cancelar" type="button" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;background:#ffffff;color:#475569;font-size:12px;font-weight:700;cursor:pointer;">
+            Cancelar
+          </button>
+        </div>
+      `;
+
+      document.body.appendChild(modal);
+
+      const selProd = modal.querySelector("#rgbd-conv-produto");
+      const inpQtd = modal.querySelector("#rgbd-conv-qtd");
+      const resumoEl = modal.querySelector("#rgbd-conv-resumo");
+      const taxaEntrega = 500;
+
+      function atualizarResumoConv() {
+        const item = PRODUTOS_CONVENIENCIA[parseInt(selProd.value, 10)] || PRODUTOS_CONVENIENCIA[0];
+        const qtd = Math.max(1, parseInt(inpQtd.value, 10) || 1);
+        const total = item.preco * qtd + taxaEntrega;
+        resumoEl.textContent = `Subtotal: ${(item.preco * qtd).toLocaleString("pt-PT")} XOF + Entrega (${taxaEntrega} XOF) · Total: ${total.toLocaleString("pt-PT")} XOF`;
+      }
+
+      selProd.addEventListener("change", atualizarResumoConv);
+      inpQtd.addEventListener("input", atualizarResumoConv);
+      atualizarResumoConv();
+
+      modal.querySelector("#rgbd-fechar-conv").onclick = () => {
+        modal.style.display = "none";
+      };
+      modal.querySelector("#rgbd-conv-cancelar").onclick = () => {
+        modal.style.display = "none";
+      };
+
+      modal.querySelector("#rgbd-conv-confirmar").onclick = () => {
+        const item = PRODUTOS_CONVENIENCIA[parseInt(selProd.value, 10)] || PRODUTOS_CONVENIENCIA[0];
+        const qtd = Math.max(1, parseInt(inpQtd.value, 10) || 1);
+        const total = item.preco * qtd + taxaEntrega;
+        const pagamento = modal.querySelector("#rgbd-conv-pagamento").value;
+        const endereco = (modal.querySelector("#rgbd-conv-endereco").value || "").trim();
+        const contacto = (modal.querySelector("#rgbd-conv-telefone").value || "").trim();
+        const notas = (modal.querySelector("#rgbd-conv-notas").value || "").trim();
+
+        const pedidoConv = {
+          servico: "conveniencia",
+          produto: item.nome,
+          quantidade: qtd,
+          preco_xof: total,
+          metodo_pagamento: pagamento,
+          endereco_entrega: endereco,
+          contacto,
+          notas,
+          criado_em: new Date().toISOString()
+        };
+
+        window.__ROTAGB_ULTIMO_PEDIDO_CONVENIENCIA = pedidoConv;
+        try {
+          localStorage.setItem("rotagb_ultimo_pedido_conveniencia", JSON.stringify(pedidoConv));
+        } catch (_) {}
+
+        modal.style.display = "none";
+        alert(`Pedido de Conveniência (${qtd}x ${item.nome}) confirmado — Total: ${total.toLocaleString("pt-PT")} XOF.`);
+      };
+    }
+
+    modal.style.display = "flex";
+  }
+
+  function ativarCartaoConveniencia() {
+    const candidatos = Array.from(document.querySelectorAll("div, button, a, section"));
+    candidatos.forEach((el) => {
+      if (el.dataset.convLigado === "1") return;
+      const txt = (el.innerText || "").trim();
+      if (txt === "Conveniência" && el.offsetParent !== null) {
+        const cartao = el.closest("div[class], button, a") || el;
+        if (cartao.dataset.convLigado === "1") return;
+        cartao.dataset.convLigado = "1";
+        cartao.style.cursor = "pointer";
+
+        cartao.addEventListener(
+          "click",
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === "function") {
+              e.stopImmediatePropagation();
+            }
+            abrirModalConveniencia();
+          },
+          true
+        );
+      }
+    });
+  }
+
+  ativarCartaoConveniencia();
+  setInterval(ativarCartaoConveniencia, 1500);
+})();
