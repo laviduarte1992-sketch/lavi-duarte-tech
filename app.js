@@ -8757,8 +8757,8 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 })();
 /* === MÓDULO CONVENIÊNCIA · VITRINE DE MERCADO & CARRINHO · ROTA GB === */
 (function () {
-  if (window.__rotaGBConvenienciaMercado_v2) return;
-  window.__rotaGBConvenienciaMercado_v2 = true;
+  if (window.__rotaGBConvenienciaMercado_v3) return;
+  window.__rotaGBConvenienciaMercado_v3 = true;
 
   const TAXA_ENTREGA_XOF = 500;
 
@@ -8836,8 +8836,8 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
         "position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,-apple-system,sans-serif;";
 
       modal.innerHTML = `
-        <div style="width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:#ffffff;border-radius:18px;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div id="rgbd-conv-caixa" style="width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:#ffffff;border-radius:18px;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
+          <div id="rgbd-conv-topo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <div>
               <div style="font-size:16px;font-weight:800;color:#0f172a;">Conveniência · Mercado ROTA GB</div>
               <div style="font-size:11px;color:#64748b;">Escolha os produtos na vitrine, monte o carrinho e finalize o pedido</div>
@@ -8850,8 +8850,11 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
           <div id="rgbd-conv-vitrine" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;"></div>
 
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="font-size:12px;font-weight:800;color:#0f172a;">Seu Carrinho de Compras</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:800;color:#0f172a;">Seu Carrinho de Compras</span>
+                <span id="rgbd-conv-badge-total" style="font-size:11px;font-weight:800;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:999px;">0 XOF</span>
+              </div>
               <button id="rgbd-conv-limpar-carrinho" type="button" style="border:none;background:transparent;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer;">Limpar</button>
             </div>
             <div id="rgbd-conv-carrinho-lista" style="font-size:12px;color:#334155;"></div>
@@ -8884,7 +8887,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
           <button id="rgbd-conv-confirmar" type="button" style="width:100%;border:none;border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#059669 0%,#047857 100%);color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:8px;">
             Finalizar Compra
           </button>
-          <button id="rgbd-conv-cancelar" type="button" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;background:#ffffff;color:#475569;font-size:12px;font-weight:700;cursor:pointer;">
+          <button id="rgbd-conv-continuar" type="button" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;background:#ffffff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
             Continuar a Ver Produtos
           </button>
         </div>
@@ -8893,10 +8896,12 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       document.body.appendChild(modal);
 
       let categoriaAtiva = "Todos";
-      const carrinho = {}; // { [id]: quantidade }
+      const carrinho = {};
 
+      const caixaEl = modal.querySelector("#rgbd-conv-caixa");
       const filtrosEl = modal.querySelector("#rgbd-conv-filtros");
       const vitrineEl = modal.querySelector("#rgbd-conv-vitrine");
+      const badgeTotalEl = modal.querySelector("#rgbd-conv-badge-total");
       const carrinhoEl = modal.querySelector("#rgbd-conv-carrinho-lista");
       const resumoEl = modal.querySelector("#rgbd-conv-resumo");
 
@@ -8996,6 +9001,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       function renderizarCarrinhoEResumo() {
         const ids = Object.keys(carrinho);
         if (ids.length === 0) {
+          badgeTotalEl.textContent = "0 XOF";
           carrinhoEl.innerHTML =
             '<div style="color:#64748b;font-size:11px;">Nenhum item adicionado ainda. Clique em <strong>+ Adicionar</strong> num produto acima.</div>';
           resumoEl.textContent = "Carrinho vazio · Selecione produtos na vitrine para comprar";
@@ -9025,6 +9031,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
         });
 
         const totalGeral = subtotal + TAXA_ENTREGA_XOF;
+        badgeTotalEl.textContent = `Total: ${formatarXof(totalGeral)}`;
         resumoEl.textContent = `Itens (${totalItens}): ${formatarXof(subtotal)} + Entrega (${formatarXof(TAXA_ENTREGA_XOF)}) · Total: ${formatarXof(totalGeral)}`;
       }
 
@@ -9042,8 +9049,11 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       modal.querySelector("#rgbd-fechar-conv").onclick = () => {
         modal.style.display = "none";
       };
-      modal.querySelector("#rgbd-conv-cancelar").onclick = () => {
-        modal.style.display = "none";
+
+      modal.querySelector("#rgbd-conv-continuar").onclick = () => {
+        if (caixaEl) {
+          caixaEl.scrollTo({ top: 0, behavior: "smooth" });
+        }
       };
 
       modal.querySelector("#rgbd-conv-confirmar").onclick = () => {
