@@ -8399,71 +8399,54 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   executarCicloTocaToca();
   setInterval(executarCicloTocaToca, 500);
 })();
-/* === MÓDULO PRODUÇÃO: TRANSPORTE MISTO · REGIÕES (IMAGEM FIXA + VALIDAÇÃO + SUPABASE + CENTRAL) === */
+/* === CÓDIGO COMPLETO FIXO: TRANSPORTE MISTO · REGIÕES · ROTA GB === */
 (function () {
-  if (window.__rotaGBTransporteMistoProd_v8) return;
-  window.__rotaGBTransporteMistoProd_v8 = true;
+  if (window.__rotaGBTransporteMistoFixo_v6) return;
+  window.__rotaGBTransporteMistoFixo_v6 = true;
 
-  const IMAGEM_MISTO_URL = "/img/transporte-misto.jpg";
-  const WHATSAPP_CENTRAL_ROTAGB = "245955000000";
+  // Guarde a imagem escolhida em public/transporte-misto.jpg (acessível em /transporte-misto.jpg)
+  const IMAGEM_MISTO_URL = "/transporte-misto.jpg";
 
   const CONFIG_MISTO = {
     rotas: [
-      { destino: "Bafatá", preco7Lugares: 3500, preco10Lugares: 3000, precoAutocarro: 2500 },
-      { destino: "Gabú", preco7Lugares: 4500, preco10Lugares: 4000, precoAutocarro: 3500 },
-      { destino: "Mansoa", preco7Lugares: 2000, preco10Lugares: 1800, precoAutocarro: 1500 },
-      { destino: "Canchungo", preco7Lugares: 2500, preco10Lugares: 2000, precoAutocarro: 1800 },
-      { destino: "Cacheu", preco7Lugares: 3000, preco10Lugares: 2500, precoAutocarro: 2000 },
-      { destino: "Buba / Sul", preco7Lugares: 4000, preco10Lugares: 3500, precoAutocarro: 3000 }
+      {
+        destino: "Bafatá",
+        preco7Lugares: 3500,
+        preco10Lugares: 3000,
+        precoAutocarro: 2500
+      },
+      {
+        destino: "Gabú",
+        preco7Lugares: 4500,
+        preco10Lugares: 4000,
+        precoAutocarro: 3500
+      },
+      {
+        destino: "Mansoa",
+        preco7Lugares: 2000,
+        preco10Lugares: 1800,
+        precoAutocarro: 1500
+      },
+      {
+        destino: "Canchungo",
+        preco7Lugares: 2500,
+        preco10Lugares: 2000,
+        precoAutocarro: 1800
+      },
+      {
+        destino: "Cacheu",
+        preco7Lugares: 3000,
+        preco10Lugares: 2500,
+        precoAutocarro: 2000
+      },
+      {
+        destino: "Buba / Sul",
+        preco7Lugares: 4000,
+        preco10Lugares: 3500,
+        precoAutocarro: 3000
+      }
     ]
   };
-
-  function gerarCodigoPedido(prefixo) {
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    return `RGB-${prefixo}-${rand}`;
-  }
-
-  function validarTelefoneGB(tel) {
-    return (tel || "").replace(/\D/g, "").length >= 7;
-  }
-
-  async function registarPedidoNoSistema(payload) {
-    try {
-      window.dispatchEvent(new CustomEvent("rotagb:novo_pedido", { detail: payload }));
-    } catch (_) {}
-
-    const sb = window.supabaseClient || window._supabase || window.sb;
-    if (sb && typeof sb.from === "function") {
-      try {
-        await sb.from("pedidos_servicos").insert([
-          {
-            codigo_pedido: payload.codigo_pedido,
-            servico: payload.servico,
-            detalhes: payload,
-            valor_xof: payload.preco_xof,
-            contacto: payload.contacto,
-            estado: "pendente",
-            criado_em: payload.criado_em
-          }
-        ]);
-      } catch (err) {
-        console.warn("Aviso ao gravar no Supabase (fallback ativo):", err);
-      }
-    }
-
-    try {
-      const hist = JSON.parse(localStorage.getItem("rotagb_meus_pedidos") || "[]");
-      hist.unshift(payload);
-      localStorage.setItem("rotagb_meus_pedidos", JSON.stringify(hist.slice(0, 20)));
-    } catch (_) {}
-  }
-
-  function abrirWhatsAppCentral(mensagemTexto) {
-    const numeroLimpo = (WHATSAPP_CENTRAL_ROTAGB || "").replace(/\D/g, "");
-    if (!numeroLimpo || numeroLimpo === "245955000000") return;
-    const url = `https://wa.me/${numeroLimpo}?text=${encodeURIComponent(mensagemTexto)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
 
   function obterPrecoFixo(rota, tipoVeiculo) {
     if (!rota) return 2500;
@@ -8483,9 +8466,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     svgIcon.setAttribute("viewBox", "0 0 80 56");
     svgIcon.setAttribute("width", "100%");
     svgIcon.setAttribute("height", "56");
-    svgIcon.dataset.mistoFallbackSvg = "1";
+    svgIcon.dataset.mistoSvg = "1";
     svgIcon.style.cssText =
       "display:block;border-radius:10px;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);padding:6px;box-sizing:border-box;";
+
     svgIcon.innerHTML = `
       <rect x="10" y="10" width="60" height="28" rx="6" fill="#f8fafc" />
       <rect x="15" y="14" width="14" height="10" rx="2" fill="#0284c7" />
@@ -8500,59 +8484,62 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
   function aplicarVisualCartaoMisto(cartao) {
     if (!cartao) return;
+    if (cartao.dataset.mistoVisualFixado === "1") return;
+    cartao.dataset.mistoVisualFixado = "1";
 
     const urlLimpa = (IMAGEM_MISTO_URL || "").trim();
     if (!urlLimpa) {
-      if (!cartao.querySelector('svg[data-misto-fallback-svg="1"]')) {
-        const media = cartao.querySelector("img, svg");
-        if (media) media.replaceWith(criarIconeAutocarroSvg());
-      }
+      const imgAtual = cartao.querySelector("img");
+      if (imgAtual) imgAtual.replaceWith(criarIconeAutocarroSvg());
+      else if (!cartao.querySelector("svg")) cartao.prepend(criarIconeAutocarroSvg());
       return;
     }
 
-    let img = cartao.querySelector('img[data-misto-img="1"]');
-    if (!img) {
-      img = document.createElement("img");
-      img.dataset.mistoImg = "1";
-      img.alt = "Transporte Misto · Regiões";
-      img.style.cssText =
-        "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
+    const img = document.createElement("img");
+    img.alt = "Transporte Misto · 7 Lugares e Autocarro";
+    img.style.cssText =
+      "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
 
-      img.onerror = function () {
-        if (!img.dataset.retryOnce) {
-          img.dataset.retryOnce = "1";
-          img.src = `${urlLimpa}?v=${Date.now()}`;
-          return;
-        }
-        img.onerror = null;
-        if (img.parentElement) img.replaceWith(criarIconeAutocarroSvg());
-      };
+    img.onload = function () {
+      cartao.dataset.mistoImagemCarregada = "1";
+    };
 
-      const mediaAntiga = cartao.querySelector("img, svg");
-      if (mediaAntiga) mediaAntiga.replaceWith(img);
-      else cartao.prepend(img);
+    img.onerror = function () {
+      img.onerror = null;
+      if (img.parentElement) {
+        img.replaceWith(criarIconeAutocarroSvg());
+      }
+    };
 
-      img.src = urlLimpa;
-    } else if (!img.getAttribute("src")) {
-      img.src = urlLimpa;
+    const mediaAntiga = cartao.querySelector("img, svg");
+    if (mediaAntiga) {
+      mediaAntiga.replaceWith(img);
+    } else {
+      cartao.prepend(img);
     }
+
+    img.src = urlLimpa;
   }
 
   function fecharModaisTaxiInterferentes() {
-    document.querySelectorAll("div, section").forEach((el) => {
+    const candidatos = Array.from(document.querySelectorAll("div, section"));
+    candidatos.forEach((el) => {
       if (el.id === "rgbd-modal-transporte-misto") return;
       const txt = (el.innerText || "").toLowerCase();
-      if (
-        (txt.includes("trip / táxi & moto") ||
-          txt.includes("central táxis bissau") ||
-          txt.includes("táxi oficial rota gb")) &&
-        el.offsetParent !== null
-      ) {
-        const btnFechar = Array.from(el.querySelectorAll("button")).find((b) =>
-          ["✕", "×", "X"].includes((b.innerText || b.textContent || "").trim())
-        );
-        if (btnFechar) btnFechar.click();
-        else el.style.display = "none";
+      const ehTaxiModal =
+        txt.includes("trip / táxi & moto") ||
+        txt.includes("central táxis bissau") ||
+        txt.includes("táxi oficial rota gb");
+      if (ehTaxiModal && el.offsetParent !== null) {
+        const btnFechar = Array.from(el.querySelectorAll("button")).find((b) => {
+          const t = (b.innerText || b.textContent || "").trim();
+          return t === "✕" || t === "×" || t === "X";
+        });
+        if (btnFechar) {
+          btnFechar.click();
+        } else {
+          el.style.display = "none";
+        }
       }
     });
   }
@@ -8572,6 +8559,11 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
         .map((r, idx) => `<option value="${idx}">${r.destino}</option>`)
         .join("");
 
+      const bannerHtml =
+        IMAGEM_MISTO_URL && IMAGEM_MISTO_URL.trim() !== ""
+          ? `<img src="${IMAGEM_MISTO_URL.trim()}" alt="Transporte Misto Regiões" onerror="this.style.display='none'" style="width:100%;height:125px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:block;" />`
+          : "";
+
       modal.innerHTML = `
         <div style="width:100%;max-width:440px;max-height:90vh;overflow-y:auto;background:#ffffff;border-radius:16px;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -8582,17 +8574,17 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
             <button id="rgbd-fechar-misto" type="button" style="border:none;background:#f1f5f9;color:#0f172a;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
           </div>
 
-          <img src="${IMAGEM_MISTO_URL}" alt="Transporte Misto Regiões" onerror="this.style.display='none'" style="width:100%;height:125px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:block;" />
+          ${bannerHtml}
 
           <div style="margin-bottom:10px;">
-            <label style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Região / Destino</label>
+            <label for="rgbd-misto-rota" style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Região / Destino</label>
             <select id="rgbd-misto-rota" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
               ${rotasOpts}
             </select>
           </div>
 
           <div style="margin-bottom:10px;">
-            <label style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Tipo de transporte</label>
+            <label for="rgbd-misto-tipo" style="display:block;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">Tipo de transporte</label>
             <select id="rgbd-misto-tipo" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
               <option value="7_lugares">Misto 7 Lugares (Passageiros + Carga)</option>
               <option value="10_lugares">Misto 10 Lugares (Passageiros + Carga)</option>
@@ -8602,11 +8594,11 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
             <div>
-              <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Lugares / bilhetes</label>
+              <label for="rgbd-misto-lugares" style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Lugares / bilhetes</label>
               <input id="rgbd-misto-lugares" type="number" min="1" max="50" value="1" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;" />
             </div>
             <div>
-              <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Pagamento</label>
+              <label for="rgbd-misto-pagamento" style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Pagamento</label>
               <select id="rgbd-misto-pagamento" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;">
                 <option value="Mobile Money (Orange / Telecel)">Mobile Money (Orange / Telecel)</option>
                 <option value="Dinheiro (Cash)">Dinheiro (Cash)</option>
@@ -8615,16 +8607,16 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
           </div>
 
           <div style="margin-bottom:10px;">
-            <input id="rgbd-misto-telefone" type="tel" required placeholder="Telefone obrigatório (+245...)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+            <input id="rgbd-misto-telefone" type="tel" placeholder="Número de contacto / Orange ou Telecel (+245...)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
           </div>
 
-          <div style="margin-bottom:10px;">
-            <input id="rgbd-misto-carga" type="text" required placeholder="Ponto de partida em Bissau e bagagem (obrigatório)..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          <div style="margin-bottom:12px;">
+            <input id="rgbd-misto-carga" type="text" placeholder="Bagagem / mercadoria / ponto de partida em Bissau..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
           </div>
 
-          <div id="rgbd-misto-erro" style="display:none;padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11px;font-weight:700;margin-bottom:10px;"></div>
-
-          <div id="rgbd-misto-resumo" style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;font-weight:800;margin-bottom:12px;"></div>
+          <div id="rgbd-misto-resumo" style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;font-weight:800;margin-bottom:12px;">
+            Preço fixo por lugar: 3 500 XOF · Total: 3 500 XOF
+          </div>
 
           <button id="rgbd-misto-confirmar" type="button" style="width:100%;border:none;border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#059669 0%,#047857 100%);color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:8px;">
             Confirmar Reserva Mista
@@ -8641,7 +8633,6 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       const selTipo = modal.querySelector("#rgbd-misto-tipo");
       const inpLugares = modal.querySelector("#rgbd-misto-lugares");
       const resumoEl = modal.querySelector("#rgbd-misto-resumo");
-      const erroEl = modal.querySelector("#rgbd-misto-erro");
 
       function atualizarResumo() {
         const rota = CONFIG_MISTO.rotas[parseInt(selRota.value, 10)] || CONFIG_MISTO.rotas[0];
@@ -8657,10 +8648,14 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       inpLugares.addEventListener("input", atualizarResumo);
       atualizarResumo();
 
-      modal.querySelector("#rgbd-fechar-misto").onclick = () => (modal.style.display = "none");
-      modal.querySelector("#rgbd-misto-cancelar").onclick = () => (modal.style.display = "none");
+      modal.querySelector("#rgbd-fechar-misto").onclick = () => {
+        modal.style.display = "none";
+      };
+      modal.querySelector("#rgbd-misto-cancelar").onclick = () => {
+        modal.style.display = "none";
+      };
 
-      modal.querySelector("#rgbd-misto-confirmar").onclick = async () => {
+      modal.querySelector("#rgbd-misto-confirmar").onclick = () => {
         const rota = CONFIG_MISTO.rotas[parseInt(selRota.value, 10)] || CONFIG_MISTO.rotas[0];
         const tipo = selTipo.value;
         const qtd = Math.max(1, parseInt(inpLugares.value, 10) || 1);
@@ -8670,21 +8665,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
         const contacto = (modal.querySelector("#rgbd-misto-telefone").value || "").trim();
         const carga = (modal.querySelector("#rgbd-misto-carga").value || "").trim();
 
-        if (!validarTelefoneGB(contacto)) {
-          erroEl.textContent = "Por favor, insira um número de telefone válido (+245...) para confirmar a reserva.";
-          erroEl.style.display = "block";
-          return;
-        }
-        if (carga.length < 3) {
-          erroEl.textContent = "Indique o ponto de partida em Bissau e se leva bagagem/mercadoria.";
-          erroEl.style.display = "block";
-          return;
-        }
-        erroEl.style.display = "none";
-
-        const codigo = gerarCodigoPedido("MISTO");
         const pedidoMisto = {
-          codigo_pedido: codigo,
           servico: "transporte_misto",
           tipo_veiculo: nomeTipoVeiculo(tipo),
           destino_regiao: rota.destino,
@@ -8697,36 +8678,30 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
           criado_em: new Date().toISOString()
         };
 
-        await registarPedidoNoSistema(pedidoMisto);
-
-        const msgCentral =
-          `*ROTA GB · NOVA RESERVA MISTA*\n` +
-          `Código: ${codigo}\n` +
-          `Destino: ${rota.destino}\n` +
-          `Veículo: ${nomeTipoVeiculo(tipo)}\n` +
-          `Lugares: ${qtd}\n` +
-          `Total: ${total.toLocaleString("pt-PT")} XOF\n` +
-          `Pagamento: ${pagamento}\n` +
-          `Partida/Carga: ${carga}\n` +
-          `Contacto: ${contacto}`;
+        window.__ROTAGB_ULTIMO_PEDIDO_MISTO = pedidoMisto;
+        try {
+          localStorage.setItem("rotagb_ultimo_pedido_misto", JSON.stringify(pedidoMisto));
+        } catch (_) {}
 
         modal.style.display = "none";
-        alert(`Reserva ${codigo} confirmada!\nDestino: ${rota.destino} (${qtd} lugar/bilhete)\nTotal: ${total.toLocaleString("pt-PT")} XOF`);
-        abrirWhatsAppCentral(msgCentral);
+        alert(
+          `Reserva de ${nomeTipoVeiculo(tipo)} para ${rota.destino} (${qtd} lugar/bilhete) confirmada — ${total.toLocaleString("pt-PT")} XOF.`
+        );
       };
     }
 
     modal.style.display = "flex";
   }
 
-  function sincronizarCartaoMisto() {
+  function inserirCartaoTransporteMisto() {
     const existente = document.getElementById("rgbd-cartao-transporte-misto");
     if (existente) {
       aplicarVisualCartaoMisto(existente);
       return;
     }
 
-    const grelhaVoos = Array.from(document.querySelectorAll("div, section")).find((el) => {
+    const candidatos = Array.from(document.querySelectorAll("div, section"));
+    const grelhaVoos = candidatos.find((el) => {
       const txt = (el.innerText || "").trim();
       return (
         txt.includes("Voos") &&
@@ -8737,27 +8712,38 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       );
     });
 
-    if (!grelhaVoos || !grelhaVoos.children[0]) return;
+    if (!grelhaVoos) return;
 
-    const cartao = grelhaVoos.children[0].cloneNode(true);
+    const modeloCartao = grelhaVoos.children[0];
+    if (!modeloCartao) return;
+
+    const cartaoBruto = modeloCartao.cloneNode(true);
+    const cartao = cartaoBruto.cloneNode(true);
     cartao.id = "rgbd-cartao-transporte-misto";
     cartao.style.cursor = "pointer";
     cartao.removeAttribute("onclick");
-    cartao.querySelectorAll("*").forEach((f) => f.removeAttribute("onclick"));
+
+    cartao.querySelectorAll("*").forEach((filho) => {
+      filho.removeAttribute("onclick");
+    });
 
     aplicarVisualCartaoMisto(cartao);
 
     const textos = Array.from(cartao.querySelectorAll("span, p, div, strong, b")).filter(
       (n) => n.children.length === 0 && (n.textContent || "").trim().length > 0
     );
-    if (textos.length > 0) textos[textos.length - 1].textContent = "Transp. Misto";
+    if (textos.length > 0) {
+      textos[textos.length - 1].textContent = "Transp. Misto";
+    }
 
     cartao.addEventListener(
       "click",
       (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+        if (typeof e.stopImmediatePropagation === "function") {
+          e.stopImmediatePropagation();
+        }
         abrirModalTransporteMisto();
       },
       true
@@ -8766,13 +8752,8 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     grelhaVoos.appendChild(cartao);
   }
 
-  sincronizarCartaoMisto();
-  setInterval(sincronizarCartaoMisto, 1500);
-
-  if (document.body && typeof MutationObserver !== "undefined") {
-    const obs = new MutationObserver(() => sincronizarCartaoMisto());
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
+  inserirCartaoTransporteMisto();
+   setInterval(inserirCartaoTransporteMisto, 1500);
 })();
 /* === MÓDULO PRODUÇÃO: CONVENIÊNCIA · MERCADO ROTA GB (VALIDAÇÃO + SUPABASE + CENTRAL) === */
 (function () {
