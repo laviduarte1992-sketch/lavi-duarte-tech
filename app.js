@@ -8399,13 +8399,12 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   executarCicloTocaToca();
   setInterval(executarCicloTocaToca, 500);
 })();
-/* === MÓDULO PRODUÇÃO: TRANSPORTE MISTO · REGIÕES (VALIDAÇÃO + SUPABASE + CENTRAL) · ROTA GB === */
+/* === MÓDULO PRODUÇÃO: TRANSPORTE MISTO · REGIÕES (IMAGEM FIXA + VALIDAÇÃO + SUPABASE + CENTRAL) === */
 (function () {
-  if (window.__rotaGBTransporteMistoProd_v7) return;
-  window.__rotaGBTransporteMistoProd_v7 = true;
+  if (window.__rotaGBTransporteMistoProd_v8) return;
+  window.__rotaGBTransporteMistoProd_v8 = true;
 
   const IMAGEM_MISTO_URL = "/img/transporte-misto.jpg";
-  // Coloque aqui o número WhatsApp oficial da Central ROTA GB (apenas dígitos com indicativo, ex: "245955000000")
   const WHATSAPP_CENTRAL_ROTAGB = "245955000000";
 
   const CONFIG_MISTO = {
@@ -8425,17 +8424,14 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   }
 
   function validarTelefoneGB(tel) {
-    const digitos = (tel || "").replace(/\D/g, "");
-    return digitos.length >= 7;
+    return (tel || "").replace(/\D/g, "").length >= 7;
   }
 
   async function registarPedidoNoSistema(payload) {
-    // 1. Dispara evento global para qualquer listener do app principal
     try {
       window.dispatchEvent(new CustomEvent("rotagb:novo_pedido", { detail: payload }));
     } catch (_) {}
 
-    // 2. Tenta gravar automaticamente se existir cliente Supabase global
     const sb = window.supabaseClient || window._supabase || window.sb;
     if (sb && typeof sb.from === "function") {
       try {
@@ -8455,7 +8451,6 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
       }
     }
 
-    // 3. Guarda histórico local seguro (apenas do próprio utilizador)
     try {
       const hist = JSON.parse(localStorage.getItem("rotagb_meus_pedidos") || "[]");
       hist.unshift(payload);
@@ -8488,6 +8483,7 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     svgIcon.setAttribute("viewBox", "0 0 80 56");
     svgIcon.setAttribute("width", "100%");
     svgIcon.setAttribute("height", "56");
+    svgIcon.dataset.mistoFallbackSvg = "1";
     svgIcon.style.cssText =
       "display:block;border-radius:10px;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);padding:6px;box-sizing:border-box;";
     svgIcon.innerHTML = `
@@ -8503,29 +8499,43 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   }
 
   function aplicarVisualCartaoMisto(cartao) {
-    if (!cartao || cartao.dataset.mistoVisualFixado === "1") return;
-    cartao.dataset.mistoVisualFixado = "1";
+    if (!cartao) return;
 
     const urlLimpa = (IMAGEM_MISTO_URL || "").trim();
     if (!urlLimpa) {
-      const media = cartao.querySelector("img, svg");
-      if (media) media.replaceWith(criarIconeAutocarroSvg());
+      if (!cartao.querySelector('svg[data-misto-fallback-svg="1"]')) {
+        const media = cartao.querySelector("img, svg");
+        if (media) media.replaceWith(criarIconeAutocarroSvg());
+      }
       return;
     }
 
-    const img = document.createElement("img");
-    img.alt = "Transporte Misto · Regiões";
-    img.style.cssText = "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
-    img.onerror = function () {
-      img.onerror = null;
-      if (img.parentElement) img.replaceWith(criarIconeAutocarroSvg());
-    };
+    let img = cartao.querySelector('img[data-misto-img="1"]');
+    if (!img) {
+      img = document.createElement("img");
+      img.dataset.mistoImg = "1";
+      img.alt = "Transporte Misto · Regiões";
+      img.style.cssText =
+        "width:100%;height:56px;object-fit:cover;border-radius:10px;display:block;";
 
-    const mediaAntiga = cartao.querySelector("img, svg");
-    if (mediaAntiga) mediaAntiga.replaceWith(img);
-    else cartao.prepend(img);
+      img.onerror = function () {
+        if (!img.dataset.retryOnce) {
+          img.dataset.retryOnce = "1";
+          img.src = `${urlLimpa}?v=${Date.now()}`;
+          return;
+        }
+        img.onerror = null;
+        if (img.parentElement) img.replaceWith(criarIconeAutocarroSvg());
+      };
 
-    img.src = urlLimpa;
+      const mediaAntiga = cartao.querySelector("img, svg");
+      if (mediaAntiga) mediaAntiga.replaceWith(img);
+      else cartao.prepend(img);
+
+      img.src = urlLimpa;
+    } else if (!img.getAttribute("src")) {
+      img.src = urlLimpa;
+    }
   }
 
   function fecharModaisTaxiInterferentes() {
@@ -8709,11 +8719,10 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     modal.style.display = "flex";
   }
 
-  const timerMisto = setInterval(() => {
+  function sincronizarCartaoMisto() {
     const existente = document.getElementById("rgbd-cartao-transporte-misto");
     if (existente) {
       aplicarVisualCartaoMisto(existente);
-      clearInterval(timerMisto);
       return;
     }
 
@@ -8755,8 +8764,15 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     );
 
     grelhaVoos.appendChild(cartao);
-    clearInterval(timerMisto);
-  }, 800);
+  }
+
+  sincronizarCartaoMisto();
+  setInterval(sincronizarCartaoMisto, 1500);
+
+  if (document.body && typeof MutationObserver !== "undefined") {
+    const obs = new MutationObserver(() => sincronizarCartaoMisto());
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
 })();
 /* === MÓDULO PRODUÇÃO: CONVENIÊNCIA · MERCADO ROTA GB (VALIDAÇÃO + SUPABASE + CENTRAL) === */
 (function () {
