@@ -10123,3 +10123,31 @@ function criarElementoImagemFarmacia(farmacia) {
   garantirBlocoPassageiro();
   setInterval(garantirBlocoPassageiro, 700);
 })();
+/* === MANTER APENAS UM BLOCO DE DADOS DO PASSAGEIRO (ROTA GB) === */
+(function () {
+  if (window.__rotaGBUnicoBlocoPax_v1) return;
+  window.__rotaGBUnicoBlocoPax_v1 = true;
+
+  function limparDuplicadosPassageiro() {
+    const blocos = Array.from(document.querySelectorAll("div")).filter((el) => {
+      const txt = (el.innerText || "").trim();
+      const temTitulo = txt.includes("Dados do Passageiro (para Bilhete Eletrónico)");
+      const temInputs = el.querySelectorAll("input").length >= 3;
+      return temTitulo && temInputs;
+    });
+
+    if (blocos.length <= 1) return;
+
+    // Mantém apenas o último bloco (mais próximo do botão Confirmar & Pagar Bilhete) e oculta os anteriores
+    const blocoManter = blocos[blocos.length - 1];
+    blocos.slice(0, -1).forEach((b) => {
+      // Evita esconder um contentor pai que englobe o bloco que queremos manter
+      if (!b.contains(blocoManter)) {
+        b.style.display = "none";
+      }
+    });
+  }
+
+  limparDuplicadosPassageiro();
+  setInterval(limparDuplicadosPassageiro, 400);
+})();
