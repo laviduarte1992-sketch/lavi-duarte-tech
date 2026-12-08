@@ -9380,10 +9380,10 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
-/* === ROTA GB · MÓDULO DE VOOS REAL (TARIFAS SUPABASE + PREÇOS AO ESCOLHER DESTINO) === */
+/* === ROTA GB · VOOS COM PREÇOS VÁLIDOS ANTES DOS DADOS DO PASSAGEIRO === */
 (function () {
-  if (window.__rotaGBVoosDinamicosSupabase) return;
-  window.__rotaGBVoosDinamicosSupabase = true;
+  if (window.__rotaGBVoosCorrigido_v2) return;
+  window.__rotaGBVoosCorrigido_v2 = true;
 
   const AEROPORTOS = [
     { codigo: "OXB", nome: "Aeroporto Osvaldo Vieira (OXB)" },
@@ -9394,6 +9394,12 @@ function criarElementoImagemFarmacia(farmacia) {
     { codigo: "LFW", nome: "Lomé — Gnassingbé Eyadéma (LFW)" },
     { codigo: "ORY", nome: "Paris — Orly / CDG (ORY)" },
     { codigo: "MAD", nome: "Madrid — Barajas (MAD)" },
+  ];
+
+  const TARIFAS_PADRAO = [
+    { companhia: "Royal Air Maroc", numero_voo: "AT 578", partida: "04:20", chegada: "13:15", duracao: "7h 55m", escala: "1 escala (CMN)", bagagem: "2× 23kg incluídas", preco_base_xof: 230000 },
+    { companhia: "EuroAtlantic Airways", numero_voo: "YU 308", partida: "22:30", chegada: "04:05+1", duracao: "4h 35m", escala: "Direto", bagagem: "1× 23kg incluída", preco_base_xof: 245000 },
+    { companhia: "TAP Air Portugal", numero_voo: "TP 1492", partida: "23:45", chegada: "05:10+1", duracao: "4h 25m", escala: "Direto", bagagem: "1× 23kg incluída", preco_base_xof: 265000 },
   ];
 
   function obterSupabase() {
@@ -9412,55 +9418,85 @@ function criarElementoImagemFarmacia(farmacia) {
     return null;
   }
 
+  function numeroSeguro(val, fallback) {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  }
+
   function arredondarXOF(v) {
-    return Math.round(v / 500) * 500;
+    const seguro = numeroSeguro(v, 230000);
+    return Math.round(seguro / 500) * 500;
   }
 
   function moedaXOF(v) {
     return arredondarXOF(v).toLocaleString("pt-PT") + " XOF";
   }
 
-  // Variação tarifária real por dia da semana e procura da data
+  function etiquetaK(v) {
+    const seguro = arredondarXOF(v);
+    return Math.round(seguro / 1000) + "k";
+  }
+
   function fatorData(iso) {
     if (!iso) return 1.0;
     const d = new Date(iso + "T12:00:00");
     if (isNaN(d.getTime())) return 1.0;
     const sem = [1.14, 0.91, 0.86, 0.93, 1.03, 1.19, 1.16][d.getDay()] || 1.0;
     const osc = ((d.getDate() % 5) - 2) * 0.03;
-    return Math.max(0.80, sem + osc);
+    const f = sem + osc;
+    return Number.isFinite(f) && f > 0.5 ? Math.max(0.80, f) : 1.0;
   }
 
   function somarDias(iso, delta) {
     const d = iso ? new Date(iso + "T12:00:00") : new Date();
+    if (isNaN(d.getTime())) {
+      const agora = new Date();
+      agora.setDate(agora.getDate() + delta);
+      return agora.toISOString().split("T")[0];
+    }
     d.setDate(d.getDate() + delta);
     return d.toISOString().split("T")[0];
   }
 
   function labelDia(iso) {
     const d = new Date(iso + "T12:00:00");
+    if (isNaN(d.getTime())) return "Data";
     const dias = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
     return `${dias[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
   }
 
-  async function buscarTarifasSupabase(orig, dest) {
+  async function buscarTarifas(orig, dest) {
     const sb = obterSupabase();
-    if (!sb) return [];
+    if (!sb) return TARIFAS_PADRAO;
 
-    // Procura rota direta (OXB -> LIS) ou inversa (LIS -> OXB)
-    const { data, error } = await sb
-      .from("tarifas_voos")
-      .select("*")
-      .eq("ativo", true)
-      .or(`and(origem.eq.${orig},destino.eq.${dest}),and(origem.eq.${dest},destino.eq.${orig})`)
-      .order("preco_base_xof", { ascending: true });
+    try {
+      const { data, error } = await sb
+        .from("tarifas_voos")
+        .select("*")
+        .eq("ativo", true)
+        .or(`and(origem.eq.${orig},destino.eq.${dest}),and(origem.eq.${dest},destino.eq.${orig})`);
 
-    if (error || !data || data.length === 0) {
-      return [
-        { companhia: "Royal Air Maroc", numero_voo: "AT 578", partida: "04:20", chegada: "13:15", duracao: "7h 55m", escala: "1 escala", bagagem: "2× 23kg incluídas", preco_base_xof: 235000 },
-        { companhia: "TAP Air Portugal", numero_voo: "TP 1492", partida: "23:45", chegada: "05:10+1", duracao: "4h 25m", escala: "Direto", bagagem: "1× 23kg incluída", preco_base_xof: 260000 },
-      ];
+      if (error || !Array.isArray(data) || data.length === 0) {
+        return TARIFAS_PADRAO;
+      }
+
+      const validas = data
+        .map((row) => ({
+          companhia: row.companhia || "Companhia Aérea",
+          numero_voo: row.numero_voo || "VO 100",
+          partida: row.partida || "04:20",
+          chegada: row.chegada || "13:15",
+          duracao: row.duracao || "7h 30m",
+          escala: row.escala || "1 escala",
+          bagagem: row.bagagem || "1× 23kg incluída",
+          preco_base_xof: numeroSeguro(row.preco_base_xof, 235000),
+        }))
+        .sort((a, b) => a.preco_base_xof - b.preco_base_xof);
+
+      return validas.length > 0 ? validas : TARIFAS_PADRAO;
+    } catch (_) {
+      return TARIFAS_PADRAO;
     }
-    return data;
   }
 
   function iniciarModalVoos() {
@@ -9502,7 +9538,7 @@ function criarElementoImagemFarmacia(farmacia) {
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <span style="font-weight:800;font-size:15px;color:#0f172a;">✈️ Pesquisa Inteligente de Voos</span>
-        <span style="background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">Tarifas Dinâmicas</span>
+        <span style="background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">Preços por Dia</span>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
@@ -9562,7 +9598,7 @@ function criarElementoImagemFarmacia(farmacia) {
       <div id="rgb-d-dias" style="margin-top:8px;"></div>
       <div id="rgb-d-res" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
         <div style="padding:12px;background:#eff6ff;border:1px dashed #60a5fa;border-radius:12px;color:#1e40af;font-size:12px;text-align:center;">
-          👆 Selecione o <strong>Destino</strong> acima para carregar automaticamente os preços de vários dias.
+          👆 Escolhe o <strong>Destino</strong> para ver os preços de diferentes dias e escolher o voo antes dos dados pessoais.
         </div>
       </div>
       <div id="rgb-d-sel" style="display:none;margin-top:10px;padding:11px;border-radius:12px;background:#ecfdf5;border:1px solid #34d399;color:#065f46;font-size:12px;"></div>
@@ -9620,11 +9656,12 @@ function criarElementoImagemFarmacia(farmacia) {
     });
 
     function calcularPreco(baseXof, iso) {
-      const pax = Number(selPax.value || 1);
-      const cls = Number(selCls.value || 1);
+      const base = numeroSeguro(baseXof, 230000);
+      const pax = numeroSeguro(selPax.value, 1);
+      const cls = numeroSeguro(selCls.value, 1);
       const iv = idaVolta ? 1.85 : 1.0;
       const dt = fatorData(iso);
-      return arredondarXOF(baseXof * dt * iv * cls * pax);
+      return arredondarXOF(base * dt * iv * cls * pax);
     }
 
     async function carregarERenderizar(recarregarBD) {
@@ -9633,7 +9670,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
       if (!dest) {
         diasDiv.innerHTML = "";
-        resDiv.innerHTML = `<div style="padding:12px;background:#eff6ff;border:1px dashed #60a5fa;border-radius:12px;color:#1e40af;font-size:12px;text-align:center;">👆 Selecione o <strong>Destino</strong> acima para carregar automaticamente os preços de vários dias.</div>`;
+        resDiv.innerHTML = `<div style="padding:12px;background:#eff6ff;border:1px dashed #60a5fa;border-radius:12px;color:#1e40af;font-size:12px;text-align:center;">👆 Escolhe o <strong>Destino</strong> para ver os preços de diferentes dias e escolher o voo antes dos dados pessoais.</div>`;
         return;
       }
 
@@ -9644,12 +9681,12 @@ function criarElementoImagemFarmacia(farmacia) {
       }
 
       if (recarregarBD || tarifasAtuais.length === 0) {
-        resDiv.innerHTML = `<div style="padding:12px;background:#f1f5f9;border-radius:10px;font-size:12px;text-align:center;color:#334155;">⏳ A consultar preços para ${orig} → ${dest}...</div>`;
-        tarifasAtuais = await buscarTarifasSupabase(orig, dest);
+        resDiv.innerHTML = `<div style="padding:12px;background:#f1f5f9;border-radius:10px;font-size:12px;text-align:center;color:#334155;">⏳ A carregar preços para ${orig} → ${dest}...</div>`;
+        tarifasAtuais = await buscarTarifas(orig, dest);
       }
 
       const baseData = inpIda.value || hojeISO;
-      const menorBase = Math.min(...tarifasAtuais.map((t) => Number(t.preco_base_xof)));
+      const menorBase = Math.min(...tarifasAtuais.map((t) => numeroSeguro(t.preco_base_xof, 230000)));
 
       const dias = [-2, -1, 0, 1, 2].map((d) => {
         const dt = somarDias(baseData, d);
@@ -9669,7 +9706,7 @@ function criarElementoImagemFarmacia(farmacia) {
               return `
                 <button type="button" data-d="${o.data}" style="padding:6px 3px;border-radius:8px;border:${bd};background:${bg};color:${fg};cursor:pointer;text-align:center;">
                   <div style="font-size:10px;font-weight:700;">${labelDia(o.data)}</div>
-                  <div style="font-size:10px;font-weight:800;margin-top:2px;">${Math.round(o.preco / 1000)}k</div>
+                  <div style="font-size:11px;font-weight:800;margin-top:2px;">${etiquetaK(o.preco)}</div>
                   ${best && !o.ativa ? `<div style="font-size:8px;font-weight:800;color:#059669;">MELHOR</div>` : ""}
                 </button>
               `;
@@ -9685,12 +9722,12 @@ function criarElementoImagemFarmacia(farmacia) {
         });
       });
 
-      const pax = Number(selPax.value || 1);
-      const clsNome = Number(selCls.value) > 1 ? "Executiva" : "Económica";
+      const pax = numeroSeguro(selPax.value, 1);
+      const clsNome = numeroSeguro(selCls.value, 1) > 1 ? "Executiva" : "Económica";
 
       resDiv.innerHTML = tarifasAtuais
         .map((cia, idx) => {
-          const total = calcularPreco(Number(cia.preco_base_xof), baseData);
+          const total = calcularPreco(cia.preco_base_xof, baseData);
           return `
             <div style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -9718,8 +9755,8 @@ function criarElementoImagemFarmacia(farmacia) {
 
       resDiv.querySelectorAll("button[data-idx]").forEach((b) => {
         b.addEventListener("click", () => {
-          const cia = tarifasAtuais[Number(b.getAttribute("data-idx"))];
-          const total = calcularPreco(Number(cia.preco_base_xof), baseData);
+          const cia = tarifasAtuais[Number(b.getAttribute("data-idx"))] || TARIFAS_PADRAO[0];
+          const total = calcularPreco(cia.preco_base_xof, baseData);
           const resumo = `${cia.companhia} (${cia.numero_voo}) | ${orig} → ${dest} | Ida: ${baseData}${idaVolta ? " | Volta: " + inpVolta.value : ""} | ${pax} pax (${clsNome}) | Total: ${moedaXOF(total)}`;
 
           vooAtivo = {
@@ -9756,7 +9793,7 @@ function criarElementoImagemFarmacia(farmacia) {
           ev.stopImmediatePropagation();
 
           if (!selDest.value) {
-            alert("Escolha primeiro o aeroporto de destino.");
+            alert("Escolhe primeiro o aeroporto de destino para ver os preços e voos.");
             selDest.focus();
             return;
           }
@@ -9777,10 +9814,11 @@ function criarElementoImagemFarmacia(farmacia) {
             return;
           }
 
-          const ciaAtual = vooAtivo ? vooAtivo.cia : tarifasAtuais[0];
+          const lista = tarifasAtuais.length > 0 ? tarifasAtuais : TARIFAS_PADRAO;
+          const ciaAtual = vooAtivo ? vooAtivo.cia : lista[0];
           const totalXof = vooAtivo
             ? vooAtivo.totalXof
-            : calcularPreco(Number(ciaAtual.preco_base_xof), inpIda.value || hojeISO);
+            : calcularPreco(ciaAtual.preco_base_xof, inpIda.value || hojeISO);
           const codigoReserva = "RGB-" + Math.floor(100000 + Math.random() * 900000);
 
           const selectPag = form.querySelector("select");
@@ -9798,11 +9836,11 @@ function criarElementoImagemFarmacia(farmacia) {
             destino: selDest.value,
             tipo_viagem: idaVolta ? "ida_volta" : "so_ida",
             data_ida: inpIda.value || hojeISO,
-            data_volta: idaVolta ? inpVolta.value || voltaISO : null,
+            data_volta: idaVolta ? (inpVolta.value || voltaISO) : null,
             companhia: ciaAtual.companhia,
             numero_voo: ciaAtual.numero_voo,
-            classe: Number(selCls.value) > 1 ? "Executiva" : "Económica",
-            passageiros: Number(selPax.value || 1),
+            classe: numeroSeguro(selCls.value, 1) > 1 ? "Executiva" : "Económica",
+            passageiros: numeroSeguro(selPax.value, 1),
             valor_total_xof: totalXof,
             passageiro_nome: nome,
             passageiro_documento: doc,
