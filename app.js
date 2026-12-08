@@ -9380,20 +9380,20 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
-/* === ROTA GB · VOOS ESTILO BOOKING (MOLDURA ROTA GB + SUPABASE) === */
+/* === ROTA GB · VOOS ESTILO BOOKING REFINADO (MOLDURA ROTA GB + SUPABASE) === */
 (function () {
-  if (window.__rotaGBVoosBookingEstilo) return;
-  window.__rotaGBVoosBookingEstilo = true;
+  if (window.__rotaGBVoosBookingRefinado) return;
+  window.__rotaGBVoosBookingRefinado = true;
 
   const AEROPORTOS = [
-    { codigo: "OXB", nome: "OXB · Bissau (Aeroporto Osvaldo Vieira)" },
-    { codigo: "LIS", nome: "LIS · Lisboa (Humberto Delgado)" },
-    { codigo: "OPO", nome: "OPO · Porto (Francisco Sá Carneiro)" },
-    { codigo: "CMN", nome: "CMN · Casablanca (Mohammed V)" },
-    { codigo: "DSS", nome: "DSS · Dakar (Blaise Diagne)" },
-    { codigo: "LFW", nome: "LFW · Lomé (Gnassingbé Eyadéma)" },
-    { codigo: "ORY", nome: "ORY · Paris (Orly / CDG)" },
-    { codigo: "MAD", nome: "MAD · Madrid (Barajas)" },
+    { codigo: "OXB", nome: "OXB · Bissau — Osvaldo Vieira" },
+    { codigo: "LIS", nome: "LIS · Lisboa — Humberto Delgado" },
+    { codigo: "OPO", nome: "OPO · Porto — Sá Carneiro" },
+    { codigo: "CMN", nome: "CMN · Casablanca — Mohammed V" },
+    { codigo: "DSS", nome: "DSS · Dakar — Blaise Diagne" },
+    { codigo: "LFW", nome: "LFW · Lomé — Gnassingbé" },
+    { codigo: "ORY", nome: "ORY · Paris — Orly / CDG" },
+    { codigo: "MAD", nome: "MAD · Madrid — Barajas" },
   ];
 
   const TARIFAS_PADRAO = [
@@ -9559,7 +9559,7 @@ function criarElementoImagemFarmacia(farmacia) {
       <div style="background:#f8fafc;border:2px solid #f59e0b;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
         <div style="background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;">
           <div style="font-size:10px;font-weight:700;color:#64748b;">ORIGEM</div>
-          <select id="rgb-b-orig" style="width:100%;border:none;background:transparent;font-size:13px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
+          <select id="rgb-b-orig" style="width:100%;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
             ${AEROPORTOS.map((a) => `<option value="${a.codigo}" ${a.codigo === "OXB" ? "selected" : ""}>${a.nome}</option>`).join("")}
           </select>
         </div>
@@ -9568,7 +9568,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
         <div style="background:#fff;border:1.5px solid #0284c7;border-radius:9px;padding:7px 10px;">
           <div style="font-size:10px;font-weight:700;color:#0369a1;">DESTINO *</div>
-          <select id="rgb-b-dest" style="width:100%;border:none;background:transparent;font-size:13px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
+          <select id="rgb-b-dest" style="width:100%;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
             <option value="" selected>Escolher destino...</option>
             ${AEROPORTOS.map((a) => `<option value="${a.codigo}">${a.nome}</option>`).join("")}
           </select>
@@ -9612,7 +9612,7 @@ function criarElementoImagemFarmacia(farmacia) {
         </div>
       </div>
 
-      <div id="rgb-b-sel" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;color:#166534;font-size:12px;"></div>
+      <div id="rgb-b-sel" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1.5px solid #22c55e;color:#166534;font-size:12px;"></div>
 
       <div id="rgb-b-pax-box" style="margin-top:12px;padding:12px;border-radius:12px;background:#ffffff;border:1.5px solid #0284c7;">
         <div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:8px;">Dados do passageiro</div>
@@ -9750,11 +9750,12 @@ function criarElementoImagemFarmacia(farmacia) {
           .map((cia, idx) => {
             const total = calcularPreco(cia.preco_base_xof, baseData);
             const eDireto = (cia.escala || "").toLowerCase().includes("direto");
+            const selecionado = vooAtivo && vooAtivo.indice === idx && vooAtivo.orig === orig && vooAtivo.dest === dest;
             return `
-              <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#475569;">
-                  <span style="font-weight:700;color:#0f172a;">${cia.companhia} · ${cia.numero_voo}</span>
-                  <span>Bagagem: <strong>${cia.bagagem}</strong> · ${clsNome}</span>
+              <div style="background:${selecionado ? "#f0f9ff" : "#ffffff"};border:${selecionado ? "2px solid #0284c7" : "1px solid #cbd5e1"};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#475569;">
+                  <span style="font-weight:800;color:#0f172a;white-space:nowrap;">${cia.companhia} · ${cia.numero_voo}</span>
+                  <span style="background:#f1f5f9;color:#334155;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;">${cia.bagagem} · ${clsNome}</span>
                 </div>
 
                 <div style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;">
@@ -9781,8 +9782,8 @@ function criarElementoImagemFarmacia(farmacia) {
                     <div style="font-size:10px;color:#64748b;">${isIdaVolta() ? "Ida e volta" : "Só ida"} · ${pax} pax</div>
                     <div style="font-size:16px;font-weight:900;color:#0f172a;">${moedaXOF(total)}</div>
                   </div>
-                  <button type="button" data-idx="${idx}" style="padding:9px 14px;border-radius:9px;border:1px solid #0284c7;background:#0284c7;color:#ffffff;font-weight:700;font-size:12px;cursor:pointer;">
-                    Selecionar voo
+                  <button type="button" data-idx="${idx}" style="padding:9px 14px;border-radius:9px;border:1px solid ${selecionado ? "#15803d" : "#0284c7"};background:${selecionado ? "#16a34a" : "#0284c7"};color:#ffffff;font-weight:700;font-size:12px;cursor:pointer;">
+                    ${selecionado ? "✓ Voo escolhido" : "Selecionar voo"}
                   </button>
                 </div>
               </div>
@@ -9792,11 +9793,13 @@ function criarElementoImagemFarmacia(farmacia) {
 
       resDiv.querySelectorAll("button[data-idx]").forEach((b) => {
         b.addEventListener("click", () => {
-          const cia = voosVisiveis[Number(b.getAttribute("data-idx"))] || TARIFAS_PADRAO[0];
+          const idx = Number(b.getAttribute("data-idx"));
+          const cia = voosVisiveis[idx] || TARIFAS_PADRAO[0];
           const total = calcularPreco(cia.preco_base_xof, baseData);
           const resumo = `${cia.companhia} (${cia.numero_voo}) · ${orig} → ${dest} · ${baseData}${isIdaVolta() ? " / " + inpVolta.value : ""} · ${pax} pax (${clsNome}) · ${moedaXOF(total)}`;
 
           vooAtivo = {
+            indice: idx,
             cia,
             orig,
             dest,
@@ -9810,13 +9813,22 @@ function criarElementoImagemFarmacia(farmacia) {
 
           selDiv.style.display = "block";
           selDiv.innerHTML = `<strong>Voo selecionado:</strong> ${resumo}`;
+          carregarERenderizar(false);
           box.querySelector("#rgb-b-nome").focus();
         });
       });
     }
 
-    selOrig.addEventListener("change", () => carregarERenderizar(true));
-    selDest.addEventListener("change", () => carregarERenderizar(true));
+    selOrig.addEventListener("change", () => {
+      vooAtivo = null;
+      selDiv.style.display = "none";
+      carregarERenderizar(true);
+    });
+    selDest.addEventListener("change", () => {
+      vooAtivo = null;
+      selDiv.style.display = "none";
+      carregarERenderizar(true);
+    });
     [inpIda, inpVolta, selPax, selCls].forEach((el) =>
       el.addEventListener("change", () => carregarERenderizar(false))
     );
