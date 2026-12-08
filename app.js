@@ -9256,3 +9256,127 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   repararImagensFarmacias();
   setInterval(repararImagensFarmacias, 1000);
 })();
+/* === DADOS CENTRALIZADOS: 8 FARMÁCIAS PRINCIPAIS EM BISSAU (ROTA GB) === */
+const IMAGEM_FARMACIA_PADRAO =
+  "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=900&q=80";
+
+const FARMACIAS_BISSAU = [
+  {
+    id: "farmacia-mocambique",
+    nome: "Farmácia Moçambique",
+    horario: "Seg–Sex: 08h–21h · Sáb: 08h–14h",
+    zona: "Rua Moçambique × Angola, Bissau",
+    destaque: "Referência em Bissau · Teste de paludismo na hora",
+    telefone: "+245 955 131 313",
+    imagem:
+      "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+  {
+    id: "farmacia-municipal",
+    nome: "Farmácia Municipal",
+    horario: "Seg–Sex: 08h–19h · Sáb: 08h–13h",
+    zona: "Av. Pansau Na Isna, Bissau",
+    destaque: "Próxima ao eixo hospitalar de Bissau",
+    telefone: "+245 955 850 085",
+    imagem:
+      "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+  {
+    id: "farmacia-portuguesa",
+    nome: "Farmácia Portuguesa",
+    horario: "Seg–Sáb: 08h–20h",
+    zona: "Av. Amílcar Cabral / Rua Justino Lopes",
+    destaque: "Medicamentos & cuidados diários",
+    telefone: "+245 955 942 994",
+    imagem:
+      "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+  {
+    id: "farmacia-nur-din",
+    nome: "Farmácia Nur-Din",
+    horario: "Seg–Sex: 08h–21h · Sáb: 08h–13h",
+    zona: "Praça / Rotunda de Amura, Bissau",
+    destaque: "Zona central com acesso rápido",
+    telefone: "+245 955 924 145",
+    imagem:
+      "https://images.unsplash.com/photo-1550572017-edd951aa8f72?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+  {
+    id: "farmacias-de-caracol",
+    nome: "Farmácias de Caracol",
+    horario: "Todos os dias: 08h–23h",
+    zona: "Rotunda de Caracol, Bissau",
+    destaque: "Horário alargado até às 23h",
+    telefone: "+245 956 330 015",
+    imagem:
+      "https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+  {
+    id: "farmacia-central-24h",
+    nome: "Farmácia Central Bissau — Urgência 24h",
+    horario: "24 Horas",
+    zona: "Centro da Cidade, Bissau",
+    destaque: "Urgências & medicamentos essenciais",
+    telefone: "+245 955 555 112",
+    imagem:
+      "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+  {
+    id: "farmacia-bandim",
+    nome: "Farmácia do Bandim",
+    horario: "Seg–Sáb: 08h–20h",
+    zona: "Zona de Bandim, Bissau",
+    destaque: "Acesso rápido para a zona sul e mercados",
+    telefone: "+245 966 663 128",
+    imagem:
+      "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+  {
+    id: "farmacia-antar-guia",
+    nome: "Farmácia Antula / Guia",
+    horario: "Seg–Sáb: 08h–20h",
+    zona: "Eixo de Antula, Bissau",
+    destaque: "Apoio diário a famílias e bairros periféricos",
+    telefone: "+245 955 410 220",
+    imagem:
+      "https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=900&q=80",
+    fallback: IMAGEM_FARMACIA_PADRAO,
+  },
+];
+/* === RENDERIZAÇÃO BLINDADA DOS CARTÕES DE FARMÁCIAS === */
+function criarElementoImagemFarmacia(farmacia) {
+  const img = document.createElement("img");
+  img.alt = farmacia.nome;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.style.width = "100%";
+  img.style.height = "150px";
+  img.style.objectFit = "cover";
+  img.style.borderRadius = "12px";
+  img.style.display = "block";
+  img.style.backgroundColor = "#eef2f6";
+
+  let tentativasFallback = 0;
+
+  img.onerror = function () {
+    tentativasFallback += 1;
+    if (tentativasFallback === 1 && farmacia.fallback && img.src !== farmacia.fallback) {
+      img.src = farmacia.fallback;
+    } else if (tentativasFallback === 2 && img.src !== IMAGEM_FARMACIA_PADRAO) {
+      img.src = IMAGEM_FARMACIA_PADRAO;
+    } else {
+      // Último recurso visual: mantém bloco limpo sem ícone [?] partido
+      img.style.display = "none";
+    }
+  };
+
+  img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
+  return img;
+}
