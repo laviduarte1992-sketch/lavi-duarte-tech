@@ -9380,10 +9380,10 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
-/* === ROTA GB · MÓDULO DE VOOS ÚNICO E DEFINITIVO === */
+/* === ROTA GB · MÓDULO DE VOOS REAL (SUPABASE RESERVAS_VOOS) === */
 (function () {
-  if (window.__rotaGBVoosDefinitivo) return;
-  window.__rotaGBVoosDefinitivo = true;
+  if (window.__rotaGBVoosRealSupabase) return;
+  window.__rotaGBVoosRealSupabase = true;
 
   const AEROPORTOS = [
     { codigo: "OXB", nome: "Aeroporto Osvaldo Vieira (OXB)" },
@@ -9447,6 +9447,27 @@ function criarElementoImagemFarmacia(farmacia) {
     },
   };
 
+  function obterSupabase() {
+    const candidatos = [
+      window.supabaseClient,
+      window.sb,
+      window.supabaseInstance,
+      window.db,
+    ];
+    for (const c of candidatos) {
+      if (c && typeof c.from === "function") return c;
+    }
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      const url = window.SUPABASE_URL || window.supabaseUrl;
+      const key = window.SUPABASE_ANON_KEY || window.supabaseAnonKey || window.SUPABASE_KEY;
+      if (url && key) {
+        window.__rgbSupabaseClient = window.__rgbSupabaseClient || window.supabase.createClient(url, key);
+        return window.__rgbSupabaseClient;
+      }
+    }
+    return null;
+  }
+
   function arredondarXOF(v) {
     return Math.round(v / 500) * 500;
   }
@@ -9490,7 +9511,6 @@ function criarElementoImagemFarmacia(farmacia) {
   }
 
   function iniciarModalVoos() {
-    // Só atua quando o modal de Voos está aberto (identificado pelo botão "Confirmar & Pagar Bilhete")
     const btnPagar = Array.from(document.querySelectorAll("button")).find((b) =>
       (b.textContent || "").includes("Confirmar & Pagar Bilhete")
     );
@@ -9499,7 +9519,6 @@ function criarElementoImagemFarmacia(farmacia) {
     const form = btnPagar.closest("form") || btnPagar.parentElement;
     if (!form) return;
 
-    // Esconde a caixa antiga de táxi (1500 XOF) apenas dentro deste formulário
     Array.from(form.querySelectorAll("div, label")).forEach((el) => {
       if (el.closest("#rgb-voos-definitivo")) return;
       const t = (el.innerText || "").trim();
@@ -9510,7 +9529,6 @@ function criarElementoImagemFarmacia(farmacia) {
 
     if (document.getElementById("rgb-voos-definitivo")) return;
 
-    // Esconde apenas os inputs/selects antigos do formulário de voo (sem tocar no cabeçalho/ícone do avião)
     Array.from(form.children).forEach((filho) => {
       const txt = filho.innerText || "";
       const temPagamento = txt.includes("Método de Pagamento") || txt.includes("Confirmar & Pagar Bilhete") || txt.includes("Cancelar");
@@ -9530,7 +9548,7 @@ function criarElementoImagemFarmacia(farmacia) {
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <span style="font-weight:800;font-size:15px;color:#0f172a;">✈️ Pesquisa Inteligente de Voos</span>
-        <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">E-Ticket Automático</span>
+        <span style="background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">Reserva Supabase</span>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
@@ -9740,7 +9758,19 @@ function criarElementoImagemFarmacia(farmacia) {
           const total = arredondarXOF(rota.base * dt * iv * cls * pax * cia.fator);
           const resumo = `${cia.nome} (${cia.voo}) | ${orig} → ${dest} | Ida: ${baseData}${idaVolta ? " | Volta: " + inpVolta.value : ""} | ${pax} pax (${clsNome}) | Total: ${moedaXOF(total)}`;
 
-          vooAtivo = { resumo };
+          vooAtivo = {
+            cia,
+            orig,
+            dest,
+            dataIda: baseData,
+            dataVolta: idaVolta ? inpVolta.value || null : null,
+            pax,
+            classe: clsNome,
+            totalXof: total,
+            totalFormatado: moedaXOF(total),
+            resumo,
+          };
+
           selDiv.style.display = "block";
           selDiv.innerHTML = `<strong>✅ Voo Selecionado:</strong><br/>${resumo}`;
           box.querySelector("#rgb-d-nome").focus();
@@ -9751,39 +9781,92 @@ function criarElementoImagemFarmacia(farmacia) {
     [selOrig, selDest, inpIda, inpVolta, selPax, selCls].forEach((el) => el.addEventListener("change", render));
     box.querySelector("#rgb-d-buscar").addEventListener("click", render);
 
-    if (!btnPagar.dataset.definitivoBound) {
-      btnPagar.dataset.definitivoBound = "1";
+    if (!btnPagar.dataset.supabaseBound) {
+      btnPagar.dataset.supabaseBound = "1";
       btnPagar.addEventListener(
         "click",
-        function (ev) {
+        async function (ev) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+
           const nome = (box.querySelector("#rgb-d-nome").value || "").trim();
           const doc = (box.querySelector("#rgb-d-doc").value || "").trim();
           const email = (box.querySelector("#rgb-d-email").value || "").trim();
           const tel = (box.querySelector("#rgb-d-tel").value || "").trim();
 
           if (!nome || !doc || !email || !tel) {
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
             alert("Preencha Nome completo, Passaporte/BI, E-mail e Telemóvel/WhatsApp do passageiro.");
             return;
           }
 
-          const pnr = "RGB-" + Math.floor(100000 + Math.random() * 900000);
-          const numTicket = "957-" + Math.floor(1000000000 + Math.random() * 8999999999);
-          const emissao = new Date().toLocaleString("pt-PT");
-          const infoVoo = vooAtivo ? vooAtivo.resumo : `${selOrig.value} → ${selDest.value} (${inpIda.value})`;
+          const sb = obterSupabase();
+          if (!sb) {
+            alert("Ligação ao Supabase não encontrada na página. Verifica a inicialização do Supabase no projeto.");
+            return;
+          }
+
+          const rotaFallback = obterRota(selOrig.value, selDest.value);
+          const ciaAtual = vooAtivo ? vooAtivo.cia : rotaFallback.companhias[0];
+          const totalXof = vooAtivo ? vooAtivo.totalXof : precoDia(inpIda.value || hojeISO);
+          const codigoReserva = "RGB-" + Math.floor(100000 + Math.random() * 900000);
+
+          const selectPag = form.querySelector("select");
+          const inputConta = form.querySelector('input[type="text"], input[type="tel"]');
+          const metodoPag = selectPag ? selectPag.value : "Mobile Money (Orange / Telecel)";
+          const contaPag = inputConta ? inputConta.value : null;
+
+          btnPagar.disabled = true;
+          const textoOriginal = btnPagar.textContent;
+          btnPagar.textContent = "A guardar reserva no Supabase...";
+
+          const payload = {
+            codigo_reserva: codigoReserva,
+            origem: selOrig.value,
+            destino: selDest.value,
+            tipo_viagem: idaVolta ? "ida_volta" : "so_ida",
+            data_ida: inpIda.value || hojeISO,
+            data_volta: idaVolta ? (inpVolta.value || voltaISO) : null,
+            companhia: ciaAtual.nome,
+            numero_voo: ciaAtual.voo,
+            classe: Number(selCls.value) > 1 ? "Executiva" : "Económica",
+            passageiros: Number(selPax.value || 1),
+            valor_total_xof: totalXof,
+            passageiro_nome: nome,
+            passageiro_documento: doc,
+            passageiro_email: email,
+            passageiro_whatsapp: tel,
+            metodo_pagamento: metodoPag,
+            conta_pagamento: contaPag,
+            status_pagamento: "pendente",
+            status_emissao: "aguardando_emissao",
+          };
+
+          const { data, error } = await sb.from("reservas_voos").insert([payload]).select().single();
+
+          btnPagar.disabled = false;
+          btnPagar.textContent = textoOriginal;
+
+          if (error) {
+            console.error("Erro ao guardar reserva_voos:", error);
+            alert("Erro ao guardar reserva no Supabase: " + error.message);
+            return;
+          }
+
+          const infoVoo = vooAtivo
+            ? vooAtivo.resumo
+            : `${ciaAtual.nome} (${ciaAtual.voo}) | ${selOrig.value} → ${selDest.value} | Ida: ${payload.data_ida} | Total: ${moedaXOF(totalXof)}`;
 
           ticketDiv.style.display = "block";
           ticketDiv.innerHTML = `
             <div style="background:#0f172a;color:#fff;border-radius:16px;overflow:hidden;border:2px solid #0284c7;">
               <div style="background:#0284c7;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
                 <div>
-                  <div style="font-size:10px;font-weight:700;">ROTA GB · BILHETE ELETRÓNICO</div>
-                  <div style="font-size:16px;font-weight:900;">E-TICKET EMITIDO</div>
+                  <div style="font-size:10px;font-weight:700;">ROTA GB · PEDIDO REGISTADO NA BASE DE DADOS</div>
+                  <div style="font-size:15px;font-weight:900;">RESERVA CRIADA (PAGAMENTO PENDENTE)</div>
                 </div>
                 <div style="text-align:right;">
-                  <div style="font-size:10px;">PNR</div>
-                  <div style="font-size:14px;font-weight:900;background:#fff;color:#0f172a;padding:2px 8px;border-radius:6px;">${pnr}</div>
+                  <div style="font-size:10px;">CÓDIGO</div>
+                  <div style="font-size:14px;font-weight:900;background:#fff;color:#0f172a;padding:2px 8px;border-radius:6px;">${data.codigo_reserva}</div>
                 </div>
               </div>
               <div style="padding:14px;font-size:12px;display:flex;flex-direction:column;gap:8px;">
@@ -9791,20 +9874,19 @@ function criarElementoImagemFarmacia(farmacia) {
                   <div style="color:#94a3b8;font-size:10px;">PASSAGEIRO</div>
                   <div style="font-weight:800;font-size:14px;">${nome.toUpperCase()}</div>
                   <div style="color:#cbd5e1;font-size:11px;">Doc: ${doc} · Tel: ${tel}</div>
-                  <div style="color:#38bdf8;font-size:11px;">E-mail: ${email}</div>
+                  <div style="color:#38bdf8;font-size:11px;">E-mail para E-Ticket: ${email}</div>
                 </div>
                 <div style="background:#1e293b;padding:10px;border-radius:10px;color:#e2e8f0;">
                   <strong>Voo:</strong><br/>${infoVoo}
                 </div>
-                <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                  <span>Nº E-Ticket: ${numTicket}</span>
-                  <span>${emissao}</span>
+                <div style="background:#172554;border:1px solid #1d4ed8;padding:10px;border-radius:10px;color:#bfdbfe;font-size:11px;">
+                  Estado atual: <strong>Pagamento pendente</strong> · <strong>Aguardando confirmação &amp; emissão do E-Ticket</strong>.
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <button type="button" onclick="window.print()" style="padding:9px;border-radius:9px;border:none;background:#fff;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;">🖨️ Guardar / PDF</button>
                   <a target="_blank" rel="noopener" href="https://wa.me/${tel.replace(/\D/g, "")}?text=${encodeURIComponent(
-                    `ROTA GB - E-TICKET\nPNR: ${pnr}\nPassageiro: ${nome}\nVoo: ${infoVoo}`
-                  )}" style="padding:9px;border-radius:9px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;text-align:center;text-decoration:none;">📲 Enviar WhatsApp</a>
+                    `ROTA GB - RESERVA DE VOO\nCódigo: ${data.codigo_reserva}\nPassageiro: ${nome}\nVoo: ${infoVoo}\nEstado: Pagamento pendente`
+                  )}" style="padding:9px;border-radius:9px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;text-align:center;text-decoration:none;">📲 Partilhar WhatsApp</a>
                 </div>
               </div>
             </div>
