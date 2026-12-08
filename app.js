@@ -9380,10 +9380,10 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
-/* === ROTA GB · VOOS ESTILO BOOKING REFINADO (MOLDURA ROTA GB + SUPABASE) === */
+/* === ROTA GB · VOOS ESTILO BOOKING (REGRESSO ALINHADO NA MOLDURA) === */
 (function () {
-  if (window.__rotaGBVoosBookingRefinado) return;
-  window.__rotaGBVoosBookingRefinado = true;
+  if (window.__rotaGBVoosBookingAlinhado) return;
+  window.__rotaGBVoosBookingAlinhado = true;
 
   const AEROPORTOS = [
     { codigo: "OXB", nome: "OXB · Bissau — Osvaldo Vieira" },
@@ -9533,18 +9533,31 @@ function criarElementoImagemFarmacia(farmacia) {
     const box = document.createElement("div");
     box.id = "rgb-voos-booking";
     box.style.cssText =
-      "background:#ffffff;border:2px solid #0284c7;box-shadow:0 0 0 3px rgba(245,158,11,0.22);border-radius:16px;padding:14px;margin:10px 0;";
+      "width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;background:#ffffff;border:2px solid #0284c7;box-shadow:0 0 0 3px rgba(245,158,11,0.22);border-radius:16px;padding:12px;margin:10px 0;";
 
     box.innerHTML = `
-      <div style="background:linear-gradient(90deg,#0c4a6e,#0284c7);color:#fff;border-radius:12px;padding:11px 13px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
-        <div>
+      <style>
+        #rgb-voos-booking, #rgb-voos-booking * { box-sizing: border-box; }
+        #rgb-voos-booking input[type="date"],
+        #rgb-voos-booking select,
+        #rgb-voos-booking input[type="text"],
+        #rgb-voos-booking input[type="email"],
+        #rgb-voos-booking input[type="tel"] {
+          width: 100%;
+          min-width: 0;
+          max-width: 100%;
+        }
+      </style>
+
+      <div style="background:linear-gradient(90deg,#0c4a6e,#0284c7);color:#fff;border-radius:12px;padding:11px 13px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="min-width:0;">
           <div style="font-size:10px;letter-spacing:0.6px;font-weight:700;color:#fde68a;">ROTA GB · VOOS &amp; BILHETES</div>
           <div style="font-size:15px;font-weight:800;">Pesquisa de Voos</div>
         </div>
-        <span style="background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);color:#fff;font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px;">XOF · REAL</span>
+        <span style="flex-shrink:0;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);color:#fff;font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px;">XOF · REAL</span>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;font-weight:700;color:#1e293b;margin-bottom:10px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;font-weight:700;color:#1e293b;margin-bottom:10px;">
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
           <input type="radio" name="rgb-b-modo" id="rgb-b-iv" checked /> Ida e volta
         </label>
@@ -9556,48 +9569,48 @@ function criarElementoImagemFarmacia(farmacia) {
         </label>
       </div>
 
-      <div style="background:#f8fafc;border:2px solid #f59e0b;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-        <div style="background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;">
+      <div style="width:100%;min-width:0;background:#f8fafc;border:2px solid #f59e0b;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        <div style="min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 9px;">
           <div style="font-size:10px;font-weight:700;color:#64748b;">ORIGEM</div>
-          <select id="rgb-b-orig" style="width:100%;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
+          <select id="rgb-b-orig" style="border:none;background:transparent;font-size:12px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
             ${AEROPORTOS.map((a) => `<option value="${a.codigo}" ${a.codigo === "OXB" ? "selected" : ""}>${a.nome}</option>`).join("")}
           </select>
         </div>
 
         <button type="button" id="rgb-b-inv" style="align-self:center;padding:4px 12px;border-radius:999px;border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:800;cursor:pointer;">⇄ Trocar origem e destino</button>
 
-        <div style="background:#fff;border:1.5px solid #0284c7;border-radius:9px;padding:7px 10px;">
+        <div style="min-width:0;background:#fff;border:1.5px solid #0284c7;border-radius:9px;padding:7px 9px;">
           <div style="font-size:10px;font-weight:700;color:#0369a1;">DESTINO *</div>
-          <select id="rgb-b-dest" style="width:100%;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
+          <select id="rgb-b-dest" style="border:none;background:transparent;font-size:12px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
             <option value="" selected>Escolher destino...</option>
             ${AEROPORTOS.map((a) => `<option value="${a.codigo}">${a.nome}</option>`).join("")}
           </select>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div style="background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;">
+        <div id="rgb-b-grid-datas" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;width:100%;">
+          <div style="min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 8px;">
             <div style="font-size:10px;font-weight:700;color:#64748b;">PARTIDA</div>
-            <input type="date" id="rgb-b-ida" value="${hojeISO}" style="width:100%;border:none;background:transparent;font-size:12px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;" />
+            <input type="date" id="rgb-b-ida" value="${hojeISO}" style="border:none;background:transparent;font-size:11.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;" />
           </div>
-          <div id="rgb-b-box-volta" style="background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;">
+          <div id="rgb-b-box-volta" style="min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 8px;">
             <div style="font-size:10px;font-weight:700;color:#64748b;">REGRESSO</div>
-            <input type="date" id="rgb-b-volta" value="${voltaISO}" style="width:100%;border:none;background:transparent;font-size:12px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;" />
+            <input type="date" id="rgb-b-volta" value="${voltaISO}" style="border:none;background:transparent;font-size:11.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;" />
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div style="background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;width:100%;">
+          <div style="min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 8px;">
             <div style="font-size:10px;font-weight:700;color:#64748b;">PASSAGEIROS</div>
-            <select id="rgb-b-pax" style="width:100%;border:none;background:transparent;font-size:12px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
+            <select id="rgb-b-pax" style="border:none;background:transparent;font-size:11.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
               <option value="1">1 adulto</option>
               <option value="2">2 adultos</option>
               <option value="3">3 passageiros</option>
               <option value="4">4 passageiros</option>
             </select>
           </div>
-          <div style="background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;">
+          <div style="min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:7px 8px;">
             <div style="font-size:10px;font-weight:700;color:#64748b;">CLASSE</div>
-            <select id="rgb-b-cls" style="width:100%;border:none;background:transparent;font-size:12px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
+            <select id="rgb-b-cls" style="border:none;background:transparent;font-size:11.5px;font-weight:700;color:#0f172a;padding-top:2px;outline:none;">
               <option value="1">Económica</option>
               <option value="1.65">Executiva</option>
             </select>
@@ -9617,10 +9630,10 @@ function criarElementoImagemFarmacia(farmacia) {
       <div id="rgb-b-pax-box" style="margin-top:12px;padding:12px;border-radius:12px;background:#ffffff;border:1.5px solid #0284c7;">
         <div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:8px;">Dados do passageiro</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <input type="text" id="rgb-b-nome" placeholder="Nome completo (conforme passaporte ou BI) *" style="width:100%;padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
-          <input type="text" id="rgb-b-doc" placeholder="Nº de Passaporte ou BI *" style="width:100%;padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
-          <input type="email" id="rgb-b-email" placeholder="E-mail para envio do bilhete *" style="width:100%;padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
-          <input type="tel" id="rgb-b-tel" placeholder="Telemóvel / WhatsApp (+245...) *" style="width:100%;padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
+          <input type="text" id="rgb-b-nome" placeholder="Nome completo (conforme passaporte ou BI) *" style="padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
+          <input type="text" id="rgb-b-doc" placeholder="Nº de Passaporte ou BI *" style="padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
+          <input type="email" id="rgb-b-email" placeholder="E-mail para envio do bilhete *" style="padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
+          <input type="tel" id="rgb-b-tel" placeholder="Telemóvel / WhatsApp (+245...) *" style="padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;" />
         </div>
       </div>
 
@@ -9636,6 +9649,7 @@ function criarElementoImagemFarmacia(farmacia) {
     const rdIV = box.querySelector("#rgb-b-iv");
     const rdSI = box.querySelector("#rgb-b-si");
     const chkDireto = box.querySelector("#rgb-b-direto");
+    const gridDatas = box.querySelector("#rgb-b-grid-datas");
     const boxVolta = box.querySelector("#rgb-b-box-volta");
     const selOrig = box.querySelector("#rgb-b-orig");
     const selDest = box.querySelector("#rgb-b-dest");
@@ -9653,7 +9667,13 @@ function criarElementoImagemFarmacia(farmacia) {
     }
 
     function atualizarModo() {
-      boxVolta.style.display = isIdaVolta() ? "block" : "none";
+      if (isIdaVolta()) {
+        gridDatas.style.gridTemplateColumns = "minmax(0,1fr) minmax(0,1fr)";
+        boxVolta.style.display = "block";
+      } else {
+        gridDatas.style.gridTemplateColumns = "minmax(0,1fr)";
+        boxVolta.style.display = "none";
+      }
       carregarERenderizar(false);
     }
 
@@ -9715,7 +9735,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
       diasDiv.innerHTML = `
         <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">Explorar outras datas de partida</div>
-        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">
+        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;">
           ${dias
             .map((o) => {
               const best = o.preco === barato;
@@ -9723,10 +9743,10 @@ function criarElementoImagemFarmacia(farmacia) {
               const bg = o.ativa ? "#f0f9ff" : "#ffffff";
               const fg = o.ativa ? "#0369a1" : "#0f172a";
               return `
-                <button type="button" data-d="${o.data}" style="padding:7px 3px;border-radius:9px;border:${bd};background:${bg};color:${fg};cursor:pointer;text-align:center;">
-                  <div style="font-size:12px;font-weight:800;">${etiquetaK(o.preco)}</div>
-                  <div style="font-size:10px;font-weight:600;color:#475569;margin-top:2px;">${labelDia(o.data)}</div>
-                  ${best ? `<div style="font-size:8px;font-weight:800;color:#15803d;margin-top:2px;">MAIS BARATO</div>` : ""}
+                <button type="button" data-d="${o.data}" style="min-width:0;padding:6px 2px;border-radius:9px;border:${bd};background:${bg};color:${fg};cursor:pointer;text-align:center;">
+                  <div style="font-size:11px;font-weight:800;">${etiquetaK(o.preco)}</div>
+                  <div style="font-size:9.5px;font-weight:600;color:#475569;margin-top:2px;">${labelDia(o.data)}</div>
+                  ${best ? `<div style="font-size:7.5px;font-weight:800;color:#15803d;margin-top:2px;">MAIS BARATO</div>` : ""}
                 </button>
               `;
             })
@@ -9753,17 +9773,17 @@ function criarElementoImagemFarmacia(farmacia) {
             const selecionado = vooAtivo && vooAtivo.indice === idx && vooAtivo.orig === orig && vooAtivo.dest === dest;
             return `
               <div style="background:${selecionado ? "#f0f9ff" : "#ffffff"};border:${selecionado ? "2px solid #0284c7" : "1px solid #cbd5e1"};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#475569;">
-                  <span style="font-weight:800;color:#0f172a;white-space:nowrap;">${cia.companhia} · ${cia.numero_voo}</span>
-                  <span style="background:#f1f5f9;color:#334155;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;">${cia.bagagem} · ${clsNome}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#475569;flex-wrap:wrap;">
+                  <span style="font-weight:800;color:#0f172a;">${cia.companhia} · ${cia.numero_voo}</span>
+                  <span style="background:#f1f5f9;color:#334155;font-weight:700;padding:2px 7px;border-radius:6px;">${cia.bagagem} · ${clsNome}</span>
                 </div>
 
-                <div style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;">
+                <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;">
                   <div>
                     <div style="font-size:15px;font-weight:800;color:#0f172a;">${cia.partida}</div>
                     <div style="font-size:11px;color:#64748b;">${orig}</div>
                   </div>
-                  <div style="text-align:center;">
+                  <div style="text-align:center;min-width:0;">
                     <div style="font-size:10px;color:#64748b;margin-bottom:2px;">${cia.duracao}</div>
                     <div style="height:1px;background:#cbd5e1;position:relative;margin:4px 0;">
                       <span style="background:${eDireto ? "#dcfce7" : "#f1f5f9"};color:${eDireto ? "#166534" : "#334155"};font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid ${eDireto ? "#86efac" : "#cbd5e1"};position:relative;top:-9px;">
@@ -9777,7 +9797,7 @@ function criarElementoImagemFarmacia(farmacia) {
                   </div>
                 </div>
 
-                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid #e2e8f0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #e2e8f0;">
                   <div>
                     <div style="font-size:10px;color:#64748b;">${isIdaVolta() ? "Ida e volta" : "Só ida"} · ${pax} pax</div>
                     <div style="font-size:16px;font-weight:900;color:#0f172a;">${moedaXOF(total)}</div>
