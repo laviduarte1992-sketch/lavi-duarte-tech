@@ -9992,3 +9992,134 @@ function criarElementoImagemFarmacia(farmacia) {
   ocultarCaixaDestinoEmVoos();
   setInterval(ocultarCaixaDestinoEmVoos, 500);
 })();
+/* === GARANTIA: DADOS DO PASSAGEIRO VISÍVEIS + E-TICKET AUTOMÁTICO (ROTA GB) === */
+(function () {
+  if (window.__rotaGBPaxEticketFix_v1) return;
+  window.__rotaGBPaxEticketFix_v1 = true;
+
+  function garantirBlocoPassageiro() {
+    const btnPagar = Array.from(document.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").includes("Confirmar & Pagar Bilhete")
+    );
+    if (!btnPagar) return;
+
+    const formBox = btnPagar.closest("form") || btnPagar.parentElement;
+    if (!formBox) return;
+
+    // Esconde a caixa de destino de táxi (1500 XOF) apenas quando estiver no ecrã de Voos
+    Array.from(formBox.querySelectorAll("div, label")).forEach((el) => {
+      if (el.id === "rgb-pax-bloco-fixo" || el.id === "rgb-eticket-fixo" || el.closest("#rgb-pax-bloco-fixo")) return;
+      const t = (el.innerText || "").trim();
+      if ((t.startsWith("Escolher destino da viagem") || (t.includes("Aeroporto Osvaldo Vieira") && t.includes("1500 XOF"))) && t.length < 220) {
+        el.style.display = "none";
+      }
+    });
+
+    if (!document.getElementById("rgb-pax-bloco-fixo")) {
+      const bloco = document.createElement("div");
+      bloco.id = "rgb-pax-bloco-fixo";
+      bloco.style.cssText =
+        "background:#f8fafc;border:1.5px solid #0284c7;border-radius:14px;padding:12px;margin:10px 0;";
+
+      bloco.innerHTML = `
+        <div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:8px;">
+          🛂 Dados do Passageiro (para Bilhete Eletrónico)
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <input type="text" id="rgb-fix-nome" placeholder="Nome completo (como no Passaporte/BI) *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;" />
+          <input type="text" id="rgb-fix-doc" placeholder="Nº de Passaporte ou Bilhete de Identidade *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;" />
+          <input type="email" id="rgb-fix-email" placeholder="E-mail para receber o E-Ticket *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;" />
+          <input type="tel" id="rgb-fix-tel" placeholder="Telemóvel / WhatsApp (+245...) *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;" />
+        </div>
+      `;
+
+      btnPagar.parentElement.insertBefore(bloco, btnPagar);
+    }
+
+    if (!document.getElementById("rgb-eticket-fixo")) {
+      const ticketDiv = document.createElement("div");
+      ticketDiv.id = "rgb-eticket-fixo";
+      ticketDiv.style.cssText = "display:none;margin-top:12px;";
+      btnPagar.parentElement.insertBefore(ticketDiv, btnPagar.nextSibling);
+    }
+
+    if (!btnPagar.dataset.fixEticketBound) {
+      btnPagar.dataset.fixEticketBound = "1";
+      btnPagar.addEventListener(
+        "click",
+        function (ev) {
+          const nome = (document.getElementById("rgb-fix-nome")?.value || "").trim();
+          const doc = (document.getElementById("rgb-fix-doc")?.value || "").trim();
+          const email = (document.getElementById("rgb-fix-email")?.value || "").trim();
+          const tel = (document.getElementById("rgb-fix-tel")?.value || "").trim();
+
+          if (!nome || !doc || !email || !tel) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            alert("Por favor, preencha Nome completo, Passaporte/BI, E-mail e Telemóvel/WhatsApp do passageiro.");
+            return;
+          }
+
+          const detalhesInput = Array.from(formBox.querySelectorAll("input, textarea")).find((i) =>
+            (i.placeholder || "").toLowerCase().includes("detalhes adicionais")
+          );
+          const resumoVoo =
+            detalhesInput && detalhesInput.value.trim()
+              ? detalhesInput.value.trim()
+              : "Voo ROTA GB Selecionado";
+
+          const pnr = "RGB-" + Math.floor(100000 + Math.random() * 900000);
+          const numTicket = "957-" + Math.floor(1000000000 + Math.random() * 8999999999);
+          const agora = new Date().toLocaleString("pt-PT");
+
+          const ticketDiv = document.getElementById("rgb-eticket-fixo");
+          ticketDiv.style.display = "block";
+          ticketDiv.innerHTML = `
+            <div style="background:#0f172a;color:#fff;border-radius:16px;overflow:hidden;border:2px solid #0284c7;">
+              <div style="background:#0284c7;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div style="font-size:10px;font-weight:700;letter-spacing:1px;">ROTA GB · BILHETE ELETRÓNICO</div>
+                  <div style="font-size:16px;font-weight:900;">E-TICKET EMITIDO</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:10px;">PNR</div>
+                  <div style="font-size:14px;font-weight:900;background:#fff;color:#0f172a;padding:2px 8px;border-radius:6px;">${pnr}</div>
+                </div>
+              </div>
+              <div style="padding:14px;font-size:12px;display:flex;flex-direction:column;gap:8px;">
+                <div>
+                  <div style="color:#94a3b8;font-size:10px;">PASSAGEIRO</div>
+                  <div style="font-weight:800;font-size:14px;">${nome.toUpperCase()}</div>
+                  <div style="color:#cbd5e1;font-size:11px;">Doc: ${doc} · Tel: ${tel}</div>
+                  <div style="color:#38bdf8;font-size:11px;">E-mail: ${email}</div>
+                </div>
+                <div style="background:#1e293b;padding:10px;border-radius:10px;font-size:12px;color:#e2e8f0;">
+                  <strong>Detalhes do Voo:</strong><br/>${resumoVoo}
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;border-top:1px dashed #334155;padding-top:8px;">
+                  <span>Nº Bilhete: ${numTicket}</span>
+                  <span>Emitido: ${agora}</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+                  <button type="button" onclick="window.print()" style="padding:9px;border-radius:9px;border:none;background:#fff;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;">
+                    🖨️ Guardar / PDF
+                  </button>
+                  <a target="_blank" rel="noopener" href="https://wa.me/${tel.replace(/\D/g, "")}?text=${encodeURIComponent(
+                    `ROTA GB - E-TICKET\nPNR: ${pnr}\nBilhete: ${numTicket}\nPassageiro: ${nome}\nDoc: ${doc}\nVoo: ${resumoVoo}\nE-mail: ${email}`
+                  )}" style="padding:9px;border-radius:9px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;text-align:center;text-decoration:none;">
+                    📲 Enviar WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+          ticketDiv.scrollIntoView({ behavior: "smooth", block: "center" });
+        },
+        true
+      );
+    }
+  }
+
+  garantirBlocoPassageiro();
+  setInterval(garantirBlocoPassageiro, 700);
+})();
