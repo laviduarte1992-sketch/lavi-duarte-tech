@@ -9949,3 +9949,46 @@ function criarElementoImagemFarmacia(farmacia) {
   injetarMotorVoos();
   setInterval(injetarMotorVoos, 900);
 })();
+/* === OCULTAR CAIXA DE DESTINO DE TÁXI (1500 XOF) APENAS NO ECRÃ DE VOOS === */
+(function () {
+  if (window.__rotaGBHideDestinoVoos_v1) return;
+  window.__rotaGBHideDestinoVoos_v1 = true;
+
+  function estaNoEcraDeVoos() {
+    const bodyText = document.body ? document.body.innerText : "";
+    return (
+      bodyText.includes("Pesquisa Inteligente de Voos") ||
+      bodyText.includes("Voos Internacionais & Regionais") ||
+      bodyText.includes("Confirmar & Pagar Bilhete")
+    );
+  }
+
+  function ocultarCaixaDestinoEmVoos() {
+    if (!estaNoEcraDeVoos()) return;
+
+    // Procura o label ou título "Escolher destino da viagem" e esconde o cartão/bloco que o envolve
+    const elementos = Array.from(document.querySelectorAll("div, section, label, span, p"));
+    elementos.forEach((el) => {
+      if (el.id === "rgb-voos-pro-box" || el.closest("#rgb-voos-pro-box")) return;
+
+      const texto = (el.innerText || "").trim();
+      const temTituloDestino = texto.startsWith("Escolher destino da viagem") || texto === "Escolher destino da viagem";
+      const temSelectAeroporto = texto.includes("Aeroporto Osvaldo Vieira (Bissau)") && texto.includes("1500 XOF");
+
+      if ((temTituloDestino || temSelectAeroporto) && texto.length < 220) {
+        // Sobe até ao cartão/bloco contentor (normalmente 1 a 3 níveis acima)
+        const cartao =
+          el.closest('[class*="card"], [class*="box"], [class*="field"], [class*="group"], [class*="select"]') ||
+          el.parentElement;
+
+        if (cartao && cartao.id !== "rgb-voos-pro-box" && !cartao.contains(document.getElementById("rgb-voos-pro-box"))) {
+          cartao.style.display = "none";
+        }
+        el.style.display = "none";
+      }
+    });
+  }
+
+  ocultarCaixaDestinoEmVoos();
+  setInterval(ocultarCaixaDestinoEmVoos, 500);
+})();
