@@ -9159,3 +9159,53 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
     }
   }, 800);
 })();
+/* === AJUSTE VISUAL: UNIFORMIZAR CARTÃO TRANSP. MISTO (MANTÉM A MESMA FOTO) === */
+(function () {
+  if (window.__rotaGBUniformizarMisto_v1) return;
+  window.__rotaGBUniformizarMisto_v1 = true;
+
+  function uniformizarCartaoMisto() {
+    const cartaoMisto = document.getElementById("rgbd-cartao-transporte-misto");
+    if (!cartaoMisto || cartaoMisto.dataset.uniformizado === "1") return;
+
+    // Encontra o cartão "Voos" na mesma grelha para copiar exatamente as medidas e letra
+    const grelha = cartaoMisto.parentElement;
+    if (!grelha) return;
+
+    const cartaoRef = Array.from(grelha.children).find(
+      (c) => c !== cartaoMisto && (c.innerText || "").includes("Voos")
+    );
+    if (!cartaoRef) return;
+
+    const imgRef = cartaoRef.querySelector("img");
+    const imgMisto = cartaoMisto.querySelector("img");
+    if (imgRef && imgMisto) {
+      const stImg = window.getComputedStyle(imgRef);
+      imgMisto.style.width = stImg.width;
+      imgMisto.style.height = stImg.height;
+      imgMisto.style.borderRadius = stImg.borderRadius;
+      imgMisto.style.objectFit = "cover";
+      imgMisto.style.margin = stImg.margin;
+    }
+
+    const txtRef = Array.from(cartaoRef.querySelectorAll("span, p, div, strong, b")).find(
+      (n) => n.children.length === 0 && (n.textContent || "").trim() === "Voos"
+    );
+    const txtMisto = Array.from(cartaoMisto.querySelectorAll("span, p, div, strong, b")).find(
+      (n) => n.children.length === 0 && (n.textContent || "").trim().includes("Transp. Misto")
+    );
+
+    if (txtRef && txtMisto) {
+      const stTxt = window.getComputedStyle(txtRef);
+      txtMisto.style.fontSize = stTxt.fontSize;
+      txtMisto.style.fontWeight = stTxt.fontWeight;
+      txtMisto.style.fontFamily = stTxt.fontFamily;
+      txtMisto.style.color = stTxt.color;
+    }
+
+    cartaoMisto.dataset.uniformizado = "1";
+  }
+
+  uniformizarCartaoMisto();
+  setInterval(uniformizarCartaoMisto, 1000);
+})();
