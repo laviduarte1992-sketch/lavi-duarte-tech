@@ -9209,3 +9209,50 @@ window.ROTAGB_SUPABASE_ANON_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop
   uniformizarCartaoMisto();
   setInterval(uniformizarCartaoMisto, 1000);
 })();
+/* === CORREÇÃO DE IMAGEM PARTIDA NAS FARMÁCIAS (ROTA GB) === */
+(function () {
+  if (window.__rotaGBFixFarmaciasImg_v1) return;
+  window.__rotaGBFixFarmaciasImg_v1 = true;
+
+  // Usa uma imagem já carregada com sucesso noutro cartão de farmácia como apoio seguro
+  function obterImagemFallback() {
+    const imgsValidas = Array.from(document.querySelectorAll("img")).filter(
+      (img) => img.complete && img.naturalWidth > 50 && !img.dataset.usouFallback
+    );
+    return imgsValidas.length ? imgsValidas[0].src : "";
+  }
+
+  function repararImagensFarmacias() {
+    const fallbackSrc = obterImagemFallback();
+    if (!fallbackSrc) return;
+
+    const imagens = document.querySelectorAll("img");
+    imagens.forEach((img) => {
+      const textoProximo = (img.parentElement ? img.parentElement.innerText : "").toLowerCase();
+      const pareceFarmacia =
+        textoProximo.includes("farmácia") ||
+        textoProximo.includes("farmacia") ||
+        textoProximo.includes("urgência 24h");
+
+      if (!pareceFarmacia) return;
+
+      const aplicarFallback = () => {
+        if (img.dataset.corrigidoFarmacia === "1") return;
+        img.dataset.corrigidoFarmacia = "1";
+        img.dataset.usouFallback = "1";
+        img.src = fallbackSrc;
+        img.style.objectFit = "cover";
+      };
+
+      if (img.complete && img.naturalWidth === 0) {
+        aplicarFallback();
+      } else if (!img.dataset.listenerErro) {
+        img.dataset.listenerErro = "1";
+        img.addEventListener("error", aplicarFallback, { once: true });
+      }
+    });
+  }
+
+  repararImagensFarmacias();
+  setInterval(repararImagensFarmacias, 1000);
+})();
