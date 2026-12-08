@@ -9380,3 +9380,444 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
+/* === ROTA GB · MÓDULO DE VOOS ÚNICO E DEFINITIVO === */
+(function () {
+  if (window.__rotaGBVoosDefinitivo) return;
+  window.__rotaGBVoosDefinitivo = true;
+
+  const AEROPORTOS = [
+    { codigo: "OXB", nome: "Aeroporto Osvaldo Vieira (OXB)" },
+    { codigo: "LIS", nome: "Lisboa — Humberto Delgado (LIS)" },
+    { codigo: "OPO", nome: "Porto — Francisco Sá Carneiro (OPO)" },
+    { codigo: "CMN", nome: "Casablanca — Mohammed V (CMN)" },
+    { codigo: "DSS", nome: "Dacar — Blaise Diagne (DSS)" },
+    { codigo: "LFW", nome: "Lomé — Gnassingbé Eyadéma (LFW)" },
+    { codigo: "ORY", nome: "Paris — Orly / CDG (ORY)" },
+    { codigo: "MAD", nome: "Madrid — Barajas (MAD)" },
+  ];
+
+  const ROTAS = {
+    "OXB-LIS": {
+      base: 245000,
+      companhias: [
+        { nome: "TAP Air Portugal", voo: "TP 1492", partida: "23:45", chegada: "05:10+1", duracao: "4h 25m", escala: "Direto", bagagem: "1× 23kg incluída", fator: 1.08 },
+        { nome: "EuroAtlantic Airways", voo: "YU 308", partida: "22:30", chegada: "04:05+1", duracao: "4h 35m", escala: "Direto", bagagem: "1× 23kg incluída", fator: 1.0 },
+        { nome: "Royal Air Maroc", voo: "AT 578", partida: "04:20", chegada: "13:15", duracao: "7h 55m", escala: "1 escala (CMN)", bagagem: "2× 23kg incluídas", fator: 0.94 },
+      ],
+    },
+    "OXB-OPO": {
+      base: 268000,
+      companhias: [
+        { nome: "TAP Air Portugal", voo: "TP 1494", partida: "23:45", chegada: "07:35+1", duracao: "6h 50m", escala: "1 escala (LIS)", bagagem: "1× 23kg incluída", fator: 1.05 },
+        { nome: "Royal Air Maroc", voo: "AT 578", partida: "04:20", chegada: "15:10", duracao: "9h 50m", escala: "1 escala (CMN)", bagagem: "2× 23kg incluídas", fator: 0.96 },
+      ],
+    },
+    "OXB-CMN": {
+      base: 185000,
+      companhias: [
+        { nome: "Royal Air Maroc", voo: "AT 578", partida: "04:20", chegada: "08:50", duracao: "3h 30m", escala: "Direto", bagagem: "2× 23kg incluídas", fator: 1.0 },
+      ],
+    },
+    "OXB-DSS": {
+      base: 89000,
+      companhias: [
+        { nome: "Air Senegal", voo: "HC 214", partida: "11:15", chegada: "12:15", duracao: "1h 00m", escala: "Direto", bagagem: "1× 23kg incluída", fator: 1.0 },
+        { nome: "ASKY Airlines", voo: "KP 042", partida: "15:40", chegada: "16:45", duracao: "1h 05m", escala: "Direto", bagagem: "1× 23kg incluída", fator: 1.07 },
+      ],
+    },
+    "OXB-LFW": {
+      base: 165000,
+      companhias: [
+        { nome: "ASKY Airlines", voo: "KP 044", partida: "13:20", chegada: "17:55", duracao: "4h 35m", escala: "1 escala", bagagem: "2× 23kg incluídas", fator: 1.0 },
+      ],
+    },
+    "OXB-ORY": {
+      base: 279000,
+      companhias: [
+        { nome: "Royal Air Maroc", voo: "AT 578", partida: "04:20", chegada: "14:30", duracao: "9h 10m", escala: "1 escala (CMN)", bagagem: "2× 23kg incluídas", fator: 0.97 },
+        { nome: "TAP Air Portugal", voo: "TP 1492", partida: "23:45", chegada: "09:40+1", duracao: "8h 55m", escala: "1 escala (LIS)", bagagem: "1× 23kg incluída", fator: 1.06 },
+      ],
+    },
+    "OXB-MAD": {
+      base: 262000,
+      companhias: [
+        { nome: "Royal Air Maroc", voo: "AT 578", partida: "04:20", chegada: "13:55", duracao: "8h 35m", escala: "1 escala (CMN)", bagagem: "2× 23kg incluídas", fator: 0.95 },
+        { nome: "TAP Air Portugal", voo: "TP 1492", partida: "23:45", chegada: "09:15+1", duracao: "8h 30m", escala: "1 escala (LIS)", bagagem: "1× 23kg incluída", fator: 1.04 },
+      ],
+    },
+  };
+
+  function arredondarXOF(v) {
+    return Math.round(v / 500) * 500;
+  }
+
+  function moedaXOF(v) {
+    return arredondarXOF(v).toLocaleString("pt-PT") + " XOF";
+  }
+
+  function fatorData(iso) {
+    if (!iso) return 1.0;
+    const d = new Date(iso + "T12:00:00");
+    if (isNaN(d.getTime())) return 1.0;
+    const sem = [1.12, 0.92, 0.88, 0.94, 1.02, 1.18, 1.15][d.getDay()] || 1.0;
+    const osc = ((d.getDate() % 5) - 2) * 0.025;
+    return Math.max(0.82, sem + osc);
+  }
+
+  function obterRota(orig, dest) {
+    return (
+      ROTAS[`${orig}-${dest}`] ||
+      ROTAS[`${dest}-${orig}`] || {
+        base: 235000,
+        companhias: [
+          { nome: "TAP Air Portugal", voo: "TP 1490", partida: "23:45", chegada: "06:30+1", duracao: "5h 45m", escala: "1 escala", bagagem: "1× 23kg incluída", fator: 1.04 },
+          { nome: "Royal Air Maroc", voo: "AT 578", partida: "04:20", chegada: "12:40", duracao: "7h 20m", escala: "1 escala", bagagem: "2× 23kg incluídas", fator: 0.96 },
+        ],
+      }
+    );
+  }
+
+  function somarDias(iso, delta) {
+    const d = iso ? new Date(iso + "T12:00:00") : new Date();
+    d.setDate(d.getDate() + delta);
+    return d.toISOString().split("T")[0];
+  }
+
+  function labelDia(iso) {
+    const d = new Date(iso + "T12:00:00");
+    const dias = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    return `${dias[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function iniciarModalVoos() {
+    // Só atua quando o modal de Voos está aberto (identificado pelo botão "Confirmar & Pagar Bilhete")
+    const btnPagar = Array.from(document.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").includes("Confirmar & Pagar Bilhete")
+    );
+    if (!btnPagar) return;
+
+    const form = btnPagar.closest("form") || btnPagar.parentElement;
+    if (!form) return;
+
+    // Esconde a caixa antiga de táxi (1500 XOF) apenas dentro deste formulário
+    Array.from(form.querySelectorAll("div, label")).forEach((el) => {
+      if (el.closest("#rgb-voos-definitivo")) return;
+      const t = (el.innerText || "").trim();
+      if ((t.startsWith("Escolher destino da viagem") || (t.includes("Aeroporto Osvaldo Vieira") && t.includes("1500 XOF"))) && t.length < 220) {
+        el.style.display = "none";
+      }
+    });
+
+    if (document.getElementById("rgb-voos-definitivo")) return;
+
+    // Esconde apenas os inputs/selects antigos do formulário de voo (sem tocar no cabeçalho/ícone do avião)
+    Array.from(form.children).forEach((filho) => {
+      const txt = filho.innerText || "";
+      const temPagamento = txt.includes("Método de Pagamento") || txt.includes("Confirmar & Pagar Bilhete") || txt.includes("Cancelar");
+      if (!temPagamento) {
+        filho.style.display = "none";
+      }
+    });
+
+    const hojeISO = somarDias(null, 3);
+    const voltaISO = somarDias(null, 10);
+    let vooAtivo = null;
+
+    const box = document.createElement("div");
+    box.id = "rgb-voos-definitivo";
+    box.style.cssText = "background:#f8fafc;border:1px solid #cbd5e1;border-radius:16px;padding:14px;margin:10px 0;";
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span style="font-weight:800;font-size:15px;color:#0f172a;">✈️ Pesquisa Inteligente de Voos</span>
+        <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">E-Ticket Automático</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <button type="button" id="rgb-d-iv" style="padding:8px;border-radius:10px;border:2px solid #0284c7;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:13px;cursor:pointer;">⇄ Ida e Volta</button>
+        <button type="button" id="rgb-d-si" style="padding:8px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-weight:600;font-size:13px;cursor:pointer;">→ Só Ida</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">ORIGEM</label>
+          <select id="rgb-d-orig" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:600;">
+            ${AEROPORTOS.map((a) => `<option value="${a.codigo}" ${a.codigo === "OXB" ? "selected" : ""}>${a.nome}</option>`).join("")}
+          </select>
+        </div>
+
+        <button type="button" id="rgb-d-inv" style="align-self:center;padding:5px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#0284c7;font-size:12px;font-weight:700;cursor:pointer;">⇅ Inverter Origem e Destino</button>
+
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">DESTINO</label>
+          <select id="rgb-d-dest" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:600;">
+            ${AEROPORTOS.map((a) => `<option value="${a.codigo}" ${a.codigo === "LIS" ? "selected" : ""}>${a.nome}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">DATA DE IDA</label>
+          <input type="date" id="rgb-d-ida" value="${hojeISO}" style="width:100%;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;" />
+        </div>
+        <div id="rgb-d-box-volta">
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">DATA DE VOLTA</label>
+          <input type="date" id="rgb-d-volta" value="${voltaISO}" style="width:100%;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;" />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">PASSAGEIROS</label>
+          <select id="rgb-d-pax" style="width:100%;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;">
+            <option value="1">1 Passageiro</option>
+            <option value="2">2 Passageiros</option>
+            <option value="3">3 Passageiros</option>
+            <option value="4">4 Passageiros</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">CLASSE</label>
+          <select id="rgb-d-cls" style="width:100%;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:13px;">
+            <option value="1">Económica</option>
+            <option value="1.65">Executiva (+65%)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" id="rgb-d-buscar" style="width:100%;padding:12px;border-radius:12px;border:none;background:#0284c7;color:#fff;font-weight:800;font-size:14px;cursor:pointer;">
+        🔍 Comparar Preços por Dia e Voos
+      </button>
+
+      <div id="rgb-d-dias" style="margin-top:12px;"></div>
+      <div id="rgb-d-res" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="rgb-d-sel" style="display:none;margin-top:10px;padding:11px;border-radius:12px;background:#ecfdf5;border:1px solid #34d399;color:#065f46;font-size:12px;"></div>
+
+      <div id="rgb-d-pax-box" style="margin-top:12px;padding:12px;border-radius:12px;background:#fff;border:1.5px solid #0284c7;">
+        <div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:8px;">🛂 Dados do Passageiro (para Bilhete Eletrónico)</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <input type="text" id="rgb-d-nome" placeholder="Nome completo (como no Passaporte/BI) *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" />
+          <input type="text" id="rgb-d-doc" placeholder="Nº de Passaporte ou Bilhete de Identidade *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" />
+          <input type="email" id="rgb-d-email" placeholder="E-mail para receber o E-Ticket *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" />
+          <input type="tel" id="rgb-d-tel" placeholder="Telemóvel / WhatsApp (+245...) *" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" />
+        </div>
+      </div>
+
+      <div id="rgb-d-ticket" style="display:none;margin-top:12px;"></div>
+    `;
+
+    form.insertBefore(box, form.firstChild);
+
+    let idaVolta = true;
+    const btnIV = box.querySelector("#rgb-d-iv");
+    const btnSI = box.querySelector("#rgb-d-si");
+    const boxVolta = box.querySelector("#rgb-d-box-volta");
+    const selOrig = box.querySelector("#rgb-d-orig");
+    const selDest = box.querySelector("#rgb-d-dest");
+    const inpIda = box.querySelector("#rgb-d-ida");
+    const inpVolta = box.querySelector("#rgb-d-volta");
+    const selPax = box.querySelector("#rgb-d-pax");
+    const selCls = box.querySelector("#rgb-d-cls");
+    const diasDiv = box.querySelector("#rgb-d-dias");
+    const resDiv = box.querySelector("#rgb-d-res");
+    const selDiv = box.querySelector("#rgb-d-sel");
+    const ticketDiv = box.querySelector("#rgb-d-ticket");
+
+    function setModo(isIV) {
+      idaVolta = isIV;
+      boxVolta.style.display = idaVolta ? "block" : "none";
+      btnIV.style.border = idaVolta ? "2px solid #0284c7" : "1px solid #cbd5e1";
+      btnIV.style.background = idaVolta ? "#e0f2fe" : "#fff";
+      btnIV.style.color = idaVolta ? "#0369a1" : "#475569";
+      btnSI.style.border = !idaVolta ? "2px solid #0284c7" : "1px solid #cbd5e1";
+      btnSI.style.background = !idaVolta ? "#e0f2fe" : "#fff";
+      btnSI.style.color = !idaVolta ? "#0369a1" : "#475569";
+      render();
+    }
+
+    btnIV.addEventListener("click", () => setModo(true));
+    btnSI.addEventListener("click", () => setModo(false));
+    box.querySelector("#rgb-d-inv").addEventListener("click", () => {
+      const tmp = selOrig.value;
+      selOrig.value = selDest.value;
+      selDest.value = tmp;
+      render();
+    });
+
+    function precoDia(iso) {
+      const rota = obterRota(selOrig.value, selDest.value);
+      const pax = Number(selPax.value || 1);
+      const cls = Number(selCls.value || 1);
+      const iv = idaVolta ? 1.85 : 1.0;
+      const dt = fatorData(iso);
+      const minF = Math.min(...rota.companhias.map((c) => c.fator));
+      return arredondarXOF(rota.base * dt * iv * cls * pax * minF);
+    }
+
+    function render() {
+      const orig = selOrig.value;
+      const dest = selDest.value;
+      if (orig === dest) {
+        diasDiv.innerHTML = "";
+        resDiv.innerHTML = `<div style="padding:10px;background:#fef2f2;color:#991b1b;border-radius:10px;font-size:12px;font-weight:600;">⚠️ Escolhe um destino diferente da origem.</div>`;
+        return;
+      }
+
+      const baseData = inpIda.value || hojeISO;
+      const dias = [-2, -1, 0, 1, 2].map((d) => {
+        const dt = somarDias(baseData, d);
+        return { data: dt, preco: precoDia(dt), ativa: d === 0 };
+      });
+      const barato = Math.min(...dias.map((x) => x.preco));
+
+      diasDiv.innerHTML = `
+        <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:5px;">PREÇOS POR DIA DE PARTIDA (CLIQUE PARA ESCOLHER):</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+          ${dias
+            .map((o) => {
+              const best = o.preco === barato;
+              const bg = o.ativa ? "#0284c7" : best ? "#ecfdf5" : "#fff";
+              const fg = o.ativa ? "#fff" : best ? "#065f46" : "#1e293b";
+              const bd = o.ativa ? "2px solid #0369a1" : best ? "1px solid #34d399" : "1px solid #cbd5e1";
+              return `
+                <button type="button" data-d="${o.data}" style="padding:6px 3px;border-radius:8px;border:${bd};background:${bg};color:${fg};cursor:pointer;text-align:center;">
+                  <div style="font-size:10px;font-weight:700;">${labelDia(o.data)}</div>
+                  <div style="font-size:10px;font-weight:800;margin-top:2px;">${Math.round(o.preco / 1000)}k</div>
+                  ${best && !o.ativa ? `<div style="font-size:8px;font-weight:800;color:#059669;">MELHOR</div>` : ""}
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+
+      diasDiv.querySelectorAll("button[data-d]").forEach((b) => {
+        b.addEventListener("click", () => {
+          inpIda.value = b.getAttribute("data-d");
+          render();
+        });
+      });
+
+      const rota = obterRota(orig, dest);
+      const pax = Number(selPax.value || 1);
+      const cls = Number(selCls.value || 1);
+      const clsNome = cls > 1 ? "Executiva" : "Económica";
+      const iv = idaVolta ? 1.85 : 1.0;
+      const dt = fatorData(baseData);
+
+      resDiv.innerHTML = rota.companhias
+        .map((cia, idx) => {
+          const total = arredondarXOF(rota.base * dt * iv * cls * pax * cia.fator);
+          return `
+            <div style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-weight:800;font-size:13px;color:#0f172a;">✈️ ${cia.nome} (${cia.voo})</span>
+                <span style="background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;">${cia.escala}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:#334155;">
+                <span><strong>${orig}</strong> ${cia.partida} → <strong>${dest}</strong> ${cia.chegada}</span>
+                <span>⏱ ${cia.duracao}</span>
+              </div>
+              <div style="font-size:11px;color:#059669;font-weight:600;">🧳 ${cia.bagagem} · ${clsNome}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding-top:6px;border-top:1px dashed #e2e8f0;">
+                <div>
+                  <div style="font-size:10px;color:#64748b;">Total (${pax} pax · ${idaVolta ? "Ida e Volta" : "Só Ida"})</div>
+                  <div style="font-size:15px;font-weight:900;color:#0f172a;">${moedaXOF(total)}</div>
+                </div>
+                <button type="button" data-idx="${idx}" style="padding:8px 12px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">
+                  Selecionar Voo →
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      resDiv.querySelectorAll("button[data-idx]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const cia = rota.companhias[Number(b.getAttribute("data-idx"))];
+          const total = arredondarXOF(rota.base * dt * iv * cls * pax * cia.fator);
+          const resumo = `${cia.nome} (${cia.voo}) | ${orig} → ${dest} | Ida: ${baseData}${idaVolta ? " | Volta: " + inpVolta.value : ""} | ${pax} pax (${clsNome}) | Total: ${moedaXOF(total)}`;
+
+          vooAtivo = { resumo };
+          selDiv.style.display = "block";
+          selDiv.innerHTML = `<strong>✅ Voo Selecionado:</strong><br/>${resumo}`;
+          box.querySelector("#rgb-d-nome").focus();
+        });
+      });
+    }
+
+    [selOrig, selDest, inpIda, inpVolta, selPax, selCls].forEach((el) => el.addEventListener("change", render));
+    box.querySelector("#rgb-d-buscar").addEventListener("click", render);
+
+    if (!btnPagar.dataset.definitivoBound) {
+      btnPagar.dataset.definitivoBound = "1";
+      btnPagar.addEventListener(
+        "click",
+        function (ev) {
+          const nome = (box.querySelector("#rgb-d-nome").value || "").trim();
+          const doc = (box.querySelector("#rgb-d-doc").value || "").trim();
+          const email = (box.querySelector("#rgb-d-email").value || "").trim();
+          const tel = (box.querySelector("#rgb-d-tel").value || "").trim();
+
+          if (!nome || !doc || !email || !tel) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            alert("Preencha Nome completo, Passaporte/BI, E-mail e Telemóvel/WhatsApp do passageiro.");
+            return;
+          }
+
+          const pnr = "RGB-" + Math.floor(100000 + Math.random() * 900000);
+          const numTicket = "957-" + Math.floor(1000000000 + Math.random() * 8999999999);
+          const emissao = new Date().toLocaleString("pt-PT");
+          const infoVoo = vooAtivo ? vooAtivo.resumo : `${selOrig.value} → ${selDest.value} (${inpIda.value})`;
+
+          ticketDiv.style.display = "block";
+          ticketDiv.innerHTML = `
+            <div style="background:#0f172a;color:#fff;border-radius:16px;overflow:hidden;border:2px solid #0284c7;">
+              <div style="background:#0284c7;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div style="font-size:10px;font-weight:700;">ROTA GB · BILHETE ELETRÓNICO</div>
+                  <div style="font-size:16px;font-weight:900;">E-TICKET EMITIDO</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:10px;">PNR</div>
+                  <div style="font-size:14px;font-weight:900;background:#fff;color:#0f172a;padding:2px 8px;border-radius:6px;">${pnr}</div>
+                </div>
+              </div>
+              <div style="padding:14px;font-size:12px;display:flex;flex-direction:column;gap:8px;">
+                <div>
+                  <div style="color:#94a3b8;font-size:10px;">PASSAGEIRO</div>
+                  <div style="font-weight:800;font-size:14px;">${nome.toUpperCase()}</div>
+                  <div style="color:#cbd5e1;font-size:11px;">Doc: ${doc} · Tel: ${tel}</div>
+                  <div style="color:#38bdf8;font-size:11px;">E-mail: ${email}</div>
+                </div>
+                <div style="background:#1e293b;padding:10px;border-radius:10px;color:#e2e8f0;">
+                  <strong>Voo:</strong><br/>${infoVoo}
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
+                  <span>Nº E-Ticket: ${numTicket}</span>
+                  <span>${emissao}</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button type="button" onclick="window.print()" style="padding:9px;border-radius:9px;border:none;background:#fff;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;">🖨️ Guardar / PDF</button>
+                  <a target="_blank" rel="noopener" href="https://wa.me/${tel.replace(/\D/g, "")}?text=${encodeURIComponent(
+                    `ROTA GB - E-TICKET\nPNR: ${pnr}\nPassageiro: ${nome}\nVoo: ${infoVoo}`
+                  )}" style="padding:9px;border-radius:9px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;text-align:center;text-decoration:none;">📲 Enviar WhatsApp</a>
+                </div>
+              </div>
+            </div>
+          `;
+          ticketDiv.scrollIntoView({ behavior: "smooth", block: "center" });
+        },
+        true
+      );
+    }
+
+    render();
+  }
+
+  iniciarModalVoos();
+  setInterval(iniciarModalVoos, 600);
+})();
