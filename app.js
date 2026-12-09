@@ -9403,15 +9403,32 @@ function criarElementoImagemFarmacia(farmacia) {
   ];
 
   function obterSupabase() {
-    const candidatos = [window.supabaseClient, window.sb, window.supabaseInstance, window.db];
+    const candidatos = [
+      window.supabaseClient,
+      window.sb,
+      window.supabaseInstance,
+      window.db,
+      window.__rgbSupabaseClient,
+    ];
     for (const c of candidatos) {
       if (c && typeof c.from === "function") return c;
     }
-    if (window.supabase && typeof window.supabase.createClient === "function") {
-      const url = window.SUPABASE_URL || window.supabaseUrl;
-      const key = window.SUPABASE_ANON_KEY || window.supabaseAnonKey || window.SUPABASE_KEY;
+
+    const lib = window.supabase || window.Supabase;
+    if (lib && typeof lib.createClient === "function") {
+      const url =
+        window.SUPABASE_URL ||
+        window.supabaseUrl ||
+        "https://ymuldaviwfbcvocfknaw.supabase.co";
+      const key =
+        window.SUPABASE_ANON_KEY ||
+        window.supabaseAnonKey ||
+        window.SUPABASE_KEY ||
+        window.SUPABASE_PUBLISHABLE_KEY ||
+        "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
       if (url && key) {
-        window.__rgbSupabaseClient = window.__rgbSupabaseClient || window.supabase.createClient(url, key);
+        window.__rgbSupabaseClient = lib.createClient(url, key);
         return window.__rgbSupabaseClient;
       }
     }
