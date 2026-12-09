@@ -9923,13 +9923,29 @@ function criarElementoImagemFarmacia(farmacia) {
 
           const { data, error } = await sb.from("reservas_voos").insert([payload]).select().single();
 
-          btnPagar.disabled = false;
-          btnPagar.textContent = textoOriginal;
-
           if (error) {
+            btnPagar.disabled = false;
+            btnPagar.textContent = textoOriginal;
             alert("Erro ao guardar reserva: " + error.message);
             return;
           }
+
+          let emailEnviado = false;
+          try {
+            const { data: mailRes, error: mailErr } = await sb.functions.invoke("enviar-bilhete-voo", {
+              body: data,
+            });
+            if (!mailErr && mailRes?.ok) {
+              emailEnviado = true;
+            } else {
+              console.warn("Aviso ao enviar e-mail:", mailErr || mailRes);
+            }
+          } catch (e) {
+            console.warn("Erro ao chamar função de e-mail:", e);
+          }
+
+          btnPagar.disabled = false;
+          btnPagar.textContent = textoOriginal;
 
           const infoVoo = vooAtivo
             ? vooAtivo.resumo
@@ -9955,7 +9971,11 @@ function criarElementoImagemFarmacia(farmacia) {
                   ${infoVoo}
                 </div>
                 <div style="font-size:11px;color:#93c5fd;">
-                  Pagamento: <strong>Pendente</strong> · O bilhete será enviado para <strong>${email}</strong> após confirmação.
+                  ${
+                    emailEnviado
+                      ? `Pagamento: <strong>Pendente</strong> · E-mail de confirmação enviado para <strong>${email}</strong>.`
+                      : `Pagamento: <strong>Pendente</strong> · Reserva gravada; verifica os logs da função ou o domínio no Resend para o envio a <strong>${email}</strong>.`
+                  }
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <button type="button" onclick="window.print()" style="padding:8px;border-radius:8px;border:none;background:#fff;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;">Guardar / PDF</button>
