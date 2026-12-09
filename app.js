@@ -9380,10 +9380,22 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
-/* === ROTA GB · VOOS ESTILO BOOKING (REGRESSO ALINHADO NA MOLDURA) === */
+/* === ROTA GB · VOOS ESTILO BOOKING (FINAL COM SUPABASE DIRETO + EMAIL) === */
 (function () {
-  if (window.__rotaGBVoosBookingAlinhado) return;
-  window.__rotaGBVoosBookingAlinhado = true;
+  if (window.__rotaGBVoosBookingFinal) return;
+  window.__rotaGBVoosBookingFinal = true;
+
+  const SUPABASE_URL_FIXO =
+    window.SUPABASE_URL ||
+    window.supabaseUrl ||
+    "https://ymuldaviwfbcvocfknaw.supabase.co";
+
+  const SUPABASE_KEY_FIXO =
+    window.SUPABASE_ANON_KEY ||
+    window.supabaseAnonKey ||
+    window.SUPABASE_KEY ||
+    window.SUPABASE_PUBLISHABLE_KEY ||
+    "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
 
   const AEROPORTOS = [
     { codigo: "OXB", nome: "OXB · Bissau — Osvaldo Vieira" },
@@ -9402,7 +9414,32 @@ function criarElementoImagemFarmacia(farmacia) {
     { companhia: "TAP Air Portugal", numero_voo: "TP 1492", partida: "23:45", chegada: "05:10+1", duracao: "4h 25m", escala: "Direto", bagagem: "1× 23kg", preco_base_xof: 265000 },
   ];
 
-  function obterSupabase() {
+  function carregarScriptSupabase() {
+    return new Promise((resolve) => {
+      const jaTem = () => {
+        const lib = window.supabase || window.Supabase;
+        return Boolean(lib && typeof lib.createClient === "function");
+      };
+      if (jaTem()) return resolve(true);
+
+      const existente = document.querySelector('script[data-rgb-supabase-sdk="1"]');
+      if (existente) {
+        existente.addEventListener("load", () => resolve(jaTem()));
+        existente.addEventListener("error", () => resolve(false));
+        return;
+      }
+
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      s.async = true;
+      s.dataset.rgbSupabaseSdk = "1";
+      s.onload = () => resolve(jaTem());
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+
+  async function obterSupabase() {
     const candidatos = [
       window.supabaseClient,
       window.sb,
@@ -9414,23 +9451,12 @@ function criarElementoImagemFarmacia(farmacia) {
       if (c && typeof c.from === "function") return c;
     }
 
-    const lib = window.supabase || window.Supabase;
-    if (lib && typeof lib.createClient === "function") {
-      const url =
-        window.SUPABASE_URL ||
-        window.supabaseUrl ||
-        "https://ymuldaviwfbcvocfknaw.supabase.co";
-      const key =
-        window.SUPABASE_ANON_KEY ||
-        window.supabaseAnonKey ||
-        window.SUPABASE_KEY ||
-        window.SUPABASE_PUBLISHABLE_KEY ||
-        "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+    await carregarScriptSupabase();
 
-      if (url && key) {
-        window.__rgbSupabaseClient = lib.createClient(url, key);
-        return window.__rgbSupabaseClient;
-      }
+    const lib = window.supabase || window.Supabase;
+    if (lib && typeof lib.createClient === "function" && SUPABASE_URL_FIXO && SUPABASE_KEY_FIXO) {
+      window.__rgbSupabaseClient = lib.createClient(SUPABASE_URL_FIXO, SUPABASE_KEY_FIXO);
+      return window.__rgbSupabaseClient;
     }
     return null;
   }
@@ -9482,20 +9508,18 @@ function criarElementoImagemFarmacia(farmacia) {
   }
 
   async function buscarTarifas(orig, dest) {
-    const sb = obterSupabase();
-    if (!sb) return TARIFAS_PADRAO;
-
     try {
-      const { data, error } = await sb
-        .from("tarifas_voos")
-        .select("*")
-        .eq("ativo", true)
-        .or(`and(origem.eq.${orig},destino.eq.${dest}),and(origem.eq.${dest},destino.eq.${orig})`);
-
-      if (error || !Array.isArray(data) || data.length === 0) {
+      const query = `tarifas_voos?select=*&ativo=eq.true&or=(and(origem.eq.${encodeURIComponent(orig)},destino.eq.${encodeURIComponent(dest)}),and(origem.eq.${encodeURIComponent(dest)},destino.eq.${encodeURIComponent(orig)}))`;
+      const resp = await fetch(`${SUPABASE_URL_FIXO}/rest/v1/${query}`, {
+        headers: {
+          apikey: SUPABASE_KEY_FIXO,
+          Authorization: `Bearer ${SUPABASE_KEY_FIXO}`,
+        },
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !Array.isArray(data) || data.length === 0) {
         return TARIFAS_PADRAO;
       }
-
       const validas = data
         .map((row) => ({
           companhia: row.companhia || "Companhia Aérea",
@@ -9581,7 +9605,7 @@ function criarElementoImagemFarmacia(farmacia) {
         <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
           <input type="radio" name="rgb-b-modo" id="rgb-b-si" /> Só ida
         </label>
-        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin-left:auto;">
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
           <input type="checkbox" id="rgb-b-direto" /> Apenas diretos
         </label>
       </div>
@@ -9870,8 +9894,8 @@ function criarElementoImagemFarmacia(farmacia) {
       el.addEventListener("change", () => carregarERenderizar(false))
     );
 
-    if (!btnPagar.dataset.supabaseBound) {
-      btnPagar.dataset.supabaseBound = "1";
+    if (!btnPagar.dataset.supabaseBoundFinal) {
+      btnPagar.dataset.supabaseBoundFinal = "1";
       btnPagar.addEventListener(
         "click",
         async function (ev) {
@@ -9891,12 +9915,6 @@ function criarElementoImagemFarmacia(farmacia) {
 
           if (!nome || !doc || !email || !tel) {
             alert("Preencha Nome completo, Passaporte/BI, E-mail e Telemóvel/WhatsApp do passageiro.");
-            return;
-          }
-
-          const sb = obterSupabase();
-          if (!sb) {
-            alert("Ligação ao Supabase não encontrada na página.");
             return;
           }
 
@@ -9938,7 +9956,29 @@ function criarElementoImagemFarmacia(farmacia) {
             status_emissao: "aguardando_emissao",
           };
 
-          const { data, error } = await sb.from("reservas_voos").insert([payload]).select().single();
+          let data = null;
+          let error = null;
+
+          try {
+            const resp = await fetch(`${SUPABASE_URL_FIXO}/rest/v1/reservas_voos`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: SUPABASE_KEY_FIXO,
+                Authorization: `Bearer ${SUPABASE_KEY_FIXO}`,
+                Prefer: "return=representation",
+              },
+              body: JSON.stringify(payload),
+            });
+            const json = await resp.json().catch(() => null);
+            if (!resp.ok) {
+              error = { message: (json && (json.message || json.details)) || `HTTP ${resp.status}` };
+            } else {
+              data = Array.isArray(json) ? json[0] : json || payload;
+            }
+          } catch (redeErr) {
+            error = { message: redeErr.message || "Falha de rede ao ligar ao Supabase" };
+          }
 
           if (error) {
             btnPagar.disabled = false;
@@ -9947,18 +9987,25 @@ function criarElementoImagemFarmacia(farmacia) {
             return;
           }
 
+          const registoFinal = data || payload;
           let emailEnviado = false;
+
           try {
-            const { data: mailRes, error: mailErr } = await sb.functions.invoke("enviar-bilhete-voo", {
-              body: data,
+            const fnResp = await fetch(`${SUPABASE_URL_FIXO}/functions/v1/enviar-bilhete-voo`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: SUPABASE_KEY_FIXO,
+                Authorization: `Bearer ${SUPABASE_KEY_FIXO}`,
+              },
+              body: JSON.stringify(registoFinal),
             });
-            if (!mailErr && mailRes?.ok) {
+            const mailRes = await fnResp.json().catch(() => null);
+            if (fnResp.ok && mailRes?.ok) {
               emailEnviado = true;
-            } else {
-              console.warn("Aviso ao enviar e-mail:", mailErr || mailRes);
             }
           } catch (e) {
-            console.warn("Erro ao chamar função de e-mail:", e);
+            console.warn("Aviso ao chamar função de e-mail:", e);
           }
 
           btnPagar.disabled = false;
@@ -9976,7 +10023,7 @@ function criarElementoImagemFarmacia(farmacia) {
                   <div style="font-size:10px;font-weight:700;color:#fde68a;">ROTA GB · RESERVA GRAVADA</div>
                   <div style="font-size:14px;font-weight:800;">PEDIDO REGISTADO</div>
                 </div>
-                <div style="background:#fff;color:#0f172a;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:900;">${data.codigo_reserva}</div>
+                <div style="background:#fff;color:#0f172a;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:900;">${registoFinal.codigo_reserva}</div>
               </div>
               <div style="padding:13px;font-size:12px;display:flex;flex-direction:column;gap:8px;">
                 <div>
@@ -9997,7 +10044,7 @@ function criarElementoImagemFarmacia(farmacia) {
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <button type="button" onclick="window.print()" style="padding:8px;border-radius:8px;border:none;background:#fff;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;">Guardar / PDF</button>
                   <a target="_blank" rel="noopener" href="https://wa.me/${tel.replace(/\D/g, "")}?text=${encodeURIComponent(
-                    `ROTA GB - RESERVA DE VOO\nCódigo: ${data.codigo_reserva}\nPassageiro: ${nome}\nVoo: ${infoVoo}`
+                    `ROTA GB - RESERVA DE VOO\nCódigo: ${registoFinal.codigo_reserva}\nPassageiro: ${nome}\nVoo: ${infoVoo}`
                   )}" style="padding:8px;border-radius:8px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;text-align:center;text-decoration:none;">Partilhar WhatsApp</a>
                 </div>
               </div>
@@ -10008,6 +10055,8 @@ function criarElementoImagemFarmacia(farmacia) {
         true
       );
     }
+
+    obterSupabase().catch(() => {});
   }
 
   iniciarModalVoos();
