@@ -10062,3 +10062,41 @@ function criarElementoImagemFarmacia(farmacia) {
   iniciarModalVoos();
   setInterval(iniciarModalVoos, 600);
 })();
+
+/* === AVISO LEGAL DE INTERMEDIAÇÃO DE VOOS (ROTA GB) === */
+(function ativarAvisoLegalVoos() {
+  const textoFormulario = 'ℹ️ <strong>Nota:</strong> O ROTA GB atua como plataforma digital de intermediação de reservas e apoio ao passageiro. A emissão do bilhete está sujeita à confirmação da tarifa final da companhia aérea.';
+  const textoComprovativo = 'Serviço de intermediação de reservas · Emissão sujeita a confirmação de tarifa e pagamento.';
+
+  function injetarNotasLegais() {
+    // 1. Insere a nota abaixo do botão "Confirmar & Pagar Bilhete"
+    document.querySelectorAll('button').forEach((btn) => {
+      if (btn.textContent && btn.textContent.includes('Confirmar & Pagar Bilhete')) {
+        if (!btn.parentElement.querySelector('.nota-legal-voo-form')) {
+          const p = document.createElement('p');
+          p.className = 'nota-legal-voo-form';
+          p.style.cssText = 'font-size:11px;color:#64748b;text-align:center;margin-top:8px;line-height:1.4;';
+          p.innerHTML = textoFormulario;
+          btn.insertAdjacentElement('afterend', p);
+        }
+      }
+    });
+
+    // 2. Insere a nota dentro do cartão preto do comprovativo ("PEDIDO REGISTADO")
+    document.querySelectorAll('div').forEach((div) => {
+      if (div.textContent && div.textContent.includes('PEDIDO REGISTADO') && div.querySelector('a[href*="wa.me"]')) {
+        if (!div.querySelector('.nota-legal-voo-recibo')) {
+          const rodape = document.createElement('div');
+          rodape.className = 'nota-legal-voo-recibo';
+          rodape.style.cssText = 'font-size:10px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;margin-top:10px;text-align:center;line-height:1.4;';
+          rodape.textContent = textoComprovativo;
+          div.appendChild(rodape);
+        }
+      }
+    });
+  }
+
+  injetarNotasLegais();
+  const observador = new MutationObserver(injetarNotasLegais);
+  observador.observe(document.body, { childList: true, subtree: true });
+})();
