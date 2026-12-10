@@ -10082,16 +10082,16 @@ function criarElementoImagemFarmacia(farmacia) {
       }
     });
 
-    // 2. Insere a nota dentro do cartão preto do comprovativo ("PEDIDO REGISTADO")
+    // 2. Insere a nota APENAS no cartão interno escuro do comprovativo
     document.querySelectorAll('div').forEach((div) => {
-      if (div.textContent && div.textContent.includes('PEDIDO REGISTADO') && div.querySelector('a[href*="wa.me"]')) {
-        if (!div.querySelector('.nota-legal-voo-recibo')) {
-          const rodape = document.createElement('div');
-          rodape.className = 'nota-legal-voo-recibo';
-          rodape.style.cssText = 'font-size:10px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;margin-top:10px;text-align:center;line-height:1.4;';
-          rodape.textContent = textoComprovativo;
-          div.appendChild(rodape);
-        }
+      const styleAttr = (div.getAttribute('style') || '').toLowerCase();
+      const ehCartaoInterno = styleAttr.includes('0f172a') && div.querySelector('a[href*="wa.me"]');
+      if (ehCartaoInterno && !div.querySelector('.nota-legal-voo-recibo')) {
+        const rodape = document.createElement('div');
+        rodape.className = 'nota-legal-voo-recibo';
+        rodape.style.cssText = 'font-size:10px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;margin-top:10px;text-align:center;line-height:1.4;';
+        rodape.textContent = textoComprovativo;
+        div.appendChild(rodape);
       }
     });
   }
