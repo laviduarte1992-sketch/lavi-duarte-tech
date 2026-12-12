@@ -10100,3 +10100,105 @@ function criarElementoImagemFarmacia(farmacia) {
   const observador = new MutationObserver(injetarNotasLegais);
   observador.observe(document.body, { childList: true, subtree: true });
 })();
+// === GERADOR DE QR CODE E PDF DA RESERVA (ROTA GB) ===
+function gerarCartaoReservaComQR(reserva) {
+  // 1. Texto completo que ficará guardado dentro do Código QR
+  const dadosQR = [
+    `ROTA GB | RESERVA: ${reserva.codigo}`,
+    `PASSAGEIRO: ${reserva.nomePassageiro}`,
+    `DOC: ${reserva.documento} | TEL: ${reserva.telefone}`,
+    `VOO: ${reserva.companhia} (${reserva.numeroVoo})`,
+    `ROTA: ${reserva.origem} -> ${reserva.destino}`,
+    `DATA: ${reserva.dataVoo}`,
+    `VALOR: ${reserva.valorTotal} XOF`,
+    `ESTADO: ${reserva.statusPagamento || "Pendente"}`
+  ].join(" | ");
+
+  // 2. Link do QR Code em alta definição (funciona no ecrã e no PDF)
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(dadosQR)}`;
+
+  // 3. HTML completo do Cartão com o QR Code já incluído
+  return `
+    <div id="cartao-reserva-rotagb" style="max-width:420px;margin:0 auto;border-radius:16px;overflow:hidden;border:2px solid #0284c7;background:#0f172a;color:#ffffff;font-family:Arial,sans-serif;">
+      
+      <!-- Cabeçalho Azul -->
+      <div style="background:#0284c7;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="color:#fde047;font-size:11px;font-weight:bold;letter-spacing:0.5px;">ROTA GB - RESERVA GRAVADA</div>
+          <div style="color:#ffffff;font-size:20px;font-weight:900;margin-top:2px;">PEDIDO REGISTADO</div>
+        </div>
+        <div style="background:#ffffff;color:#0f172a;font-weight:900;font-size:14px;padding:6px 12px;border-radius:10px;">
+          ${reserva.codigo}
+        </div>
+      </div>
+
+      <!-- Corpo do Cartão -->
+      <div style="padding:18px 20px;">
+        <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;">Passageiro</div>
+        <div style="font-size:18px;font-weight:900;margin:2px 0 6px;">${reserva.nomePassageiro}</div>
+        <div style="font-size:13px;color:#cbd5e1;">Doc: ${reserva.documento} · Tel: ${reserva.telefone}</div>
+        <div style="font-size:13px;color:#cbd5e1;margin-bottom:14px;">${reserva.email}</div>
+
+        <!-- Caixa do Voo -->
+        <div style="background:#1e293b;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:14px;">
+          <strong>${reserva.companhia} (${reserva.numeroVoo})</strong> · ${reserva.origem} → ${reserva.destino} · ${reserva.dataVoo}<br/>
+          · ${reserva.passageiros} · <strong>${reserva.valorTotal} XOF</strong>
+        </div>
+
+        <!-- CÓDIGO QR (Aparece no ecrã e sai junto no PDF) -->
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;text-align:center;margin-bottom:14px;">
+          <img src="${qrUrl}" alt="QR Code ${reserva.codigo}" width="135" height="135" style="background:#ffffff;padding:6px;border-radius:8px;display:inline-block;" />
+          <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-top:6px;">${reserva.codigo}</div>
+          <div style="font-size:11px;color:#94a3b8;">Apresente este código QR no atendimento ROTA GB</div>
+        </div>
+
+        <div style="font-size:13px;color:#e2e8f0;margin-bottom:16px;">
+          Pagamento: <strong>${reserva.statusPagamento || "Pendente"}</strong> · E-mail de confirmação enviado para <strong>${reserva.email}</strong>.
+        </div>
+
+        <!-- Botões (escondidos automaticamente quando gerar o PDF) -->
+        <div class="no-print" style="display:flex;gap:10px;">
+          <button onclick="guardarReservaPDF()" style="flex:1;background:#ffffff;color:#0f172a;font-weight:bold;border:none;border-radius:10px;padding:12px;cursor:pointer;font-size:14px;">
+            Guardar / PDF
+          </button>
+          <button onclick="partilharWhatsAppReserva('${reserva.codigo}')" style="flex:1;background:#16a34a;color:#ffffff;font-weight:bold;border:none;border-radius:10px;padding:12px;cursor:pointer;font-size:14px;">
+            Partilhar WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <!-- Rodapé -->
+      <div style="background:#090d16;padding:12px 16px;text-align:center;font-size:11px;color:#94a3b8;line-height:1.4;">
+        Serviço de intermediação de reservas · Emissão sujeita a confirmação de tarifa e pagamento.
+      </div>
+    </div>
+    <div style="text-align:center;font-size:11px;font-weight:bold;color:#334155;margin-top:8px;">
+      POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
+    </div>
+  `;
+}
+
+// Função que garante que o QR Code e as cores saem perfeitos no PDF
+function guardarReservaPDF() {
+  const estiloPrint = document.getElementById("estilo-print-rotagb") || document.createElement("style");
+  estiloPrint.id = "estilo-print-rotagb";
+  estiloPrint.innerHTML = `
+    @media print {
+      body * { visibility: hidden; }
+      #cartao-reserva-rotagb, #cartao-reserva-rotagb * {
+        visibility: visible;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #cartao-reserva-rotagb {
+        position: fixed;
+        left: 50%;
+        top: 20px;
+        transform: translateX(-50%);
+      }
+      .no-print { display: none !important; }
+    }
+  `;
+  document.head.appendChild(estiloPrint);
+  window.print();
+}
