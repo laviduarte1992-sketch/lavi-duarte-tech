@@ -9380,7 +9380,7 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
-/* === ROTA GB · VOOS ESTILO BOOKING (FINAL COM SUPABASE DIRETO + EMAIL) === */
+/* === ROTA GB · VOOS ESTILO BOOKING (FINAL COM SUPABASE DIRETO + EMAIL + QR + PDF) === */
 (function () {
   if (window.__rotaGBVoosBookingFinal) return;
   window.__rotaGBVoosBookingFinal = true;
@@ -9413,6 +9413,37 @@ function criarElementoImagemFarmacia(farmacia) {
     { companhia: "EuroAtlantic Airways", numero_voo: "YU 308", partida: "22:30", chegada: "04:05+1", duracao: "4h 35m", escala: "Direto", bagagem: "1× 23kg", preco_base_xof: 245000 },
     { companhia: "TAP Air Portugal", numero_voo: "TP 1492", partida: "23:45", chegada: "05:10+1", duracao: "4h 25m", escala: "Direto", bagagem: "1× 23kg", preco_base_xof: 265000 },
   ];
+
+  window.imprimirBilheteRotaGB = function () {
+    const styleId = "rgb-print-bilhete-qr";
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement("style");
+      style.id = styleId;
+      style.textContent = `
+        @media print {
+          body * { visibility: hidden !important; }
+          #rgb-b-ticket, #rgb-b-ticket * {
+            visibility: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #rgb-b-ticket {
+            display: block !important;
+            position: fixed !important;
+            left: 50% !important;
+            top: 16px !important;
+            transform: translateX(-50%) !important;
+            width: 100% !important;
+            max-width: 440px !important;
+            margin: 0 !important;
+          }
+          .rgb-no-print { display: none !important; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+    window.print();
+  };
 
   function carregarScriptSupabase() {
     return new Promise((resolve) => {
@@ -10015,6 +10046,20 @@ function criarElementoImagemFarmacia(farmacia) {
             ? vooAtivo.resumo
             : `${ciaAtual.companhia} (${ciaAtual.numero_voo}) · ${selOrig.value} → ${selDest.value} · ${payload.data_ida} · ${moedaXOF(totalXof)}`;
 
+          const dadosQR = [
+            `ROTA GB | RESERVA: ${registoFinal.codigo_reserva}`,
+            `PAX: ${nome.toUpperCase()}`,
+            `DOC: ${doc}`,
+            `VOO: ${ciaAtual.companhia} (${ciaAtual.numero_voo})`,
+            `ROTA: ${selOrig.value} -> ${selDest.value}`,
+            `DATA: ${payload.data_ida}`,
+            `VALOR: ${moedaXOF(totalXof)}`,
+            `ESTADO: Pendente`
+          ].join(" | ");
+
+          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(dadosQR)}`;
+          const textoWhatsApp = `ROTA GB - RESERVA DE VOO\nCódigo: ${registoFinal.codigo_reserva}\nPassageiro: ${nome.toUpperCase()}\nVoo: ${infoVoo}\nQR Code: ${qrUrl}`;
+
           ticketDiv.style.display = "block";
           ticketDiv.innerHTML = `
             <div style="background:#0f172a;color:#fff;border-radius:14px;overflow:hidden;border:2px solid #0284c7;">
@@ -10034,6 +10079,11 @@ function criarElementoImagemFarmacia(farmacia) {
                 <div style="background:#1e293b;padding:9px;border-radius:9px;color:#e2e8f0;font-size:11px;">
                   ${infoVoo}
                 </div>
+                <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px;text-align:center;">
+                  <img src="${qrUrl}" alt="QR Code ${registoFinal.codigo_reserva}" width="128" height="128" style="background:#ffffff;padding:5px;border-radius:8px;display:inline-block;" />
+                  <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-top:5px;">QR DE VERIFICAÇÃO · ${registoFinal.codigo_reserva}</div>
+                  <div style="font-size:10px;color:#94a3b8;">Inclui dados do passageiro, voo e reserva (ecrã e PDF)</div>
+                </div>
                 <div style="font-size:11px;color:#93c5fd;">
                   ${
                     emailEnviado
@@ -10041,164 +10091,31 @@ function criarElementoImagemFarmacia(farmacia) {
                       : `Pagamento: <strong>Pendente</strong> · Reserva gravada; verifica os logs da função ou o domínio no Resend para o envio a <strong>${email}</strong>.`
                   }
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                  <button type="button" onclick="window.print()" style="padding:8px;border-radius:8px;border:none;background:#fff;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;">Guardar / PDF</button>
-                  <a target="_blank" rel="noopener" href="https://wa.me/${tel.replace(/\D/g, "")}?text=${encodeURIComponent(
-                    `ROTA GB - RESERVA DE VOO\nCódigo: ${registoFinal.codigo_reserva}\nPassageiro: ${nome}\nVoo: ${infoVoo}`
-                  )}" style="padding:8px;border-radius:8px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;text-align:center;text-decoration:none;">Partilhar WhatsApp</a>
+                <div class="rgb-no-print" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button type="button" onclick="window.imprimirBilheteRotaGB()" style="padding:8px;border-radius:8px;border:none;background:#fff;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;">Guardar / PDF</button>
+                  <a target="_blank" rel="noopener" href="https://wa.me/${tel.replace(/\D/g, "")}?text=${encodeURIComponent(textoWhatsApp)}" style="display:flex;align-items:center;justify-content:center;padding:8px;border-radius:8px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;text-decoration:none;">Partilhar WhatsApp</a>
                 </div>
+              </div>
+              <div style="background:#090d16;padding:8px 12px;text-align:center;font-size:10px;color:#94a3b8;">
+                Serviço de intermediação de reservas · Emissão sujeita a confirmação de tarifa e pagamento.
               </div>
             </div>
           `;
-          ticketDiv.scrollIntoView({ behavior: "smooth", block: "center" });
         },
         true
       );
     }
-
-    obterSupabase().catch(() => {});
   }
 
-  iniciarModalVoos();
-  setInterval(iniciarModalVoos, 600);
-})();
-
-/* === AVISO LEGAL DE INTERMEDIAÇÃO DE VOOS (ROTA GB) === */
-(function ativarAvisoLegalVoos() {
-  const textoFormulario = 'ℹ️ <strong>Nota:</strong> O ROTA GB atua como plataforma digital de intermediação de reservas e apoio ao passageiro. A emissão do bilhete está sujeita à confirmação da tarifa final da companhia aérea.';
-  const textoComprovativo = 'Serviço de intermediação de reservas · Emissão sujeita a confirmação de tarifa e pagamento.';
-
-  function injetarNotasLegais() {
-    // 1. Insere a nota abaixo do botão "Confirmar & Pagar Bilhete"
-    document.querySelectorAll('button').forEach((btn) => {
-      if (btn.textContent && btn.textContent.includes('Confirmar & Pagar Bilhete')) {
-        if (!btn.parentElement.querySelector('.nota-legal-voo-form')) {
-          const p = document.createElement('p');
-          p.className = 'nota-legal-voo-form';
-          p.style.cssText = 'font-size:11px;color:#64748b;text-align:center;margin-top:8px;line-height:1.4;';
-          p.innerHTML = textoFormulario;
-          btn.insertAdjacentElement('afterend', p);
-        }
-      }
-    });
-
-    // 2. Insere a nota APENAS no cartão interno escuro do comprovativo
-    document.querySelectorAll('div').forEach((div) => {
-      const styleAttr = (div.getAttribute('style') || '').toLowerCase();
-      const ehCartaoInterno = styleAttr.includes('0f172a') && div.querySelector('a[href*="wa.me"]');
-      if (ehCartaoInterno && !div.querySelector('.nota-legal-voo-recibo')) {
-        const rodape = document.createElement('div');
-        rodape.className = 'nota-legal-voo-recibo';
-        rodape.style.cssText = 'font-size:10px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;margin-top:10px;text-align:center;line-height:1.4;';
-        rodape.textContent = textoComprovativo;
-        div.appendChild(rodape);
-      }
-    });
+  function arrancar() {
+    iniciarModalVoos();
+    const obs = new MutationObserver(() => iniciarModalVoos());
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 
-  injetarNotasLegais();
-  const observador = new MutationObserver(injetarNotasLegais);
-  observador.observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", arrancar);
+  } else {
+    arrancar();
+  }
 })();
-// === GERADOR DE QR CODE E PDF DA RESERVA (ROTA GB) ===
-function gerarCartaoReservaComQR(reserva) {
-  // 1. Texto completo que ficará guardado dentro do Código QR
-  const dadosQR = [
-    `ROTA GB | RESERVA: ${reserva.codigo}`,
-    `PASSAGEIRO: ${reserva.nomePassageiro}`,
-    `DOC: ${reserva.documento} | TEL: ${reserva.telefone}`,
-    `VOO: ${reserva.companhia} (${reserva.numeroVoo})`,
-    `ROTA: ${reserva.origem} -> ${reserva.destino}`,
-    `DATA: ${reserva.dataVoo}`,
-    `VALOR: ${reserva.valorTotal} XOF`,
-    `ESTADO: ${reserva.statusPagamento || "Pendente"}`
-  ].join(" | ");
-
-  // 2. Link do QR Code em alta definição (funciona no ecrã e no PDF)
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(dadosQR)}`;
-
-  // 3. HTML completo do Cartão com o QR Code já incluído
-  return `
-    <div id="cartao-reserva-rotagb" style="max-width:420px;margin:0 auto;border-radius:16px;overflow:hidden;border:2px solid #0284c7;background:#0f172a;color:#ffffff;font-family:Arial,sans-serif;">
-      
-      <!-- Cabeçalho Azul -->
-      <div style="background:#0284c7;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <div style="color:#fde047;font-size:11px;font-weight:bold;letter-spacing:0.5px;">ROTA GB - RESERVA GRAVADA</div>
-          <div style="color:#ffffff;font-size:20px;font-weight:900;margin-top:2px;">PEDIDO REGISTADO</div>
-        </div>
-        <div style="background:#ffffff;color:#0f172a;font-weight:900;font-size:14px;padding:6px 12px;border-radius:10px;">
-          ${reserva.codigo}
-        </div>
-      </div>
-
-      <!-- Corpo do Cartão -->
-      <div style="padding:18px 20px;">
-        <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;">Passageiro</div>
-        <div style="font-size:18px;font-weight:900;margin:2px 0 6px;">${reserva.nomePassageiro}</div>
-        <div style="font-size:13px;color:#cbd5e1;">Doc: ${reserva.documento} · Tel: ${reserva.telefone}</div>
-        <div style="font-size:13px;color:#cbd5e1;margin-bottom:14px;">${reserva.email}</div>
-
-        <!-- Caixa do Voo -->
-        <div style="background:#1e293b;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:14px;">
-          <strong>${reserva.companhia} (${reserva.numeroVoo})</strong> · ${reserva.origem} → ${reserva.destino} · ${reserva.dataVoo}<br/>
-          · ${reserva.passageiros} · <strong>${reserva.valorTotal} XOF</strong>
-        </div>
-
-        <!-- CÓDIGO QR (Aparece no ecrã e sai junto no PDF) -->
-        <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;text-align:center;margin-bottom:14px;">
-          <img src="${qrUrl}" alt="QR Code ${reserva.codigo}" width="135" height="135" style="background:#ffffff;padding:6px;border-radius:8px;display:inline-block;" />
-          <div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-top:6px;">${reserva.codigo}</div>
-          <div style="font-size:11px;color:#94a3b8;">Apresente este código QR no atendimento ROTA GB</div>
-        </div>
-
-        <div style="font-size:13px;color:#e2e8f0;margin-bottom:16px;">
-          Pagamento: <strong>${reserva.statusPagamento || "Pendente"}</strong> · E-mail de confirmação enviado para <strong>${reserva.email}</strong>.
-        </div>
-
-        <!-- Botões (escondidos automaticamente quando gerar o PDF) -->
-        <div class="no-print" style="display:flex;gap:10px;">
-          <button onclick="guardarReservaPDF()" style="flex:1;background:#ffffff;color:#0f172a;font-weight:bold;border:none;border-radius:10px;padding:12px;cursor:pointer;font-size:14px;">
-            Guardar / PDF
-          </button>
-          <button onclick="partilharWhatsAppReserva('${reserva.codigo}')" style="flex:1;background:#16a34a;color:#ffffff;font-weight:bold;border:none;border-radius:10px;padding:12px;cursor:pointer;font-size:14px;">
-            Partilhar WhatsApp
-          </button>
-        </div>
-      </div>
-
-      <!-- Rodapé -->
-      <div style="background:#090d16;padding:12px 16px;text-align:center;font-size:11px;color:#94a3b8;line-height:1.4;">
-        Serviço de intermediação de reservas · Emissão sujeita a confirmação de tarifa e pagamento.
-      </div>
-    </div>
-    <div style="text-align:center;font-size:11px;font-weight:bold;color:#334155;margin-top:8px;">
-      POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
-    </div>
-  `;
-}
-
-// Função que garante que o QR Code e as cores saem perfeitos no PDF
-function guardarReservaPDF() {
-  const estiloPrint = document.getElementById("estilo-print-rotagb") || document.createElement("style");
-  estiloPrint.id = "estilo-print-rotagb";
-  estiloPrint.innerHTML = `
-    @media print {
-      body * { visibility: hidden; }
-      #cartao-reserva-rotagb, #cartao-reserva-rotagb * {
-        visibility: visible;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      #cartao-reserva-rotagb {
-        position: fixed;
-        left: 50%;
-        top: 20px;
-        transform: translateX(-50%);
-      }
-      .no-print { display: none !important; }
-    }
-  `;
-  document.head.appendChild(estiloPrint);
-  window.print();
-}
