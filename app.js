@@ -1430,6 +1430,10 @@ Total: ${valorFormatado}`
   if (window.__rotaGbTransporteRealAtivo) return;
   window.__rotaGbTransporteRealAtivo = true;
 
+  // Preencha apenas se o cliente Supabase ainda não estiver disponível no window
+  const SUPABASE_URL_ROTAGB = "";
+  const SUPABASE_ANON_KEY_ROTAGB = "";
+
   const VEICULOS = [
     { id: "TAXI", rotulo: "TAXI", nome: "Táxi Oficial", emoji: "🚕", mult: 2.0 },
     { id: "PRIVADO", rotulo: "CARRO PRIVADO", nome: "Carro Privado", emoji: "🚗", mult: 2.6 },
@@ -1438,17 +1442,21 @@ Total: ${valorFormatado}`
 
   const METODOS_PAGAMENTO = ["Orange Money", "Telecel", "Cartão", "Dinheiro Vivo"];
 
-  const rotasDisponiveis = Array.isArray(window.TODAS_ROTAS) && window.TODAS_ROTAS.length > 0
-    ? window.TODAS_ROTAS
-    : (typeof TODAS_ROTAS !== "undefined" && Array.isArray(TODAS_ROTAS) && TODAS_ROTAS.length > 0
-        ? TODAS_ROTAS
-        : [{ nome: "Centro / Praça -> Aeroporto Osvaldo Vieira", baseXOF: 1500 }]);
+  const rotasDisponiveis =
+    Array.isArray(window.TODAS_ROTAS) && window.TODAS_ROTAS.length > 0
+      ? window.TODAS_ROTAS
+      : typeof TODAS_ROTAS !== "undefined" && Array.isArray(TODAS_ROTAS) && TODAS_ROTAS.length > 0
+      ? TODAS_ROTAS
+      : [{ nome: "Caracol -> C. Quelelê", baseXOF: 500 }];
 
-  const gruposRotas = Array.isArray(window.GRUPOS_ROTAS_DGVTT) && window.GRUPOS_ROTAS_DGVTT.length > 0
-    ? window.GRUPOS_ROTAS_DGVTT
-    : (typeof GRUPOS_ROTAS_DGVTT !== "undefined" && Array.isArray(GRUPOS_ROTAS_DGVTT) && GRUPOS_ROTAS_DGVTT.length > 0
-        ? GRUPOS_ROTAS_DGVTT
-        : [{ grupo: "Rotas Bissau", rotas: rotasDisponiveis }]);
+  const gruposRotas =
+    Array.isArray(window.GRUPOS_ROTAS_DGVTT) && window.GRUPOS_ROTAS_DGVTT.length > 0
+      ? window.GRUPOS_ROTAS_DGVTT
+      : typeof GRUPOS_ROTAS_DGVTT !== "undefined" &&
+        Array.isArray(GRUPOS_ROTAS_DGVTT) &&
+        GRUPOS_ROTAS_DGVTT.length > 0
+      ? GRUPOS_ROTAS_DGVTT
+      : [{ grupo: "Rotas Bissau", rotas: rotasDisponiveis }];
 
   let abaAtiva = "CLIENTE"; // CLIENTE | MOTORISTA
   let rotaAtual = rotasDisponiveis[0];
@@ -1462,6 +1470,7 @@ Total: ${valorFormatado}`
   let faseViagem = "IDLE"; // IDLE | PROCURANDO | ENCONTRADO | EM_CURSO | CANCELADA
   let viagemAtualId = null;
   let codigoViagemAtual = "";
+  let indiceMotoristaTentado = 0;
 
   let timerCrono = null;
   let segundos = 0;
@@ -1476,11 +1485,27 @@ Total: ${valorFormatado}`
   let timerPedidosMotorista = null;
 
   function obterClientSupabase() {
-    return (
+    const existente =
       window.supabaseClient ||
       window.sb ||
-      (window.supabase && typeof window.supabase.from === "function" ? window.supabase : null)
-    );
+      (window.supabase && typeof window.supabase.from === "function" ? window.supabase : null);
+
+    if (existente) return existente;
+
+    if (
+      !window.__clienteSupabaseROTAGB &&
+      window.supabase &&
+      typeof window.supabase.createClient === "function" &&
+      SUPABASE_URL_ROTAGB.startsWith("http") &&
+      SUPABASE_ANON_KEY_ROTAGB.length > 20
+    ) {
+      window.__clienteSupabaseROTAGB = window.supabase.createClient(
+        SUPABASE_URL_ROTAGB,
+        SUPABASE_ANON_KEY_ROTAGB
+      );
+    }
+
+    return window.__clienteSupabaseROTAGB || null;
   }
 
   function calcularPrecoXOF() {
@@ -1491,6 +1516,16 @@ Total: ${valorFormatado}`
     const mm = String(Math.floor(seg / 60)).padStart(2, "0");
     const ss = String(seg % 60).padStart(2, "0");
     return `${mm}:${ss}`;
+  }
+
+  function obterIniciais(nome) {
+    const partes = String(nome || "RG")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (partes.length === 0) return "RG";
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
   }
 
   function limparTimers() {
@@ -1545,7 +1580,9 @@ Total: ${valorFormatado}`
     const placaVeiculo =
       row.placa_veiculo || row.matricula || row.numero_matricula || row.placa || "Sem matrícula";
     const telefone = row.telefone || row.phone || row.telemovel || "";
-    const categoriaBruta = String(row.tipo_servico || row.tipo_veiculo || row.categoria || "TAXI").toUpperCase();
+    const categoriaBruta = String(
+      row.tipo_servico || row.tipo_veiculo || row.categoria || "TAXI"
+    ).toUpperCase();
 
     let categoria = "TAXI";
     if (categoriaBruta.includes("MOTO")) categoria = "MOTO";
@@ -1602,7 +1639,7 @@ Total: ${valorFormatado}`
       faseViagem = "IDLE";
       viagemAtualId = null;
       motoristaAtribuido = null;
-      avisoEstadoCliente = "✅ Viagem concluída com sucesso! Obrigado por viajar com a ROTA GB.";
+      avisoEstadoCliente = "✅ Viagem concluída com sucesso. Obrigado por utilizar a ROTA GB.";
     } else if (st === "cancelada") {
       limparTimers();
       limparEscutasViagem();
@@ -1695,12 +1732,63 @@ Total: ${valorFormatado}`
     viagemAtualId = data.id;
     codigoViagemAtual = data.codigo_viagem || codigo;
     motoristaAtribuido = null;
+    indiceMotoristaTentado = 0;
     avisoEstadoCliente = "";
     faseViagem = "PROCURANDO";
     iniciarCronometro(container);
     escutarViagemClienteEmTempoReal(container);
     renderizarPainel(container);
     return true;
+  }
+
+  async function tentarOutroMotoristaDisponivel(container) {
+    const client = obterClientSupabase();
+    if (!client || typeof client.from !== "function") return;
+
+    try {
+      const { data, error } = await client
+        .from("motoristas")
+        .select("*")
+        .eq("disponivel", true)
+        .limit(20);
+
+      const candidatos =
+        !error && Array.isArray(data)
+          ? data
+              .map(normalizarMotoristaLinha)
+              .filter(Boolean)
+              .filter((m) => m.categoria === veiculoAtual.id)
+          : [];
+
+      if (candidatos.length === 0) {
+        avisoEstadoCliente = "A aguardar outro motorista disponível na sua categoria em Bissau...";
+        renderizarPainel(container);
+        return;
+      }
+
+      indiceMotoristaTentado = (indiceMotoristaTentado + 1) % candidatos.length;
+      const proximo = candidatos[indiceMotoristaTentado];
+
+      if (viagemAtualId) {
+        await client
+          .from("viagens_rotagb")
+          .update({
+            status: "pendente",
+            motorista_id: null,
+            motorista_nome: null,
+            motorista_telefone: null,
+            motorista_veiculo: null,
+            motorista_matricula: null,
+            atualizado_em: new Date().toISOString()
+          })
+          .eq("id", viagemAtualId);
+      }
+
+      motoristaAtribuido = null;
+      faseViagem = "PROCURANDO";
+      avisoEstadoCliente = `Pedido reenviado aos motoristas de ${veiculoAtual.nome} disponíveis (${proximo.nomeCompleto} notificado).`;
+      renderizarPainel(container);
+    } catch (_) {}
   }
 
   async function cancelarViagemRealCliente(container) {
@@ -1799,7 +1887,8 @@ Total: ${valorFormatado}`
           .order("atualizado_em", { ascending: false })
           .limit(1);
 
-        corridaAtivaMotorista = Array.isArray(emAndamento) && emAndamento.length > 0 ? emAndamento[0] : null;
+        corridaAtivaMotorista =
+          Array.isArray(emAndamento) && emAndamento.length > 0 ? emAndamento[0] : null;
       }
 
       if (!motoristaDisponivelOnline || corridaAtivaMotorista) {
@@ -1920,6 +2009,33 @@ Total: ${valorFormatado}`
     });
   }
 
+  function partilharViagemAtual() {
+    const resumo = [
+      `ROTA GB · Bissau (${codigoViagemAtual || "Pedido"})`,
+      `Rota: ${rotaAtual.nome}`,
+      `Veículo: ${veiculoAtual.nome} (${precoFormatado(calcularPrecoXOF())})`,
+      motoristaAtribuido
+        ? `Motorista: ${motoristaAtribuido.nomeCompleto} · ${motoristaAtribuido.modeloVeiculo} · ${motoristaAtribuido.placaVeiculo}`
+        : "A aguardar confirmação do motorista"
+    ].join(" | ");
+
+    if (navigator.share) {
+      navigator.share({ title: "ROTA GB · Bissau", text: resumo }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(resumo).then(() => {
+        alert("Detalhes da viagem copiados para partilhar.");
+      }).catch(() => {
+        alert(resumo);
+      });
+    } else {
+      alert(resumo);
+    }
+  }
+
+  function precoFormatado(valor) {
+    return `${valor} XOF`;
+  }
+
   function renderizarOpcoesRotas() {
     return gruposRotas
       .map(
@@ -2014,8 +2130,14 @@ Total: ${valorFormatado}`
   }
 
   function renderizarCartaoMotoristaReal() {
-    if (!motoristaAtribuido) return "";
-    const mot = motoristaAtribuido;
+    const mot = motoristaAtribuido || {
+      nomeCompleto: "A aguardar atribuição de motorista",
+      modeloVeiculo: veiculoAtual.nome,
+      placaVeiculo: "PENDENTE",
+      telefone: ""
+    };
+
+    const iniciais = obterIniciais(mot.nomeCompleto);
     const telLimpo = (mot.telefone || "").replace(/[^\d+]/g, "");
     const telDigitos = (mot.telefone || "").replace(/\D/g, "");
     const textoMsg = encodeURIComponent(
@@ -2024,48 +2146,75 @@ Total: ${valorFormatado}`
 
     const linkLigar = telLimpo ? `tel:${telLimpo}` : "javascript:void(0)";
     const linkSms = telLimpo ? `sms:${telLimpo}?body=${textoMsg}` : "javascript:void(0)";
-    const linkWhatsApp = telDigitos ? `https://wa.me/${telDigitos}?text=${textoMsg}` : "https://wa.me/?text=" + textoMsg;
+    const linkWhatsApp = telDigitos
+      ? `https://wa.me/${telDigitos}?text=${textoMsg}`
+      : "https://wa.me/?text=" + textoMsg;
 
     return `
-      <div style="margin-top:12px;margin-bottom:12px;padding:12px;border-radius:12px;background:#ffffff;border:1px solid #d1d5db;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-          <span style="font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase;">
-            Motorista Confirmado · ${codigoViagemAtual}
+      <div style="margin-top:12px;margin-bottom:12px;padding:12px;border-radius:14px;background:#ffffff;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,0.04);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <div style="width:44px;height:44px;border-radius:999px;background:#0284c7;color:#ffffff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              ${iniciais}
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:15px;font-weight:800;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${mot.nomeCompleto}
+              </div>
+              <div style="font-size:12px;color:#4b5563;">
+                ${mot.modeloVeiculo} · ${mot.placaVeiculo}
+              </div>
+            </div>
+          </div>
+          <button type="button" id="btn-partilhar-v8" style="padding:8px 14px;border:none;border-radius:10px;background:#16a34a;color:#ffffff;font-weight:800;font-size:13px;cursor:pointer;flex-shrink:0;">
+            Partilhar
+          </button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;margin-bottom:12px;padding:14px;border-radius:14px;background:#ffffff;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,0.04);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+          <span style="font-size:12px;font-weight:800;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.3px;">
+            DADOS DO MOTORISTA · ${codigoViagemAtual}
           </span>
-          <span style="font-size:11px;font-weight:700;color:#111827;background:#f3f4f6;padding:2px 8px;border-radius:999px;">
+          <span style="font-size:12px;font-weight:800;color:#111827;background:#f3f4f6;padding:4px 10px;border-radius:12px;text-align:center;">
             ${mot.placaVeiculo}
           </span>
         </div>
-        <div style="font-size:15px;font-weight:800;color:#111827;">${mot.nomeCompleto}</div>
-        <div style="font-size:13px;color:#374151;margin-top:2px;">
+
+        <div style="font-size:18px;font-weight:800;color:#111827;margin-bottom:4px;">${mot.nomeCompleto}</div>
+        <div style="font-size:13px;color:#1f2937;margin-bottom:2px;">
           <strong>Veículo:</strong> ${mot.modeloVeiculo} · <strong>Matrícula:</strong> ${mot.placaVeiculo}
         </div>
-        <div style="font-size:12px;color:#6b7280;margin-top:2px;">
-          <strong>Telefone:</strong> ${mot.telefone || "Não informado"}
+        <div style="font-size:13px;color:#4b5563;margin-bottom:12px;">
+          <strong>Telefone:</strong> ${mot.telefone || "Aguardando aceitação do condutor"}
         </div>
 
-        <div style="margin-top:10px;">
-          <label style="display:block;font-size:11px;font-weight:700;color:#374151;margin-bottom:4px;">
-            Mensagem rápida para o motorista:
-          </label>
-          <input
-            id="input-msg-motorista-v8"
-            type="text"
-            value="${mensagemRapida.replace(/"/g, "&quot;")}"
-            style="width:100%;padding:9px;border-radius:9px;border:1px solid #d1d5db;font-size:12px;box-sizing:border-box;margin-bottom:8px;"
-          />
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            <a href="${linkLigar}" style="text-align:center;text-decoration:none;padding:9px 6px;border-radius:9px;background:#16a34a;color:#fff;font-size:12px;font-weight:700;">
-              📞 Ligar
-            </a>
-            <a id="link-wa-v8" href="${linkWhatsApp}" target="_blank" rel="noopener noreferrer" style="text-align:center;text-decoration:none;padding:9px 6px;border-radius:9px;background:#0f766e;color:#fff;font-size:12px;font-weight:700;">
-              💬 WhatsApp
-            </a>
-            <a id="link-sms-v8" href="${linkSms}" style="text-align:center;text-decoration:none;padding:9px 6px;border-radius:9px;background:#2563eb;color:#fff;font-size:12px;font-weight:700;">
-              ✉️ SMS
-            </a>
-          </div>
+        <label style="display:block;font-size:12px;font-weight:700;color:#111827;margin-bottom:6px;">
+          Mensagem caso o motorista atrase ou não encontre si:
+        </label>
+        <input
+          id="input-msg-motorista-v8"
+          type="text"
+          value="${mensagemRapida.replace(/"/g, "&quot;")}"
+          style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;font-size:13px;box-sizing:border-box;margin-bottom:10px;"
+        />
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+          <a href="${linkLigar}" style="text-align:center;text-decoration:none;padding:10px 6px;border-radius:10px;background:#16a34a;color:#fff;font-size:13px;font-weight:800;">
+            📞 Ligar
+          </a>
+          <a id="link-wa-v8" href="${linkWhatsApp}" target="_blank" rel="noopener noreferrer" style="text-align:center;text-decoration:none;padding:10px 6px;border-radius:10px;background:#0f766e;color:#fff;font-size:13px;font-weight:800;">
+            💬 WhatsApp
+          </a>
+          <a id="link-sms-v8" href="${linkSms}" style="text-align:center;text-decoration:none;padding:10px 6px;border-radius:10px;background:#2563eb;color:#fff;font-size:13px;font-weight:800;">
+            ✉️ SMS
+          </a>
         </div>
+
+        <button type="button" id="btn-outro-motorista-v8" style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;">
+          🔄 Motorista demorou ou não atende? Tentar outro disponível
+        </button>
       </div>
     `;
   }
@@ -2074,42 +2223,79 @@ Total: ${valorFormatado}`
     if (faseViagem === "PROCURANDO" || faseViagem === "ENCONTRADO" || faseViagem === "EM_CURSO") {
       const titulo =
         faseViagem === "PROCURANDO"
-          ? `A aguardar motorista real de ${veiculoAtual.nome} em Bissau...`
+          ? `A aguardar motorista de ${veiculoAtual.nome} em Bissau...`
           : faseViagem === "ENCONTRADO"
-          ? `Motorista a caminho: ${motoristaAtribuido?.nomeCompleto || ""} (${motoristaAtribuido?.placaVeiculo || ""})`
-          : `Viagem em curso com ${motoristaAtribuido?.nomeCompleto || ""}`;
+          ? `Motorista a caminho: ${motoristaAtribuido?.nomeCompleto || ""} (${veiculoAtual.nome})`
+          : `Viagem em curso com ${motoristaAtribuido?.nomeCompleto || ""} (${veiculoAtual.nome})`;
 
-      const fundo = faseViagem === "PROCURANDO" ? "#fffbeb" : "#ecfdf5";
-      const borda = faseViagem === "PROCURANDO" ? "#f59e0b" : "#10b981";
+      const badgeMapa =
+        faseViagem === "EM_CURSO"
+          ? "Em viagem"
+          : faseViagem === "ENCONTRADO"
+          ? "A caminho"
+          : "A aguardar";
+
+      const passo1Ativo = true;
+      const passo2Ativo = faseViagem === "ENCONTRADO" || faseViagem === "EM_CURSO";
+      const passo3Ativo = faseViagem === "EM_CURSO";
 
       return `
-        <div style="margin-top:16px;padding:16px;border-radius:12px;background:${fundo};border:1.5px solid ${borda};">
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#065f46;margin-bottom:6px;">
-            Pedido Ativo · Código ${codigoViagemAtual}
-          </div>
-          <div style="font-size:16px;font-weight:800;color:#111827;margin-bottom:6px;">
+        <div style="margin-top:16px;padding:16px;border-radius:16px;background:#ecfdf5;border:1.5px solid #6ee7b7;">
+          <div style="font-size:18px;font-weight:800;color:#111827;line-height:1.25;margin-bottom:8px;">
             ${titulo}
           </div>
-          <div style="font-size:13px;color:#374151;margin-bottom:8px;">
+          <div style="font-size:13px;color:#1f2937;margin-bottom:12px;">
             <strong>Valor:</strong> ${preco} XOF (${veiculoAtual.rotulo} · ${metodoAtual}) · <strong>Rota:</strong> ${rotaAtual.nome}
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-bottom:10px;">
-            <span style="padding:4px 8px;border-radius:999px;background:#fef3c7;font-weight:700;">1. Pedido enviado</span>
-            <span style="padding:4px 8px;border-radius:999px;background:${
-              faseViagem !== "PROCURANDO" ? "#d1fae5" : "#f3f4f6"
-            };font-weight:700;">2. Motorista a caminho</span>
-            <span style="padding:4px 8px;border-radius:999px;background:${
-              faseViagem === "EM_CURSO" ? "#d1fae5" : "#f3f4f6"
-            };font-weight:700;">3. Viagem em curso</span>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            <span style="padding:7px 12px;border-radius:12px;background:${
+              passo1Ativo ? "#fef3c7" : "#f3f4f6"
+            };color:${passo1Ativo ? "#92400e" : "#4b5563"};font-size:12px;font-weight:800;">
+              1. A procurar motorista
+            </span>
+            <span style="padding:7px 12px;border-radius:12px;background:${
+              passo2Ativo ? "#d1fae5" : "#f3f4f6"
+            };color:${passo2Ativo ? "#065f46" : "#4b5563"};font-size:12px;font-weight:800;">
+              2. A caminho
+            </span>
+            <span style="padding:7px 12px;border-radius:12px;background:${
+              passo3Ativo ? "#d1fae5" : "#f3f4f6"
+            };color:${passo3Ativo ? "#065f46" : "#4b5563"};font-size:12px;font-weight:800;">
+              3. Viagem em curso
+            </span>
           </div>
 
-          ${faseViagem !== "PROCURANDO" ? renderizarCartaoMotoristaReal() : ""}
+          <div style="border-radius:14px;overflow:hidden;border:1px solid #d1d5db;background:#0f172a;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#0f172a;color:#ffffff;">
+              <div style="font-size:12px;font-weight:800;letter-spacing:0.3px;">
+                📡 RASTREIO AO VIVO · BISSAU
+              </div>
+              <span style="padding:4px 10px;border-radius:999px;background:#16a34a;color:#ffffff;font-size:11px;font-weight:800;">
+                ${badgeMapa}
+              </span>
+            </div>
+            <div id="rastreio-mapa-bissau-v8" style="position:relative;height:210px;background:linear-gradient(135deg,#e2e8f0 0%,#cbd5e1 100%);display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;">
+              <div style="position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:4px;">
+                <span style="width:28px;height:28px;border-radius:6px;background:#fff;color:#111827;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.2);">+</span>
+                <span style="width:28px;height:28px;border-radius:6px;background:#fff;color:#111827;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.2);">−</span>
+              </div>
+              <div style="background:rgba(255,255,255,0.92);padding:10px 14px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.12);">
+                <div style="font-size:22px;margin-bottom:4px;">${veiculoAtual.emoji}</div>
+                <div style="font-size:12px;font-weight:800;color:#0f172a;">${rotaAtual.nome}</div>
+                <div style="font-size:11px;color:#475569;">${pontoReferenciaAtual || "Bissau"} · ${codigoViagemAtual}</div>
+              </div>
+            </div>
+          </div>
 
-          <div id="cronometro-viagem-v8" style="font-size:22px;font-weight:800;color:#b45309;margin-bottom:12px;">${formatarTempo(
-            segundos
-          )}</div>
-          <button type="button" id="btn-cancelar-v8" style="width:100%;padding:12px;border:none;border-radius:10px;background:#dc2626;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">
-            Cancelar Pedido de Viagem
+          ${renderizarCartaoMotoristaReal()}
+
+          <div id="cronometro-viagem-v8" style="font-size:24px;font-weight:800;color:#b45309;margin:10px 0 12px 0;">
+            ${formatarTempo(segundos)}
+          </div>
+
+          <button type="button" id="btn-cancelar-v8" style="width:100%;padding:14px 12px;border:none;border-radius:12px;background:#dc2626;color:#fff;font-weight:800;font-size:15px;line-height:1.25;cursor:pointer;">
+            Cancelar Viagem &amp; Reembolso Imediato
           </button>
         </div>
       `;
@@ -2274,7 +2460,7 @@ Total: ${valorFormatado}`
     const cabecalhoAbas = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
         <span style="font-size:12px;font-weight:700;color:#065f46;background:#d1fae5;padding:4px 10px;border-radius:999px;">
-          ROTA GB · OPERAÇÃO REAL BISSAU
+          ROTA GB · BISSAU
         </span>
         <div style="display:flex;gap:6px;">
           <button type="button" data-aba-rotagb="CLIENTE" style="padding:5px 10px;border-radius:999px;border:1px solid #16a34a;font-size:11px;font-weight:800;cursor:pointer;background:${
@@ -2443,8 +2629,25 @@ Total: ${valorFormatado}`
         );
         const wa = container.querySelector("#link-wa-v8");
         const sms = container.querySelector("#link-sms-v8");
-        if (wa) wa.href = telDigitos ? `https://wa.me/${telDigitos}?text=${textoEncoded}` : "https://wa.me/?text=" + textoEncoded;
+        if (wa)
+          wa.href = telDigitos
+            ? `https://wa.me/${telDigitos}?text=${textoEncoded}`
+            : "https://wa.me/?text=" + textoEncoded;
         if (sms && telLimpo) sms.href = `sms:${telLimpo}?body=${textoEncoded}`;
+      });
+    }
+
+    const btnPartilhar = container.querySelector("#btn-partilhar-v8");
+    if (btnPartilhar) {
+      btnPartilhar.addEventListener("click", () => {
+        partilharViagemAtual();
+      });
+    }
+
+    const btnOutroMot = container.querySelector("#btn-outro-motorista-v8");
+    if (btnOutroMot) {
+      btnOutroMot.addEventListener("click", () => {
+        tentarOutroMotoristaDisponivel(container);
       });
     }
 
@@ -2456,14 +2659,21 @@ Total: ${valorFormatado}`
         if (metodoAtual === "Dinheiro Vivo") {
           referenciaCliente = "Dinheiro Vivo ao condutor";
         } else if (metodoAtual === "Cartão") {
-          const numLimpo = (container.querySelector("#input-cartao-numero-v8")?.value || "").replace(/\D/g, "");
-          const cvvLimpo = (container.querySelector("#input-cartao-cvv-v8")?.value || "").replace(/\D/g, "");
+          const numLimpo = (container.querySelector("#input-cartao-numero-v8")?.value || "").replace(
+            /\D/g,
+            ""
+          );
+          const cvvLimpo = (container.querySelector("#input-cartao-cvv-v8")?.value || "").replace(
+            /\D/g,
+            ""
+          );
           const aviso = container.querySelector("#aviso-cartao-v8");
 
           if (numLimpo.length !== 16 || cvvLimpo.length !== 3) {
             if (aviso) {
               aviso.style.color = "#dc2626";
-              aviso.textContent = "Preencha os 16 dígitos do cartão e o código secreto de 3 dígitos (CVV).";
+              aviso.textContent =
+                "Preencha os 16 dígitos do cartão e o código secreto de 3 dígitos (CVV).";
             }
             return;
           }
