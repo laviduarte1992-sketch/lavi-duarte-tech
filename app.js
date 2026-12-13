@@ -1430,7 +1430,7 @@ Total: ${valorFormatado}`
   if (window.__rotaGbTransporteRealAtivo) return;
   window.__rotaGbTransporteRealAtivo = true;
 
-  // Preencha apenas se o cliente Supabase ainda não estiver disponível no window
+  // Opcional: preencha apenas se o cliente Supabase ainda não estiver no window
   const SUPABASE_URL_ROTAGB = "";
   const SUPABASE_ANON_KEY_ROTAGB = "";
 
@@ -1447,7 +1447,7 @@ Total: ${valorFormatado}`
       ? window.TODAS_ROTAS
       : typeof TODAS_ROTAS !== "undefined" && Array.isArray(TODAS_ROTAS) && TODAS_ROTAS.length > 0
       ? TODAS_ROTAS
-      : [{ nome: "Caracol -> C. Quelelê", baseXOF: 500 }];
+      : [{ nome: "Cidade -> Mercado de Bandim", baseXOF: 225 }];
 
   const gruposRotas =
     Array.isArray(window.GRUPOS_ROTAS_DGVTT) && window.GRUPOS_ROTAS_DGVTT.length > 0
@@ -1509,7 +1509,7 @@ Total: ${valorFormatado}`
   }
 
   function calcularPrecoXOF() {
-    return Math.round((Number(rotaAtual.baseXOF) || 500) * veiculoAtual.mult);
+    return Math.round((Number(rotaAtual.baseXOF) || 225) * veiculoAtual.mult);
   }
 
   function formatarTempo(seg) {
@@ -2022,11 +2022,14 @@ Total: ${valorFormatado}`
     if (navigator.share) {
       navigator.share({ title: "ROTA GB · Bissau", text: resumo }).catch(() => {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(resumo).then(() => {
-        alert("Detalhes da viagem copiados para partilhar.");
-      }).catch(() => {
-        alert(resumo);
-      });
+      navigator.clipboard
+        .writeText(resumo)
+        .then(() => {
+          alert("Detalhes da viagem copiados para partilhar.");
+        })
+        .catch(() => {
+          alert(resumo);
+        });
     } else {
       alert(resumo);
     }
@@ -2504,7 +2507,7 @@ Total: ${valorFormatado}`
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
             ${VEICULOS.map((v) => {
               const ativo = v.id === veiculoAtual.id;
-              const p = Math.round((Number(rotaAtual.baseXOF) || 500) * v.mult);
+              const p = Math.round((Number(rotaAtual.baseXOF) || 225) * v.mult);
               return `
                 <button type="button" data-veiculo-v8="${v.id}" style="padding:12px 8px;border-radius:12px;cursor:pointer;text-align:center;border:${
                   ativo ? "2px solid #16a34a" : "1px solid #d1d5db"
@@ -2606,7 +2609,8 @@ Total: ${valorFormatado}`
     if (inputValidade) {
       inputValidade.addEventListener("input", () => {
         const digitos = inputValidade.value.replace(/\D/g, "").slice(0, 4);
-        inputValidade.value = digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
+        inputValidade.value =
+          digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
       });
     }
 
@@ -2773,11 +2777,32 @@ Total: ${valorFormatado}`
     });
   }
 
+  function esconderBlocosAntigosDuplicados(painelAtual) {
+    const candidatos = Array.from(document.querySelectorAll("div, section, form")).filter((el) => {
+      if (!el || el === painelAtual || el.contains(painelAtual) || painelAtual.contains(el)) {
+        return false;
+      }
+      const texto = (el.textContent || "").trim();
+      const temPagarPedir = /pagar\s*&\s*pedir\s*viagem\s*agora/i.test(texto);
+      const temRotaOficial = /rota\s*oficial\s*dgvtt\s*-\s*bissau/i.test(texto);
+      const temOutraPessoa = /pedir\s*viagem\s*para\s*outra\s*pessoa/i.test(texto);
+      return temPagarPedir && (temRotaOficial || temOutraPessoa) && texto.length < 3000;
+    });
+
+    candidatos.forEach((el) => {
+      const contemOutroCandidato = candidatos.some((outro) => outro !== el && el.contains(outro));
+      if (!contemOutroCandidato) {
+        el.style.display = "none";
+      }
+    });
+  }
+
   function montarPainel() {
     refrescarMapaBissau();
     const existente = document.getElementById("superapp-painel-viagem");
     if (existente) {
       renderizarPainel(existente);
+      esconderBlocosAntigosDuplicados(existente);
       return;
     }
 
@@ -2803,6 +2828,7 @@ Total: ${valorFormatado}`
     alvo.style.display = "none";
 
     renderizarPainel(painel);
+    esconderBlocosAntigosDuplicados(painel);
   }
 
   window.addEventListener("load", () => {
