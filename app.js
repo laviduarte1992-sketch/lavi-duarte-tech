@@ -10700,3 +10700,94 @@ function criarElementoImagemFarmacia(farmacia) {
   setInterval(vigiarSelectRotas, 500);
   setTimeout(vigiarSelectRotas, 200);
 })();
+(function () {
+  if (window.__rotaGbObserverBandimV13) return;
+  window.__rotaGbObserverBandimV13 = true;
+
+  let ultimaEscolhaNome = null;
+  let ultimaEscolhaBase = null;
+
+  function ehMercadoBandim(opt) {
+    const s = (
+      (opt?.textContent || "") +
+      " " +
+      (opt?.value || "") +
+      " " +
+      (opt?.getAttribute("data-nome") || "")
+    ).toLowerCase();
+    return /mercado\s*de\s*bandim/.test(s);
+  }
+
+  function limparSelectsRotas() {
+    document.querySelectorAll("select").forEach((sel) => {
+      const opts = Array.from(sel.options || []);
+      const temRotas = opts.some((o) =>
+        /->|→|bandim|militar|santa luzia|aeroporto|quelelê|safim|xof/i.test(o.textContent || "")
+      );
+      if (!temRotas) return;
+
+      let mexeu = false;
+      opts.forEach((opt) => {
+        if (ehMercadoBandim(opt)) {
+          opt.remove();
+          mexeu = true;
+        }
+      });
+
+      sel.querySelectorAll("optgroup").forEach((grp) => {
+        if (grp.children.length === 0) grp.remove();
+      });
+
+      if (ultimaEscolhaNome) {
+        const alvo = ultimaEscolhaNome.toLowerCase();
+        Array.from(sel.options).forEach((opt, idx) => {
+          const n = (
+            opt.getAttribute("data-nome") ||
+            (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "")
+          )
+            .trim()
+            .toLowerCase();
+          if (n === alvo && sel.selectedIndex !== idx) {
+            sel.selectedIndex = idx;
+          }
+        });
+      } else if (mexeu && sel.options.length > 0 && sel.selectedIndex < 0) {
+        sel.selectedIndex = 0;
+      }
+
+      if (!sel.dataset.v13Escuta) {
+        sel.dataset.v13Escuta = "1";
+        sel.addEventListener("change", () => {
+          limparSelectsRotas();
+          const opt = sel.options[sel.selectedIndex];
+          if (!opt || ehMercadoBandim(opt)) return;
+          const raw = (opt.textContent || "").trim();
+          const nome = (
+            opt.getAttribute("data-nome") ||
+            raw.replace(/\s*\(\d+\s*XOF\)\s*$/i, "")
+          ).trim();
+          const m = raw.match(/\((\d+)\s*XOF\)/i) || raw.match(/(\d+)\s*XOF/i);
+          const base = (m ? Number(m[1]) : 0) || Number(opt.value) || 200;
+          ultimaEscolhaNome = nome;
+          ultimaEscolhaBase = base;
+          window.__rotaGbEscolhaV10 = {
+            rota: nome,
+            base,
+            veiculoId: "TAXI",
+            valorXOF: Math.round(base * 2.0)
+          };
+        });
+      }
+    });
+  }
+
+  limparSelectsRotas();
+
+  const obs = new MutationObserver(() => {
+    limparSelectsRotas();
+  });
+
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
