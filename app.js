@@ -10191,3 +10191,393 @@ function criarElementoImagemFarmacia(farmacia) {
   setInterval(sincronizarSelect, 1000);
   setTimeout(sincronizarSelect, 300);
 })();
+(function () {
+  if (window.__rotaGbPacoteCompletoFinalV4) return;
+  window.__rotaGbPacoteCompletoFinalV4 = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  const GRUPOS_ROTAS_COMPLETAS_BISSAU = [
+    {
+      grupo: "Centro & Mercados (DGVTT)",
+      rotas: [
+        { nome: "Cidade → Mercado de Bandim", baseXOF: 225 },
+        { nome: "Cidade → Hotel Emb. América", baseXOF: 200 },
+        { nome: "Cidade → Porto Pidjiguiti", baseXOF: 200 },
+        { nome: "Cidade → Hospital Simão Mendes", baseXOF: 200 },
+        { nome: "Bandim → Praça dos Heróis Nacionais", baseXOF: 225 },
+        { nome: "Bandim → Mercado Central", baseXOF: 225 }
+      ]
+    },
+    {
+      grupo: "Bairros & Zonas Residenciais",
+      rotas: [
+        { nome: "Caracol → C. Quelelê", baseXOF: 250 },
+        { nome: "Cidade → Bairro Militar", baseXOF: 200 },
+        { nome: "Cidade → Santa Luzia", baseXOF: 225 },
+        { nome: "Cidade → Chão de Papel", baseXOF: 250 },
+        { nome: "Cidade → Alto Bandim", baseXOF: 250 },
+        { nome: "Cidade → Cupilum de Cima", baseXOF: 250 },
+        { nome: "Cidade → Cupilum de Baixo", baseXOF: 225 },
+        { nome: "Cidade → Reino", baseXOF: 225 },
+        { nome: "Cidade → Ajuda (1ª e 2ª Fase)", baseXOF: 250 },
+        { nome: "Cidade → Enterramento", baseXOF: 250 },
+        { nome: "Cidade → Plubá", baseXOF: 250 },
+        { nome: "Cidade → Cuntum Madina", baseXOF: 300 },
+        { nome: "Cidade → Antula", baseXOF: 350 },
+        { nome: "Bandim → Bairro Militar", baseXOF: 225 },
+        { nome: "Bandim → Quelelê", baseXOF: 225 },
+        { nome: "Bandim → Antula", baseXOF: 300 },
+        { nome: "Bandim → Cuntum", baseXOF: 275 }
+      ]
+    },
+    {
+      grupo: "Aeroporto & Saídas de Bissau",
+      rotas: [
+        { nome: "Cidade → Aeroporto Osvaldo Vieira", baseXOF: 350 },
+        { nome: "Bandim → Aeroporto Osvaldo Vieira", baseXOF: 300 },
+        { nome: "Bairro Militar → Aeroporto Osvaldo Vieira", baseXOF: 250 },
+        { nome: "Cidade → Brá", baseXOF: 300 },
+        { nome: "Cidade → Bor", baseXOF: 350 },
+        { nome: "Cidade → Ponta Biombo", baseXOF: 400 },
+        { nome: "Cidade → Safim", baseXOF: 450 }
+      ]
+    }
+  ];
+
+  const MULTS = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+  const NOMES_VEIC = {
+    TAXI: "Táxi Oficial",
+    PRIVADO: "Carro Privado",
+    MOTO: "Moto-Táxi"
+  };
+
+  let rotaSelecionadaNome = "";
+  let rotaSelecionadaBase = 0;
+  let pausaAutoSyncAte = 0;
+
+  function juntarTodasAsRotas() {
+    const mapa = new Map();
+
+    // 1. Puxa qualquer rota que já exista no window ou nos selects antigos da página
+    const fontesWindow = [];
+    if (Array.isArray(window.TODAS_ROTAS)) fontesWindow.push(...window.TODAS_ROTAS);
+    if (Array.isArray(window.GRUPOS_ROTAS_DGVTT)) {
+      window.GRUPOS_ROTAS_DGVTT.forEach((g) => {
+        if (Array.isArray(g.rotas)) fontesWindow.push(...g.rotas);
+      });
+    }
+
+    fontesWindow.forEach((r) => {
+      const nome = String(r.nome || r.rota || "").trim();
+      const baseXOF = Number(r.baseXOF || r.base_xof || r.preco || 225) || 225;
+      if (nome) mapa.set(nome.toLowerCase(), { nome, baseXOF, grupo: "Outras Rotas DGVTT" });
+    });
+
+    document.querySelectorAll("select").forEach((s) => {
+      if (s.id === "rotagb-met-real") return;
+      Array.from(s.options || []).forEach((o) => {
+        const txt = (o.textContent || "").trim();
+        if (!txt || (!/->|→/.test(txt) && !/xof/i.test(txt))) return;
+        const m = txt.match(/\((\d+)\s*XOF\)/i) || txt.match(/(\d+)\s*XOF/i);
+        const baseXOF = m ? Number(m[1]) : Number(o.value) || 225;
+        const nome = (
+          o.getAttribute("data-rota") ||
+          o.getAttribute("data-nome") ||
+          txt.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).trim();
+        if (nome && !mapa.has(nome.toLowerCase())) {
+          mapa.set(nome.toLowerCase(), { nome, baseXOF, grupo: "Outras Rotas DGVTT" });
+        }
+      });
+    });
+
+    // 2. Garante todas as zonas completas de Bissau organizadas por grupo
+    const gruposFinais = GRUPOS_ROTAS_COMPLETAS_BISSAU.map((g) => ({
+      grupo: g.grupo,
+      rotas: g.rotas.map((r) => {
+        mapa.delete(r.nome.toLowerCase());
+        return r;
+      })
+    }));
+
+    const extrasRestantes = Array.from(mapa.values());
+    if (extrasRestantes.length > 0) {
+      gruposFinais.push({
+        grupo: "Outras Rotas DGVTT",
+        rotas: extrasRestantes
+      });
+    }
+
+    return gruposFinais;
+  }
+
+  function atualizarPrecosNaTela(host, baseXOF) {
+    if (!host || !baseXOF) return;
+    let veicAtivo = "TAXI";
+
+    host.querySelectorAll("[data-veic-real]").forEach((btn) => {
+      const id = btn.getAttribute("data-veic-real") || "TAXI";
+      const val = Math.round(baseXOF * (MULTS[id] || 2.0));
+      if ((btn.style.border || "").includes("2px")) {
+        veicAtivo = id;
+      }
+      const divs = btn.querySelectorAll("div");
+      if (divs.length >= 3) {
+        divs[divs.length - 1].textContent = `${val} XOF`;
+      }
+    });
+
+    const precoFinal = Math.round(baseXOF * (MULTS[veicAtivo] || 2.0));
+    const btnPedir = host.querySelector("#rotagb-btn-pedir-real");
+    if (btnPedir && !btnPedir.disabled) {
+      btnPedir.textContent = `Pedir ${NOMES_VEIC[veicAtivo] || "Táxi Oficial"} · ${precoFinal} XOF`;
+    }
+
+    window.__rotaGbEscolhaAtual = {
+      rota: rotaSelecionadaNome,
+      baseXOF,
+      veiculoId: veicAtivo,
+      precoFinalXOF: precoFinal
+    };
+  }
+
+  function aplicarTodasAsZonas(host) {
+    if (!host) return;
+    const sel = host.querySelector("#rotagb-rota-real");
+    if (!sel) return;
+
+    const grupos = juntarTodasAsRotas();
+    const todasLista = grupos.flatMap((g) => g.rotas);
+
+    if (!rotaSelecionadaNome && todasLista.length > 0) {
+      const optAtual = sel.options[sel.selectedIndex];
+      rotaSelecionadaNome =
+        optAtual?.getAttribute("data-nome") ||
+        optAtual?.textContent?.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() ||
+        todasLista[0].nome;
+      rotaSelecionadaBase =
+        Number(optAtual?.value) ||
+        todasLista.find((r) => r.nome === rotaSelecionadaNome)?.baseXOF ||
+        todasLista[0].baseXOF;
+    }
+
+    // Só repovoa se ainda não tiver todas as opções e o utilizador não estiver a mexer agora
+    if (Date.now() > pausaAutoSyncAte && sel.options.length < todasLista.length) {
+      sel.innerHTML = grupos
+        .map(
+          (g) => `
+          <optgroup label="${g.grupo}">
+            ${g.rotas
+              .map((r) => {
+                const esc = r.nome.replace(/"/g, "&quot;");
+                const selected = r.nome === rotaSelecionadaNome ? " selected" : "";
+                return `<option value="${r.baseXOF}" data-nome="${esc}"${selected}>${r.nome} (${r.baseXOF} XOF)</option>`;
+              })
+              .join("")}
+          </optgroup>
+        `
+        )
+        .join("");
+    }
+
+    if (!sel.dataset.v4ZonasLigado) {
+      sel.dataset.v4ZonasLigado = "1";
+      sel.addEventListener("change", () => {
+        pausaAutoSyncAte = Date.now() + 5000;
+        const opt = sel.options[sel.selectedIndex];
+        const nomeNovo =
+          opt?.getAttribute("data-nome") ||
+          opt?.textContent?.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() ||
+          "";
+        const baseNovo =
+          Number(opt?.value) ||
+          todasLista.find((r) => r.nome === nomeNovo)?.baseXOF ||
+          225;
+
+        rotaSelecionadaNome = nomeNovo;
+        rotaSelecionadaBase = baseNovo;
+        atualizarPrecosNaTela(host, rotaSelecionadaBase);
+      });
+    }
+
+    if (rotaSelecionadaBase > 0) {
+      atualizarPrecosNaTela(host, rotaSelecionadaBase);
+    }
+  }
+
+  // Garante que ao clicar em Pedir grava exatamente a zona e o valor escolhidos
+  function interceptarFetchPedidos() {
+    if (window.__rotagbFetchInterceptadoV4) return;
+    window.__rotagbFetchInterceptadoV4 = true;
+
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = async function (input, init) {
+      try {
+        const urlStr = typeof input === "string" ? input : input?.url || "";
+        if (
+          urlStr.includes("/rest/v1/viagens_rotagb") &&
+          init &&
+          String(init.method || "").toUpperCase() === "POST" &&
+          typeof init.body === "string" &&
+          window.__rotaGbEscolhaAtual?.rota
+        ) {
+          const parsed = JSON.parse(init.body);
+          const alvo = Array.isArray(parsed) ? parsed[0] : parsed;
+          if (alvo && typeof alvo === "object") {
+            alvo.rota = window.__rotaGbEscolhaAtual.rota;
+            alvo.valor_xof = window.__rotaGbEscolhaAtual.precoFinalXOF;
+            init.body = JSON.stringify(Array.isArray(parsed) ? [alvo] : alvo);
+          }
+        }
+      } catch (_) {}
+      return fetchOriginal(input, init);
+    };
+  }
+
+  // Troca de motorista sem fechar nem esconder a área/cadastro de motoristas
+  async function trocarParaOutroMotorista(host, event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    const btn = host?.querySelector("#rotagb-btn-outro-motorista");
+    const aviso = host?.querySelector("#rotagb-aviso-troca-mot");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "A libertar corrida para outro motorista...";
+    }
+
+    try {
+      const resGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const lista = await resGet.json();
+      const corrida = Array.isArray(lista) && lista[0] ? lista[0] : null;
+
+      if (!corrida || !corrida.id) {
+        if (aviso) {
+          aviso.style.color = "#92400e";
+          aviso.textContent = "Nenhuma corrida ativa encontrada para reenviar.";
+        }
+        return;
+      }
+
+      const motoristaAnterior = corrida.motorista_nome || "motorista anterior";
+
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(corrida.id)}`,
+        {
+          method: "PATCH",
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify({
+            status: "pendente",
+            motorista_id: null,
+            motorista_nome: null,
+            motorista_telefone: null,
+            motorista_veiculo: null,
+            motorista_matricula: null,
+            atualizado_em: new Date().toISOString()
+          })
+        }
+      );
+
+      if (aviso) {
+        aviso.style.color = "#065f46";
+        aviso.textContent = `✅ Corrida ${corrida.codigo_viagem || ""} libertada (${motoristaAnterior} removido). Já está visível novamente para todos os motoristas disponíveis!`;
+      }
+    } catch (err) {
+      if (aviso) {
+        aviso.style.color = "#dc2626";
+        aviso.textContent = `Erro ao trocar motorista: ${err?.message || "tente novamente."}`;
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
+      }
+    }
+  }
+
+  function garantirBotaoTrocaLimpo(host) {
+    if (!host) return;
+    const btnCancelar = host.querySelector("#rotagb-btn-cancelar-real");
+    if (!btnCancelar || !btnCancelar.parentElement) return;
+
+    const existente = host.querySelector("#rotagb-btn-outro-motorista");
+    if (existente) {
+      if (!existente.dataset.v4TrocaLigada) {
+        existente.dataset.v4TrocaLigada = "1";
+        existente.addEventListener("click", (e) => trocarParaOutroMotorista(host, e));
+      }
+      return;
+    }
+
+    const box = document.createElement("div");
+    box.style.marginBottom = "10px";
+    box.innerHTML = `
+      <input
+        id="rotagb-msg-rapida-v4"
+        type="text"
+        value="Olá! Estou no ponto de referência em Bissau."
+        style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;font-size:13px;box-sizing:border-box;margin-bottom:8px;background:#fff;"
+      />
+      <button
+        type="button"
+        id="rotagb-btn-outro-motorista"
+        data-v4-troca-ligada="1"
+        style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;"
+      >
+        🔄 Motorista demorou ou não atende? Tentar outro disponível
+      </button>
+      <div id="rotagb-aviso-troca-mot" style="font-size:12px;font-weight:700;color:#92400e;margin-top:6px;"></div>
+    `;
+
+    btnCancelar.parentElement.insertBefore(box, btnCancelar);
+    box
+      .querySelector("#rotagb-btn-outro-motorista")
+      ?.addEventListener("click", (e) => trocarParaOutroMotorista(host, e));
+  }
+
+  function manterAreaMotoristaVisivel() {
+    document.querySelectorAll("div, section, dialog, aside").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (
+        (/rota\s*gb\s*·\s*painel\s*motorista/i.test(txt) ||
+          /acesso\s*restrito\s*a\s*motoristas/i.test(txt) ||
+          /cadastro\s*(de\s*)?motorista/i.test(txt)) &&
+        txt.length < 3000
+      ) {
+        if (el.style.display === "none") el.style.removeProperty("display");
+      }
+    });
+  }
+
+  function cicloV4() {
+    interceptarFetchPedidos();
+    const host = document.getElementById("rotagb-host-final-real");
+    if (host) {
+      aplicarTodasAsZonas(host);
+      garantirBotaoTrocaLimpo(host);
+    }
+    manterAreaMotoristaVisivel();
+  }
+
+  setInterval(cicloV4, 1000);
+  window.addEventListener("load", () => setTimeout(cicloV4, 300));
+  setTimeout(cicloV4, 300);
+})();
