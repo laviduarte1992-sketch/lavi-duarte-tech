@@ -1431,9 +1431,8 @@ Total: ${valorFormatado}`
   window.__rotaGbTransporteRealAtivo = true;
 
   // Opcional: preencha apenas se o cliente Supabase ainda não estiver no window
-  const SUPABASE_URL_ROTAGB = "";
-  const SUPABASE_ANON_KEY_ROTAGB = "";
-
+ const SUPABASE_URL_ROTAGB = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_ANON_KEY_ROTAGB = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
   const VEICULOS = [
     { id: "TAXI", rotulo: "TAXI", nome: "Táxi Oficial", emoji: "🚕", mult: 2.0 },
     { id: "PRIVADO", rotulo: "CARRO PRIVADO", nome: "Carro Privado", emoji: "🚗", mult: 2.6 },
