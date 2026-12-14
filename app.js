@@ -1474,30 +1474,33 @@ Total: ${valorFormatado}`
     return data;
   }
 
-  function limparPaineisDemo(painelReal) {
-    document.querySelectorAll("div, section, form, article").forEach((el) => {
-      if (!el || el === painelReal || el.contains(painelReal) || painelReal.contains(el)) return;
-      if (el.id === "superapp-painel-viagem") return;
+ function limparPaineisDemo(painelReal) {
+    const marcadores = Array.from(document.querySelectorAll("*")).filter((node) => {
+      if (!node || node === painelReal || painelReal.contains(node)) return false;
+      if (node.children && node.children.length > 0) return false;
+      const t = (node.textContent || "").trim();
+      return (
+        /modo\s*demonstra[cç][aã]o\s*\/\s*parcerias\s*em\s*ativa[cç][aã]o/i.test(t) ||
+        /3\s*passos\s*r[aá]pidos\s*·\s*rota\s*oficial\s*dgvtt/i.test(t)
+      );
+    });
 
-      const txt = (el.textContent || "").trim();
-      const ehDemo =
-        /modo\s*demonstra[cç][aã]o/i.test(txt) ||
-        /\(demo\)/i.test(txt) ||
-        /3\s*passos\s*r[aá]pidos\s*·\s*rota\s*oficial\s*dgvtt/i.test(txt) ||
-        /pagar\s*&\s*pedir\s*viagem\s*agora/i.test(txt);
+    marcadores.forEach((marcador) => {
+      let cartao = marcador;
+      for (let i = 0; i < 8 && cartao && cartao.parentElement; i++) {
+        if (cartao.parentElement === painelReal.parentElement) break;
+        const estilo = window.getComputedStyle(cartao);
+        const temBordaOuFundo =
+          (estilo.borderRadius && estilo.borderRadius !== "0px") ||
+          (estilo.boxShadow && estilo.boxShadow !== "none");
+        cartao = cartao.parentElement;
+        if (temBordaOuFundo && !cartao.contains(painelReal)) {
+          break;
+        }
+      }
 
-      const temFilhoIgual = Array.from(el.children || []).some((filho) => {
-        const ft = (filho.textContent || "").trim();
-        return (
-          /modo\s*demonstra[cç][aã]o/i.test(ft) ||
-          /\(demo\)/i.test(ft) ||
-          /3\s*passos\s*r[aá]pidos\s*·\s*rota\s*oficial\s*dgvtt/i.test(ft) ||
-          /pagar\s*&\s*pedir\s*viagem\s*agora/i.test(ft)
-        );
-      });
-
-      if (ehDemo && !temFilhoIgual && txt.length < 4000) {
-        el.style.setProperty("display", "none", "important");
+      if (cartao && cartao !== painelReal && !cartao.contains(painelReal) && cartao.parentElement) {
+        cartao.style.setProperty("display", "none", "important");
       }
     });
   }
