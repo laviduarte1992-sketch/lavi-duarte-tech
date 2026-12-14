@@ -1474,15 +1474,15 @@ Total: ${valorFormatado}`
     return data;
   }
 
- function limparPaineisDemo(painelReal) {
+function limparPaineisDemo(painelReal) {
+    const padraoMarcador =
+      /modo\s*demonstra[cç][aã]o\s*\/\s*parcerias\s*em\s*ativa[cç][aã]o|3\s*passos\s*r[aá]pidos\s*·\s*rota\s*oficial\s*dgvtt|m[eé]todo\s*e\s*dados\s*para\s*confirmar\s*o\s*pedido|comiss[aã]o\s*estimada\s*da\s*plataforma|pedir\s*viagem\s*para\s*outra\s*pessoa|pagar\s*&\s*pedir\s*viagem\s*agora/i;
+
     const marcadores = Array.from(document.querySelectorAll("*")).filter((node) => {
       if (!node || node === painelReal || painelReal.contains(node)) return false;
       if (node.children && node.children.length > 0) return false;
       const t = (node.textContent || "").trim();
-      return (
-        /modo\s*demonstra[cç][aã]o\s*\/\s*parcerias\s*em\s*ativa[cç][aã]o/i.test(t) ||
-        /3\s*passos\s*r[aá]pidos\s*·\s*rota\s*oficial\s*dgvtt/i.test(t)
-      );
+      return padraoMarcador.test(t);
     });
 
     marcadores.forEach((marcador) => {
