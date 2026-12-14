@@ -11102,3 +11102,172 @@ function criarElementoImagemFarmacia(farmacia) {
   window.addEventListener("load", () => setTimeout(loopV8, 300));
   setTimeout(loopV8, 300);
 })();
+(function () {
+  if (window.__rotaGbCorrigirRotaNoPedidoV9) return;
+  window.__rotaGbCorrigirRotaNoPedidoV9 = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  const MULTS = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+
+  function lerSelecaoAtualDaTela() {
+    const selects = Array.from(document.querySelectorAll("select"));
+    const sel = selects.find((s) => {
+      const txt = Array.from(s.options || []).map((o) => o.textContent || "").join(" ");
+      return /->|→|bandim|militar|aeroporto|quelelê|xof/i.test(txt);
+    });
+
+    let rotaNome = "";
+    let baseXOF = 225;
+
+    if (sel && sel.options && sel.selectedIndex >= 0) {
+      const opt = sel.options[sel.selectedIndex];
+      const rawText = (opt?.textContent || "").trim();
+      rotaNome = (
+        opt?.getAttribute("data-nome") ||
+        opt?.getAttribute("data-rota") ||
+        rawText.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+      ).trim();
+
+      const m = rawText.match(/\((\d+)\s*XOF\)/i) || rawText.match(/(\d+)\s*XOF/i);
+      baseXOF = (m ? Number(m[1]) : 0) || Number(opt?.value) || 225;
+    }
+
+    // Descobre qual veículo está selecionado no ecrã
+    let veicId = "TAXI";
+    let precoVisivel = Math.round(baseXOF * MULTS.TAXI);
+
+    const botoesPedir = Array.from(document.querySelectorAll("button")).filter((b) =>
+      /^pedir\s+/i.test((b.textContent || "").trim())
+    );
+    const btnPedir = botoesPedir[botoesPedir.length - 1];
+    if (btnPedir) {
+      const bt = (btnPedir.textContent || "").trim();
+      if (/carro privado/i.test(bt)) veicId = "PRIVADO";
+      else if (/moto-táxi|moto táxi/i.test(bt)) veicId = "MOTO";
+      else if (/táxi oficial/i.test(bt)) veicId = "TAXI";
+
+      const mp = bt.match(/(\d+)\s*XOF/i);
+      if (mp) precoVisivel = Number(mp[1]);
+      else precoVisivel = Math.round(baseXOF * (MULTS[veicId] || 2.0));
+    }
+
+    return {
+      rota: rotaNome || "Cidade → Mercado de Bandim",
+      baseXOF,
+      veiculoId: veicId,
+      valorXOF: precoVisivel
+    };
+  }
+
+  function aplicarNoCartaoAtivo(escolha) {
+    if (!escolha || !escolha.rota) return;
+
+    document.querySelectorAll("div, p, span, strong").forEach((el) => {
+      if (el.children.length > 2) return;
+      const t = (el.textContent || "").trim();
+
+      if (/^rota:\s*/i.test(t) && t.length < 120) {
+        el.textContent = `Rota: ${escolha.rota}`;
+      } else if (/rota:\s*cidade\s*->\s*mercado de bandim/i.test(t) && t.length < 180) {
+        el.innerHTML = el.innerHTML.replace(
+          /Cidade\s*->\s*Mercado de Bandim/gi,
+          escolha.rota
+        );
+      }
+
+      if (/^valor:\s*\d+\s*xof/i.test(t) && t.length < 160) {
+        el.innerHTML = el.innerHTML.replace(
+          /Valor:\s*\d+\s*XOF/i,
+          `Valor: ${escolha.valorXOF} XOF`
+        );
+      }
+    });
+
+    // Atualiza também o texto dentro do mapa / rastreio ao vivo se mostrar a rota
+    document.querySelectorAll("div, span").forEach((el) => {
+      if (el.children.length === 0) {
+        const t = (el.textContent || "").trim();
+        if (/^cidade\s*->\s*mercado de bandim$/i.test(t)) {
+          el.textContent = escolha.rota;
+        }
+      }
+    });
+  }
+
+  async function sincronizarUltimaViagemNoSupabase(escolha) {
+    if (!escolha || !escolha.rota) return;
+    try {
+      const resGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=eq.pendente&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const rows = await resGet.json();
+      const ult = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      if (!ult || !ult.id) return;
+
+      // Só corrige se ainda estiver com a rota padrão inicial e o utilizador tiver escolhido outra
+      if (
+        ult.rota !== escolha.rota ||
+        Number(ult.valor_xof) !== Number(escolha.valorXOF)
+      ) {
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(ult.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            },
+            body: JSON.stringify({
+              rota: escolha.rota,
+              valor_xof: escolha.valorXOF,
+              atualizado_em: new Date().toISOString()
+            })
+          }
+        );
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const btn = ev.target.closest("button");
+      if (!btn) return;
+      const txt = (btn.textContent || "").trim();
+      if (!/^pedir\s+/i.test(txt)) return;
+
+      const escolha = lerSelecaoAtualDaTela();
+      window.__rotaGbUltimaEscolhaPedido = escolha;
+
+      // Aplica logo no ecrã e grava no Supabase nos instantes seguintes ao clique
+      [150, 450, 1000, 2000].forEach((ms) => {
+        setTimeout(() => {
+          aplicarNoCartaoAtivo(escolha);
+        }, ms);
+      });
+
+      setTimeout(() => {
+        sincronizarUltimaViagemNoSupabase(escolha);
+      }, 600);
+    },
+    true
+  );
+
+  // Mantém a rota escolhida visível enquanto o pedido está ativo
+  setInterval(() => {
+    if (window.__rotaGbUltimaEscolhaPedido) {
+      aplicarNoCartaoAtivo(window.__rotaGbUltimaEscolhaPedido);
+    }
+  }, 1000);
+})();
