@@ -11215,3 +11215,416 @@ function criarElementoImagemFarmacia(farmacia) {
   setTimeout(montarTabelaNoSelect, 300);
   setInterval(montarTabelaNoSelect, 1500);
 })();
+(function () {
+  if (window.__rotaGbTesteRealFinal) return;
+  window.__rotaGbTesteRealFinal = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  const GRUPOS_ROTAS_DGVTT = [
+    {
+      grupo: "📍 Partidas: Centro da Cidade (Praça / Centro)",
+      rotas: [
+        { nome: "Cidade → Mercado de Bandim", baseXOF: 225 },
+        { nome: "Cidade → Cristo Redentor", baseXOF: 250 },
+        { nome: "Cidade → Belém / Missira", baseXOF: 325 },
+        { nome: "Cidade → Bairro d'Ajuda 1º e 2º fase", baseXOF: 350 },
+        { nome: "Cidade → Hospital 3 de Agosto", baseXOF: 375 },
+        { nome: "Cidade → Bairro Internacional", baseXOF: 425 },
+        { nome: "Cidade → Hotel Emb. América", baseXOF: 200 },
+        { nome: "Cidade → Bairro Militar / Prédio Nino", baseXOF: 450 },
+        { nome: "Cidade → Bairro Militar Feira", baseXOF: 450 },
+        { nome: "Cidade → Bairro Militar Somec", baseXOF: 475 },
+        { nome: "Cidade → B. Militar / Terminal TUB", baseXOF: 525 },
+        { nome: "Cidade → Brá / Seminário", baseXOF: 550 },
+        { nome: "Cidade → Paragem Central", baseXOF: 475 },
+        { nome: "Cidade → Guimetal", baseXOF: 525 },
+        { nome: "Cidade → São Paulo", baseXOF: 550 },
+        { nome: "Cidade → Háfia / Cruzamento", baseXOF: 575 },
+        { nome: "Cidade → Paragem Manjaco", baseXOF: 650 },
+        { nome: "Cidade → Rotunda do Aeroporto", baseXOF: 675 },
+        { nome: "Cidade → Aeroporto", baseXOF: 700 },
+        { nome: "Cidade → Base Aérea / PRAKLAS", baseXOF: 750 },
+        { nome: "Cidade → Bissalanca Poilão", baseXOF: 800 },
+        { nome: "Cidade → Enterramento", baseXOF: 200 },
+        { nome: "Cidade → STENACKS / Safim", baseXOF: 950 },
+        { nome: "Cidade → ENA (CENFA)", baseXOF: 650 },
+        { nome: "Cidade → Bairro Cupul", baseXOF: 575 },
+        { nome: "Cidade → Av. Brasil", baseXOF: 700 },
+        { nome: "Cidade → Paulo Barros", baseXOF: 775 },
+        { nome: "Cidade → Caracol", baseXOF: 175 },
+        { nome: "Cidade → Padaria Nhonho", baseXOF: 250 },
+        { nome: "Cidade → Zona 7", baseXOF: 275 },
+        { nome: "Cidade → Bairro Plano", baseXOF: 325 },
+        { nome: "Cidade → Bairro Ministro", baseXOF: 375 },
+        { nome: "Cidade → Cuntum Madina", baseXOF: 375 },
+        { nome: "Cidade → SHEL Quelelê", baseXOF: 425 },
+        { nome: "Cidade → Sobrade", baseXOF: 475 },
+        { nome: "Cidade → Quelelê (Entroncamento)", baseXOF: 500 },
+        { nome: "Cidade → Ponta Neto", baseXOF: 525 },
+        { nome: "Cidade → Bôr / Terminal TUB", baseXOF: 550 },
+        { nome: "Cidade → Aldeia SOS", baseXOF: 575 },
+        { nome: "Cidade → Cemitério de N'hala", baseXOF: 600 },
+        { nome: "Cidade → Bairro Bissack (Ponte Cibe)", baseXOF: 275 },
+        { nome: "Cidade → Bissack / Terminal TUB", baseXOF: 325 },
+        { nome: "Cidade → Estado Major / QG", baseXOF: 275 },
+        { nome: "Cidade → Igreja Católica de Antula", baseXOF: 450 },
+        { nome: "Cidade → Pluba / Abílio Santos", baseXOF: 475 },
+        { nome: "Cidade → Pefine", baseXOF: 650 },
+        { nome: "Cidade → Estádio 24 de Setembro", baseXOF: 800 }
+      ]
+    },
+    {
+      grupo: "📍 Partidas: Mercado de Bandim",
+      rotas: [
+        { nome: "Mercado Bandim → SHEL / Palmeiras", baseXOF: 225 },
+        { nome: "Mercado Bandim → Chapa de Bissau", baseXOF: 275 },
+        { nome: "Mercado Bandim → Belém / Missira", baseXOF: 275 },
+        { nome: "Mercado Bandim → Bairro d'Ajuda", baseXOF: 325 },
+        { nome: "Mercado Bandim → Hospital 3 de Agosto", baseXOF: 350 },
+        { nome: "Mercado Bandim → Bairro Internacional", baseXOF: 375 },
+        { nome: "Mercado Bandim → Embaixada América", baseXOF: 425 },
+        { nome: "Mercado Bandim → Bairro Militar Prédio Nino", baseXOF: 450 },
+        { nome: "Mercado Bandim → Bairro Militar Mercado", baseXOF: 475 },
+        { nome: "Mercado Bandim → Bairro Militar Somec", baseXOF: 525 },
+        { nome: "Mercado Bandim → Bº Militar / Terminal TUB", baseXOF: 525 },
+        { nome: "Mercado Bandim → Paragem Central", baseXOF: 550 },
+        { nome: "Mercado Bandim → Enterramento", baseXOF: 450 },
+        { nome: "Mercado Bandim → Seminário Brá", baseXOF: 400 },
+        { nome: "Mercado Bandim → Aeroporto", baseXOF: 325 },
+        { nome: "Mercado Bandim → Safim", baseXOF: 550 }
+      ]
+    },
+    {
+      grupo: "📍 Partidas: Santa Luzia",
+      rotas: [
+        { nome: "Santa Luzia → Sobrade", baseXOF: 375 },
+        { nome: "Santa Luzia → C. Quelelê", baseXOF: 450 }
+      ]
+    },
+    {
+      grupo: "📍 Partidas: Caracol & C. Quelelê",
+      rotas: [
+        { nome: "Caracol → Belém / Missira", baseXOF: 250 },
+        { nome: "Caracol → Bº d'Ajuda 1º e 2º Fase", baseXOF: 225 },
+        { nome: "Caracol → Bº Internacional", baseXOF: 250 },
+        { nome: "Caracol → Hoti Hotel / Embaixada", baseXOF: 350 },
+        { nome: "Caracol → Bº Militar / SOMEC", baseXOF: 375 },
+        { nome: "Caracol → Paragem Central", baseXOF: 375 },
+        { nome: "Caracol → Cruzamento Háfia", baseXOF: 450 },
+        { nome: "Caracol → Aeroporto", baseXOF: 525 },
+        { nome: "Caracol → Zona 7", baseXOF: 200 },
+        { nome: "Caracol → Bº Plano", baseXOF: 200 },
+        { nome: "Caracol → Bº Ministros", baseXOF: 250 },
+        { nome: "Caracol → C. Madina / Terminal TUB", baseXOF: 375 },
+        { nome: "Caracol → Guiné Visão", baseXOF: 200 },
+        { nome: "Caracol → Sobrade", baseXOF: 225 },
+        { nome: "Caracol → C. Quelelê", baseXOF: 250 },
+        { nome: "Caracol → Rotunda 2ª Esquadra", baseXOF: 325 },
+        { nome: "Caracol → Pefine Veterinária", baseXOF: 400 },
+        { nome: "C. Quelelê → Guiné Visão", baseXOF: 200 },
+        { nome: "C. Quelelê → Bº d'Ajuda 1º e 2º Fase", baseXOF: 250 },
+        { nome: "C. Quelelê → Belém / Missira", baseXOF: 275 },
+        { nome: "C. Quelelê → QG / Mercado", baseXOF: 550 },
+        { nome: "C. Quelelê → B. Militar / SOMEC", baseXOF: 250 },
+        { nome: "C. Quelelê → Paragem Central", baseXOF: 250 },
+        { nome: "C. Quelelê → Cruzamento Háfia", baseXOF: 375 },
+        { nome: "C. Quelelê → Háfia", baseXOF: 375 },
+        { nome: "C. Quelelê → Av. Brasil", baseXOF: 250 },
+        { nome: "C. Quelelê → Pefine", baseXOF: 525 }
+      ]
+    },
+    {
+      grupo: "📍 Partidas: Bairro Militar",
+      rotas: [
+        { nome: "Bairro Militar → Bairro Ajuda", baseXOF: 275 }
+      ]
+    },
+    {
+      grupo: "📍 Partidas: Safim, Pluba, ENA & Outros",
+      rotas: [
+        { nome: "Safim → Centro da Cidade", baseXOF: 950 },
+        { nome: "Safim → Mercado Bandim", baseXOF: 550 },
+        { nome: "Safim → Bairro Militar", baseXOF: 675 },
+        { nome: "Safim → Antula", baseXOF: 775 },
+        { nome: "Safim → Pluba", baseXOF: 850 },
+        { nome: "Safim → Belém / Missira", baseXOF: 700 },
+        { nome: "Safim → Penha", baseXOF: 600 },
+        { nome: "Safim → Háfia", baseXOF: 500 },
+        { nome: "Pluba → Quelelê", baseXOF: 450 },
+        { nome: "Pluba → Enterramento", baseXOF: 550 },
+        { nome: "Pluba → Centro Saúde de Luanda", baseXOF: 250 },
+        { nome: "ENA → Pluba", baseXOF: 500 },
+        { nome: "ENA → Belém / Missira", baseXOF: 350 },
+        { nome: "ENA → QG", baseXOF: 550 },
+        { nome: "ENA → Pefine", baseXOF: 375 },
+        { nome: "ENA → Bôr", baseXOF: 300 },
+        { nome: "ENA → Háfia", baseXOF: 250 }
+      ]
+    }
+  ];
+
+  const TODAS_ROTAS = GRUPOS_ROTAS_DGVTT.flatMap((g) => g.rotas);
+  let rotaEscolhida = TODAS_ROTAS[0];
+  let pedidoFeito = null;
+  let trocando = false;
+
+  function ehSelectDeRotas(sel) {
+    if (!sel || !sel.options) return false;
+    const texto = Array.from(sel.options).map((o) => o.textContent || "").join(" ");
+    return /->|→|bandim|caracol|quelelê|safim|militar|xof/i.test(texto);
+  }
+
+  function atualizarPrecosNaTela(baseXOF) {
+    // Deteta automaticamente se a tela usa multiplicadores 2.0/2.6/1.4 ou 1.0/1.3/0.7
+    const usaDobro = Array.from(document.querySelectorAll("button")).some((b) =>
+      /^pedir\s+(táxi|carro|moto)/i.test((b.textContent || "").trim())
+    );
+    const vTaxi = Math.round(baseXOF * (usaDobro ? 2.0 : 1.0));
+    const vPriv = Math.round(baseXOF * (usaDobro ? 2.6 : 1.3));
+    const vMoto = Math.round(baseXOF * (usaDobro ? 1.4 : 0.7));
+
+    document.querySelectorAll("button, div").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (txt.length > 65) return;
+      if (/táxi oficial/i.test(txt) && /\d+\s*xof/i.test(txt)) {
+        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${vTaxi} XOF`);
+      } else if (/carro privado/i.test(txt) && /\d+\s*xof/i.test(txt)) {
+        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${vPriv} XOF`);
+      } else if (/moto-táxi|moto táxi/i.test(txt) && /\d+\s*xof/i.test(txt)) {
+        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${vMoto} XOF`);
+      }
+    });
+
+    const btnPedir = Array.from(document.querySelectorAll("button")).find((b) =>
+      /^pedir\s+/i.test((b.textContent || "").trim())
+    );
+    if (btnPedir && !btnPedir.disabled) {
+      const t = btnPedir.textContent || "";
+      const val = /carro privado/i.test(t) ? vPriv : /moto/i.test(t) ? vMoto : vTaxi;
+      btnPedir.textContent = t.replace(/\d+\s*XOF/i, `${val} XOF`);
+    }
+
+    return { rota: rotaEscolhida.nome, baseXOF, valorXOF: vTaxi };
+  }
+
+  function preencherSelectsRotas() {
+    document.querySelectorAll("select").forEach((sel) => {
+      if (!ehSelectDeRotas(sel)) return;
+
+      if (sel.options.length < TODAS_ROTAS.length) {
+        const atual = rotaEscolhida?.nome;
+        sel.innerHTML = GRUPOS_ROTAS_DGVTT.map(
+          (g) => `
+            <optgroup label="${g.grupo.replace(/"/g, "&quot;")}">
+              ${g.rotas
+                .map((r) => {
+                  const esc = r.nome.replace(/"/g, "&quot;");
+                  const isSel = r.nome === atual ? " selected" : "";
+                  return `<option value="${r.baseXOF}" data-nome="${esc}"${isSel}>${r.nome} (${r.baseXOF} XOF)</option>`;
+                })
+                .join("")}
+            </optgroup>
+          `
+        ).join("");
+      }
+
+      if (!sel.dataset.rotagbLigado) {
+        sel.dataset.rotagbLigado = "1";
+        sel.addEventListener("change", () => {
+          const opt = sel.options[sel.selectedIndex];
+          if (!opt) return;
+          const nome =
+            opt.getAttribute("data-nome") ||
+            (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
+          const base = Number(opt.value) || TODAS_ROTAS.find((r) => r.nome === nome)?.baseXOF || 225;
+          rotaEscolhida = { nome, baseXOF: base };
+          atualizarPrecosNaTela(base);
+        });
+      }
+    });
+  }
+
+  function atualizarCartaoAtivo(info) {
+    if (!info || !info.rota) return;
+    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
+      /cancelar viagem/i.test((b.textContent || "").trim())
+    );
+    const cartao = btnCancelar?.closest("div");
+    if (!cartao) return;
+
+    const walker = document.createTreeWalker(cartao, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      let t = node.nodeValue || "";
+      if (!t.trim()) continue;
+      if (/cidade\s*->\s*mercado de bandim/i.test(t)) {
+        t = t.replace(/Cidade\s*->\s*Mercado de Bandim/gi, info.rota);
+      }
+      if (t !== node.nodeValue) node.nodeValue = t;
+    }
+  }
+
+  async function corrigirNoSupabase(info) {
+    if (!info || !info.rota) return;
+    try {
+      const rGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=eq.pendente&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const rows = await rGet.json();
+      const ult = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      if (!ult || !ult.id || ult.rota === info.rota) return;
+
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(ult.id)}`,
+        {
+          method: "PATCH",
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify({
+            rota: info.rota,
+            atualizado_em: new Date().toISOString()
+          })
+        }
+      );
+    } catch (_) {}
+  }
+
+  async function trocarMotorista(btn, aviso) {
+    if (trocando) return;
+    trocando = true;
+    btn.disabled = true;
+    try {
+      const rGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const rows = await rGet.json();
+      const v = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      if (!v || !v.id) {
+        if (aviso) {
+          aviso.style.color = "#92400e";
+          aviso.textContent = "Nenhuma corrida ativa encontrada.";
+        }
+      } else {
+        const ant = v.motorista_nome || "motorista anterior";
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(v.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            },
+            body: JSON.stringify({
+              status: "pendente",
+              motorista_id: null,
+              motorista_nome: null,
+              motorista_telefone: null,
+              motorista_veiculo: null,
+              motorista_matricula: null,
+              atualizado_em: new Date().toISOString()
+            })
+          }
+        );
+        if (aviso) {
+          aviso.style.color = "#065f46";
+          aviso.textContent = `✅ Corrida ${v.codigo_viagem || ""} libertada (${ant} removido).`;
+        }
+      }
+    } catch (e) {
+      if (aviso) {
+        aviso.style.color = "#dc2626";
+        aviso.textContent = `Erro: ${e?.message || "tente novamente."}`;
+      }
+    } finally {
+      trocando = false;
+      btn.disabled = false;
+    }
+  }
+
+  function garantirBotaoTroca() {
+    if (document.getElementById("rotagb-btn-trocar-final")) return;
+    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
+      /cancelar viagem/i.test((b.textContent || "").trim())
+    );
+    if (!btnCancelar || !btnCancelar.parentElement) return;
+
+    const wrap = document.createElement("div");
+    wrap.style.marginBottom = "10px";
+    wrap.innerHTML = `
+      <button
+        type="button"
+        id="rotagb-btn-trocar-final"
+        style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;"
+      >
+        🔄 Motorista demorou ou não atende? Tentar outro disponível
+      </button>
+      <div id="rotagb-aviso-trocar-final" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
+    `;
+    btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
+
+    const btn = wrap.querySelector("#rotagb-btn-trocar-final");
+    const aviso = wrap.querySelector("#rotagb-aviso-trocar-final");
+    btn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      trocarMotorista(btn, aviso);
+    });
+  }
+
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const btn = ev.target.closest("button");
+      if (!btn) return;
+      const txt = (btn.textContent || "").replace(/\s+/g, " ").trim();
+      if (/pagar\s*&\s*pedir\s*viagem|^pedir\s+/i.test(txt)) {
+        const sel = Array.from(document.querySelectorAll("select")).find(ehSelectDeRotas);
+        const opt = sel?.options?.[sel.selectedIndex];
+        const nome =
+          opt?.getAttribute("data-nome") ||
+          (opt?.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() ||
+          rotaEscolhida.nome;
+        const base = Number(opt?.value) || rotaEscolhida.baseXOF || 225;
+        rotaEscolhida = { nome, baseXOF: base };
+        pedidoFeito = atualizarPrecosNaTela(base);
+
+        [250, 750].forEach((ms) => setTimeout(() => atualizarCartaoAtivo(pedidoFeito), ms));
+        setTimeout(() => corrigirNoSupabase(pedidoFeito), 850);
+      }
+    },
+    true
+  );
+
+  preencherSelectsRotas();
+  setTimeout(() => {
+    preencherSelectsRotas();
+    garantirBotaoTroca();
+  }, 300);
+  setInterval(() => {
+    preencherSelectsRotas();
+    garantirBotaoTroca();
+    if (pedidoFeito) atualizarCartaoAtivo(pedidoFeito);
+  }, 1500);
+})();
