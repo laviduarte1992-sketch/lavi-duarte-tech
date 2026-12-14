@@ -11073,3 +11073,138 @@ function criarElementoImagemFarmacia(farmacia) {
   manterApenasUmBotaoFixo();
   setInterval(manterApenasUmBotaoFixo, 1500);
 })();
+(function () {
+  if (window.__rotaGbPararPiscarDefinitivoV20) return;
+  window.__rotaGbPararPiscarDefinitivoV20 = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  // Limpa intervalos anteriores para acabar com o piscar
+  const maxTimerId = window.setInterval(() => {}, 999999);
+  for (let id = 1; id <= maxTimerId; id++) {
+    window.clearInterval(id);
+  }
+
+  let aLibertar = false;
+
+  function ehBotaoTroca(btn) {
+    if (!btn || btn.id === "v20-btn-troca-unico") return false;
+    const t = (btn.textContent || "").replace(/\s+/g, " ").toLowerCase();
+    return t.includes("motorista demorou") || t.includes("tentar outro disponível") || t.includes("tentar outro disponivel");
+  }
+
+  async function libertarMotoristaAtual(btn, avisoEl) {
+    if (aLibertar) return;
+    aLibertar = true;
+    const textoAntes = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "A libertar corrida para outro motorista...";
+
+    try {
+      const rGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const rows = await rGet.json();
+      const viagem = Array.isArray(rows) && rows[0] ? rows[0] : null;
+
+      if (!viagem || !viagem.id) {
+        if (avisoEl) {
+          avisoEl.style.color = "#92400e";
+          avisoEl.textContent = "Nenhuma corrida ativa encontrada para trocar.";
+        }
+      } else {
+        const anterior = viagem.motorista_nome || "motorista anterior";
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(viagem.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            },
+            body: JSON.stringify({
+              status: "pendente",
+              motorista_id: null,
+              motorista_nome: null,
+              motorista_telefone: null,
+              motorista_veiculo: null,
+              motorista_matricula: null,
+              atualizado_em: new Date().toISOString()
+            })
+          }
+        );
+
+        if (avisoEl) {
+          avisoEl.style.color = "#065f46";
+          avisoEl.textContent = `✅ Corrida ${viagem.codigo_viagem || ""} libertada (${anterior} removido).`;
+        }
+      }
+    } catch (e) {
+      if (avisoEl) {
+        avisoEl.style.color = "#dc2626";
+        avisoEl.textContent = `Erro: ${e?.message || "tente novamente."}`;
+      }
+    } finally {
+      aLibertar = false;
+      btn.disabled = false;
+      btn.textContent = textoAntes || "🔄 Motorista demorou ou não atende? Tentar outro disponível";
+    }
+  }
+
+  function estabilizarUmaVez() {
+    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
+      /cancelar viagem/i.test((b.textContent || "").trim())
+    );
+    if (!btnCancelar || !btnCancelar.parentElement) return;
+
+    // Esconde todos os botões antigos de troca para nunca haver duplicados a piscar
+    document.querySelectorAll("button").forEach((b) => {
+      if (ehBotaoTroca(b)) {
+        b.style.setProperty("display", "none", "important");
+      }
+    });
+
+    let wrap = document.getElementById("v20-wrap-troca-unico");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "v20-wrap-troca-unico";
+      wrap.style.marginBottom = "10px";
+      wrap.style.transition = "none";
+      wrap.style.animation = "none";
+      wrap.innerHTML = `
+        <button
+          type="button"
+          id="v20-btn-troca-unico"
+          style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;transition:none;animation:none;"
+        >
+          🔄 Motorista demorou ou não atende? Tentar outro disponível
+        </button>
+        <div id="v20-aviso-unico" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
+      `;
+      btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
+
+      const btn = wrap.querySelector("#v20-btn-troca-unico");
+      const aviso = wrap.querySelector("#v20-aviso-unico");
+      btn?.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        libertarMotoristaAtual(btn, aviso);
+      });
+    } else if (wrap.nextElementSibling !== btnCancelar) {
+      btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
+    }
+  }
+
+  setTimeout(estabilizarUmaVez, 500);
+  setInterval(estabilizarUmaVez, 3000);
+})();
