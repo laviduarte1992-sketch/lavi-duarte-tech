@@ -10044,7 +10044,8 @@ function criarElementoImagemFarmacia(farmacia) {
   } else {
     arrancar();
   }
-})((function () {
+})
+((function () {
   if (window.__rotaGbModuloTransporteLimpo) return;
   window.__rotaGbModuloTransporteLimpo = true;
 
