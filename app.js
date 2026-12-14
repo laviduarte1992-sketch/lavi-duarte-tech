@@ -11396,3 +11396,112 @@ function criarElementoImagemFarmacia(farmacia) {
 
   setInterval(sincronizarTopo, 700);
 })();
+(function () {
+  if (window.__rotaGbSemPiscarEliminaBandimV12) return;
+  window.__rotaGbSemPiscarEliminaBandimV12 = true;
+
+  // 1. Limpa intervalos antigos que causam piscar no DOM
+  const maxTimer = window.setInterval(() => {}, 999999);
+  for (let i = 1; i <= maxTimer; i++) {
+    window.clearInterval(i);
+  }
+
+  let rotaFixaEscolhida = null;
+
+  function ehOpcaoMercadoBandim(opt) {
+    const txt = ((opt?.textContent || "") + " " + (opt?.value || "") + " " + (opt?.getAttribute("data-nome") || "")).toLowerCase();
+    return /mercado\s*de\s*bandim/.test(txt);
+  }
+
+  function limparBandimDoSelect(sel) {
+    if (!sel || !sel.options) return;
+    let removeu = false;
+
+    Array.from(sel.options).forEach((opt) => {
+      if (ehOpcaoMercadoBandim(opt)) {
+        opt.remove();
+        removeu = true;
+      }
+    });
+
+    // Remove grupos vazios se todos os itens dentro do optgroup foram removidos
+    sel.querySelectorAll("optgroup").forEach((grp) => {
+      if (grp.children.length === 0) grp.remove();
+    });
+
+    if (removeu && sel.options.length > 0 && sel.selectedIndex < 0) {
+      sel.selectedIndex = 0;
+    }
+  }
+
+  function obterSelectRotas() {
+    return Array.from(document.querySelectorAll("select")).find((s) => {
+      const t = Array.from(s.options || []).map((o) => o.textContent || "").join(" ");
+      return /->|→|bandim|militar|santa luzia|aeroporto|quelelê|safim|xof/i.test(t);
+    });
+  }
+
+  function aplicarEstadoEstavel() {
+    const sel = obterSelectRotas();
+    if (!sel) return;
+
+    limparBandimDoSelect(sel);
+
+    if (!rotaFixaEscolhida && sel.options.length > 0 && sel.selectedIndex >= 0) {
+      const opt = sel.options[sel.selectedIndex];
+      const raw = (opt?.textContent || "").trim();
+      const nome = (
+        opt?.getAttribute("data-nome") ||
+        opt?.getAttribute("data-rota") ||
+        raw.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+      ).trim();
+      const m = raw.match(/\((\d+)\s*XOF\)/i) || raw.match(/(\d+)\s*XOF/i);
+      const baseXOF = (m ? Number(m[1]) : 0) || Number(opt?.value) || 200;
+      if (nome && !/mercado\s*de\s*bandim/i.test(nome)) {
+        rotaFixaEscolhida = { nome, baseXOF };
+      }
+    }
+
+    if (rotaFixaEscolhida) {
+      const alvo = rotaFixaEscolhida.nome.toLowerCase();
+      Array.from(sel.options).forEach((opt, idx) => {
+        const n = (
+          opt.getAttribute("data-nome") ||
+          (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).toLowerCase();
+        if (n === alvo && sel.selectedIndex !== idx) {
+          sel.selectedIndex = idx;
+        }
+      });
+    }
+
+    if (!sel.dataset.v12Estavel) {
+      sel.dataset.v12Estavel = "1";
+      sel.addEventListener("change", () => {
+        limparBandimDoSelect(sel);
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt) return;
+        const raw = (opt.textContent || "").trim();
+        const nome = (
+          opt.getAttribute("data-nome") ||
+          opt.getAttribute("data-rota") ||
+          raw.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).trim();
+        const m = raw.match(/\((\d+)\s*XOF\)/i) || raw.match(/(\d+)\s*XOF/i);
+        const baseXOF = (m ? Number(m[1]) : 0) || Number(opt.value) || 200;
+        if (nome && !/mercado\s*de\s*bandim/i.test(nome)) {
+          rotaFixaEscolhida = { nome, baseXOF };
+          window.__rotaGbEscolhaV10 = {
+            rota: nome,
+            base: baseXOF,
+            veiculoId: "TAXI",
+            valorXOF: Math.round(baseXOF * 2.0)
+          };
+        }
+      });
+    }
+  }
+
+  setTimeout(aplicarEstadoEstavel, 400);
+  setInterval(aplicarEstadoEstavel, 2500);
+})();
