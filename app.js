@@ -10937,3 +10937,139 @@ function criarElementoImagemFarmacia(farmacia) {
   setTimeout(consolidarBotaoUnico, 400);
   setInterval(consolidarBotaoUnico, 2500);
 })();
+(function () {
+  if (window.__rotaGbEstabilizarBotaoUnicoV19) return;
+  window.__rotaGbEstabilizarBotaoUnicoV19 = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  let ocupada = false;
+
+  async function libertarCorridaSupabase(btn, statusEl) {
+    if (ocupada) return;
+    ocupada = true;
+    btn.disabled = true;
+    const textoOriginal = btn.textContent;
+    btn.textContent = "A libertar corrida para outro motorista...";
+
+    try {
+      const rGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const rows = await rGet.json();
+      const viagem = Array.isArray(rows) && rows[0] ? rows[0] : null;
+
+      if (!viagem || !viagem.id) {
+        if (statusEl) {
+          statusEl.style.color = "#92400e";
+          statusEl.textContent = "Nenhuma corrida ativa encontrada para trocar.";
+        }
+      } else {
+        const anterior = viagem.motorista_nome || "motorista anterior";
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(viagem.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            },
+            body: JSON.stringify({
+              status: "pendente",
+              motorista_id: null,
+              motorista_nome: null,
+              motorista_telefone: null,
+              motorista_veiculo: null,
+              motorista_matricula: null,
+              atualizado_em: new Date().toISOString()
+            })
+          }
+        );
+
+        if (statusEl) {
+          statusEl.style.color = "#065f46";
+          statusEl.textContent = `✅ Corrida ${viagem.codigo_viagem || ""} libertada (${anterior} removido).`;
+        }
+      }
+    } catch (e) {
+      if (statusEl) {
+        statusEl.style.color = "#dc2626";
+        statusEl.textContent = `Erro: ${e?.message || "tente novamente."}`;
+      }
+    } finally {
+      ocupada = false;
+      btn.disabled = false;
+      btn.textContent = textoOriginal || "🔄 Motorista demorou ou não atende? Tentar outro disponível";
+    }
+  }
+
+  function manterApenasUmBotaoFixo() {
+    const todos = Array.from(document.querySelectorAll("button")).filter((b) =>
+      /motorista demorou ou não atende\?\s*tentar outro disponível/i.test(
+        (b.textContent || "").replace(/\s+/g, " ").trim()
+      )
+    );
+
+    if (todos.length === 0) return;
+
+    // Esconde todos os botões exceto o primeiro, sem destruir nós no meio do tick de 1s
+    todos.forEach((btn, idx) => {
+      if (idx > 0) {
+        btn.style.setProperty("display", "none", "important");
+      }
+    });
+
+    const unico = todos[0];
+    unico.style.setProperty("display", "block", "important");
+    unico.style.setProperty("transition", "none", "important");
+    unico.style.setProperty("animation", "none", "important");
+    unico.style.setProperty("transform", "none", "important");
+    unico.style.setProperty("opacity", "1", "important");
+    unico.style.setProperty("visibility", "visible", "important");
+    unico.style.width = "100%";
+    unico.style.padding = "11px 10px";
+    unico.style.borderRadius = "10px";
+    unico.style.border = "1px solid #f59e0b";
+    unico.style.background = "#fffbeb";
+    unico.style.color = "#92400e";
+    unico.style.fontWeight = "800";
+    unico.style.fontSize = "13px";
+    unico.style.cursor = "pointer";
+
+    let statusEl = unico.parentElement?.querySelector("#v19-status-troca");
+    if (!statusEl && unico.parentElement) {
+      statusEl = document.createElement("div");
+      statusEl.id = "v19-status-troca";
+      statusEl.style.fontSize = "12px";
+      statusEl.style.fontWeight = "700";
+      statusEl.style.marginTop = "6px";
+      unico.parentElement.insertBefore(statusEl, unico.nextSibling);
+    }
+
+    if (!unico.dataset.v19Ligado) {
+      unico.dataset.v19Ligado = "1";
+      unico.addEventListener(
+        "click",
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          libertarCorridaSupabase(unico, statusEl);
+        },
+        true
+      );
+    }
+  }
+
+  manterApenasUmBotaoFixo();
+  setInterval(manterApenasUmBotaoFixo, 1500);
+})();
