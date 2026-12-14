@@ -10700,3 +10700,405 @@ function criarElementoImagemFarmacia(farmacia) {
   setInterval(vigiarSelectRotas, 500);
   setTimeout(vigiarSelectRotas, 200);
 })();
+(function () {
+  if (window.__rotaGbEstiloAntigoRealV8) return;
+  window.__rotaGbEstiloAntigoRealV8 = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  const headersREST = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: "return=representation"
+  };
+
+  async function supaGet(tabela, query = "") {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}${query ? "?" + query : ""}`, {
+      headers: headersREST
+    });
+    const txt = await res.text();
+    const data = txt ? JSON.parse(txt) : null;
+    if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+    return data;
+  }
+
+  async function supaPost(tabela, payload) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}`, {
+      method: "POST",
+      headers: headersREST,
+      body: JSON.stringify(payload)
+    });
+    const txt = await res.text();
+    const data = txt ? JSON.parse(txt) : null;
+    if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+    return Array.isArray(data) ? data[0] : data;
+  }
+
+  async function supaPatch(tabela, filtro, payload) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}?${filtro}`, {
+      method: "PATCH",
+      headers: headersREST,
+      body: JSON.stringify(payload)
+    });
+    const txt = await res.text();
+    const data = txt ? JSON.parse(txt) : null;
+    if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+    return data;
+  }
+
+  const ROTAS_DGVTT_BISSAU = [
+    { nome: "Cidade → Mercado de Bandim", baseXOF: 225 },
+    { nome: "Cidade → Hotel Emb. América", baseXOF: 200 },
+    { nome: "Cidade → Porto Pidjiguiti", baseXOF: 200 },
+    { nome: "Cidade → Hospital Simão Mendes", baseXOF: 200 },
+    { nome: "Cidade → Hospital 3 de Agosto", baseXOF: 375 },
+    { nome: "Bandim → Praça dos Heróis Nacionais", baseXOF: 225 },
+    { nome: "Bandim → Mercado Central", baseXOF: 225 },
+    { nome: "Cidade → Bairro Militar", baseXOF: 200 },
+    { nome: "Caracol → C. Quelelê", baseXOF: 250 },
+    { nome: "Cidade → Santa Luzia", baseXOF: 225 },
+    { nome: "Cidade → Chão de Papel", baseXOF: 250 },
+    { nome: "Cidade → Alto Bandim", baseXOF: 250 },
+    { nome: "Cidade → Cupilum de Cima", baseXOF: 250 },
+    { nome: "Cidade → Cupilum de Baixo", baseXOF: 225 },
+    { nome: "Cidade → Reino", baseXOF: 225 },
+    { nome: "Cidade → Ajuda (1ª e 2ª Fase)", baseXOF: 250 },
+    { nome: "Cidade → Enterramento", baseXOF: 250 },
+    { nome: "Cidade → Plubá", baseXOF: 250 },
+    { nome: "Cidade → Cuntum Madina", baseXOF: 300 },
+    { nome: "Cidade → Antula", baseXOF: 350 },
+    { nome: "Bandim → Bairro Militar", baseXOF: 225 },
+    { nome: "Bandim → Quelelê", baseXOF: 225 },
+    { nome: "Bandim → Antula", baseXOF: 300 },
+    { nome: "Bandim → Cuntum", baseXOF: 275 },
+    { nome: "Safim → Háfia", baseXOF: 500 },
+    { nome: "Cidade → Aeroporto Osvaldo Vieira", baseXOF: 350 },
+    { nome: "Bandim → Aeroporto Osvaldo Vieira", baseXOF: 300 },
+    { nome: "Bairro Militar → Aeroporto Osvaldo Vieira", baseXOF: 250 },
+    { nome: "Cidade → Brá", baseXOF: 300 },
+    { nome: "Cidade → Bor", baseXOF: 350 },
+    { nome: "Cidade → Ponta Biombo", baseXOF: 400 },
+    { nome: "Cidade → Safim", baseXOF: 450 }
+  ];
+
+  const MULTS = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+  const NOMES_VEIC = {
+    TAXI: "Táxi Oficial",
+    PRIVADO: "Carro Privado",
+    MOTO: "Moto-Táxi"
+  };
+
+  let rotaFixaNome = "";
+  let rotaFixaBase = 0;
+  let veiculoFixoId = "TAXI";
+  let bloqueioReescritaAte = 0;
+
+  function encontrarSelectDeRotas() {
+    const selects = Array.from(document.querySelectorAll("select"));
+    for (const s of selects) {
+      const opts = Array.from(s.options || []);
+      const pareceRotas = opts.some((o) =>
+        /->|→|bandim|aeroporto|quelelê|hospital|safim|antula|xof/i.test(o.textContent || "")
+      );
+      if (pareceRotas) return s;
+    }
+    return null;
+  }
+
+  function obterTodasRotasUnificadas(sel) {
+    const mapa = new Map();
+
+    if (sel) {
+      Array.from(sel.options || []).forEach((o) => {
+        const txt = (o.textContent || "").trim();
+        if (!txt) return;
+        const m = txt.match(/\((\d+)\s*XOF\)/i) || txt.match(/(\d+)\s*XOF/i);
+        const base = m ? Number(m[1]) : Number(o.value) || 225;
+        const nome = (
+          o.getAttribute("data-nome") ||
+          o.getAttribute("data-rota") ||
+          txt.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).trim();
+        if (nome && !mapa.has(nome.toLowerCase())) {
+          mapa.set(nome.toLowerCase(), { nome, baseXOF: base });
+        }
+      });
+    }
+
+    ROTAS_DGVTT_BISSAU.forEach((r) => {
+      if (!mapa.has(r.nome.toLowerCase())) {
+        mapa.set(r.nome.toLowerCase(), r);
+      }
+    });
+
+    return Array.from(mapa.values());
+  }
+
+  function atualizarValoresVisuais(baseXOF, veicId) {
+    if (!baseXOF) return;
+    const multAtual = MULTS[veicId] || 2.0;
+    const precoFinal = Math.round(baseXOF * multAtual);
+    const nomeVeic = NOMES_VEIC[veicId] || "Táxi Oficial";
+
+    // Atualiza cartões de veículo caso existam no DOM
+    document.querySelectorAll("button, div").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (/táxi oficial/i.test(txt) && /\d+\s*xof/i.test(txt) && txt.length < 60) {
+        const v = Math.round(baseXOF * MULTS.TAXI);
+        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${v} XOF`);
+      } else if (/carro privado/i.test(txt) && /\d+\s*xof/i.test(txt) && txt.length < 60) {
+        const v = Math.round(baseXOF * MULTS.PRIVADO);
+        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${v} XOF`);
+      } else if (/moto-táxi|moto táxi/i.test(txt) && /\d+\s*xof/i.test(txt) && txt.length < 60) {
+        const v = Math.round(baseXOF * MULTS.MOTO);
+        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${v} XOF`);
+      }
+    });
+
+    // Atualiza linhas de resumo/total caso existam
+    document.querySelectorAll("div, p, span").forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || "").trim();
+      if (/^total\s*\(/i.test(t) || /^\d+\s*xof$/i.test(t) || /rota base:/i.test(t)) {
+        if (/rota base:/i.test(t)) {
+          const comissao = Math.max(15, Math.round(precoFinal * 0.1));
+          el.textContent = `Rota base: ${rotaFixaNome} (${baseXOF} XOF) · Comissão estimada da plataforma: ~${comissao} XOF.`;
+        } else if (/^total\s*\(/i.test(t)) {
+          el.textContent = `Total (${nomeVeic}):`;
+        }
+      }
+    });
+
+    window.__rotaGbEscolhaFixa = {
+      rota: rotaFixaNome,
+      baseXOF,
+      veiculoId: veicId,
+      precoFinalXOF: precoFinal
+    };
+  }
+
+  function garantirZonasFixas() {
+    const sel = encontrarSelectDeRotas();
+    if (!sel) return;
+
+    const todas = obterTodasRotasUnificadas(sel);
+    if (todas.length === 0) return;
+
+    if (!rotaFixaNome) {
+      const optAtual = sel.options[sel.selectedIndex];
+      rotaFixaNome =
+        optAtual?.getAttribute("data-nome") ||
+        (optAtual?.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() ||
+        todas[0].nome;
+      const m = (optAtual?.textContent || "").match(/\((\d+)\s*XOF\)/i);
+      rotaFixaBase =
+        (m ? Number(m[1]) : 0) ||
+        todas.find((r) => r.nome === rotaFixaNome)?.baseXOF ||
+        todas[0].baseXOF;
+    }
+
+    if (Date.now() > bloqueioReescritaAte && sel.options.length < todas.length) {
+      sel.innerHTML = todas
+        .map((r) => {
+          const esc = r.nome.replace(/"/g, "&quot;");
+          const isSel = r.nome === rotaFixaNome ? " selected" : "";
+          return `<option value="${r.baseXOF}" data-nome="${esc}"${isSel}>${r.nome} (${r.baseXOF} XOF)</option>`;
+        })
+        .join("");
+    }
+
+    if (rotaFixaNome && Date.now() > bloqueioReescritaAte) {
+      Array.from(sel.options).forEach((o, idx) => {
+        const n = (
+          o.getAttribute("data-nome") ||
+          (o.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).trim();
+        if (n === rotaFixaNome && sel.selectedIndex !== idx) {
+          sel.selectedIndex = idx;
+        }
+      });
+    }
+
+    if (!sel.dataset.v8ZonaFixa) {
+      sel.dataset.v8ZonaFixa = "1";
+      const aoSelecionar = () => {
+        bloqueioReescritaAte = Date.now() + 6000;
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt) return;
+        const nomeEscolhido = (
+          opt.getAttribute("data-nome") ||
+          (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).trim();
+        const m = (opt.textContent || "").match(/\((\d+)\s*XOF\)/i) ||
+          (opt.textContent || "").match(/(\d+)\s*XOF/i);
+        const baseEscolhida =
+          (m ? Number(m[1]) : 0) ||
+          todas.find((r) => r.nome === nomeEscolhido)?.baseXOF ||
+          Number(opt.value) ||
+          225;
+
+        rotaFixaNome = nomeEscolhido;
+        rotaFixaBase = baseEscolhida;
+        atualizarValoresVisuais(rotaFixaBase, veiculoFixoId);
+      };
+
+      sel.addEventListener("change", aoSelecionar);
+      sel.addEventListener("input", aoSelecionar);
+    }
+
+    if (rotaFixaBase > 0) {
+      atualizarValoresVisuais(rotaFixaBase, veiculoFixoId);
+    }
+  }
+
+  function ligarSelecaoVeiculo() {
+    if (document.body.dataset.v8VeicLigado) return;
+    document.body.dataset.v8VeicLigado = "1";
+
+    document.addEventListener("click", (ev) => {
+      const alvo = ev.target.closest("button, div");
+      if (!alvo) return;
+      const t = (alvo.textContent || "").trim();
+      if (t.length > 80) return;
+
+      if (/carro privado/i.test(t)) {
+        veiculoFixoId = "PRIVADO";
+        if (rotaFixaBase > 0) atualizarValoresVisuais(rotaFixaBase, veiculoFixoId);
+      } else if (/moto-táxi|moto táxi/i.test(t)) {
+        veiculoFixoId = "MOTO";
+        if (rotaFixaBase > 0) atualizarValoresVisuais(rotaFixaBase, veiculoFixoId);
+      } else if (/táxi oficial/i.test(t)) {
+        veiculoFixoId = "TAXI";
+        if (rotaFixaBase > 0) atualizarValoresVisuais(rotaFixaBase, veiculoFixoId);
+      }
+    });
+  }
+
+  // Garante que o pedido enviado ao Supabase leva a zona e valor fixos escolhidos
+  function interceptarEnvioSupabase() {
+    if (window.__rotagbFetchV8) return;
+    window.__rotagbFetchV8 = true;
+
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init) {
+      try {
+        const url = typeof input === "string" ? input : input?.url || "";
+        if (
+          url.includes("/rest/v1/viagens_rotagb") &&
+          init &&
+          String(init.method || "").toUpperCase() === "POST" &&
+          typeof init.body === "string" &&
+          window.__rotaGbEscolhaFixa?.rota
+        ) {
+          const dados = JSON.parse(init.body);
+          const item = Array.isArray(dados) ? dados[0] : dados;
+          if (item && typeof item === "object") {
+            item.rota = window.__rotaGbEscolhaFixa.rota;
+            item.valor_xof = window.__rotaGbEscolhaFixa.precoFinalXOF;
+            init.body = JSON.stringify(Array.isArray(dados) ? [item] : item);
+          }
+        }
+      } catch (_) {}
+      return origFetch(input, init);
+    };
+  }
+
+  // Botão de troca de motorista em cima do botão de cancelar sem fechar/esconder painel ou cadastro
+  async function trocarMotoristaEmCurso(btn, avisoEl) {
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "A libertar corrida para outro motorista...";
+    }
+    try {
+      const rows = await supaGet(
+        "viagens_rotagb",
+        "status=in.(pendente,a_caminho)&order=id.desc&limit=1"
+      );
+      const corrida = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      if (corrida && corrida.id) {
+        await supaPatch("viagens_rotagb", `id=eq.${encodeURIComponent(corrida.id)}`, {
+          status: "pendente",
+          motorista_id: null,
+          motorista_nome: null,
+          motorista_telefone: null,
+          motorista_veiculo: null,
+          motorista_matricula: null,
+          atualizado_em: new Date().toISOString()
+        });
+        if (avisoEl) {
+          avisoEl.style.color = "#065f46";
+          avisoEl.textContent = `✅ Corrida ${corrida.codigo_viagem || ""} libertada para outro motorista disponível.`;
+        }
+      } else if (avisoEl) {
+        avisoEl.style.color = "#92400e";
+        avisoEl.textContent = "Nenhuma corrida ativa encontrada para trocar de motorista.";
+      }
+    } catch (e) {
+      if (avisoEl) {
+        avisoEl.style.color = "#dc2626";
+        avisoEl.textContent = `Erro: ${e.message}`;
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
+      }
+    }
+  }
+
+  function injetarBotaoTrocaSemFecharNada() {
+    if (document.getElementById("v8-btn-trocar-motorista")) return;
+    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
+      /cancelar viagem/i.test((b.textContent || "").trim())
+    );
+    if (!btnCancelar || !btnCancelar.parentElement) return;
+
+    const wrap = document.createElement("div");
+    wrap.style.marginBottom = "10px";
+    wrap.innerHTML = `
+      <button
+        type="button"
+        id="v8-btn-trocar-motorista"
+        style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;"
+      >
+        🔄 Motorista demorou ou não atende? Tentar outro disponível
+      </button>
+      <div id="v8-aviso-troca" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
+    `;
+
+    btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
+    const btn = wrap.querySelector("#v8-btn-trocar-motorista");
+    const aviso = wrap.querySelector("#v8-aviso-troca");
+    btn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      trocarMotoristaEmCurso(btn, aviso);
+    });
+  }
+
+  function manterMotoristaAberto() {
+    document.querySelectorAll("div, section, dialog, aside").forEach((el) => {
+      const t = (el.textContent || "").trim();
+      if (
+        (/rota\s*gb\s*·\s*painel\s*motorista|acesso\s*restrito\s*a\s*motoristas|cadastro\s*(de\s*)?motorista/i.test(t)) &&
+        t.length < 3500
+      ) {
+        if (el.style.display === "none") el.style.removeProperty("display");
+      }
+    });
+  }
+
+  function loopV8() {
+    interceptarEnvioSupabase();
+    ligarSelecaoVeiculo();
+    garantirZonasFixas();
+    injetarBotaoTrocaSemFecharNada();
+    manterMotoristaAberto();
+  }
+
+  setInterval(loopV8, 900);
+  window.addEventListener("load", () => setTimeout(loopV8, 300));
+  setTimeout(loopV8, 300);
+})();
