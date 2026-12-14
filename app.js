@@ -10044,12 +10044,14 @@ function criarElementoImagemFarmacia(farmacia) {
   } else {
     arrancar();
   }
-})();
-(function () {
-  if (window.__rotaGbTabelaOficialCompletaV15) return;
-  window.__rotaGbTabelaOficialCompletaV15 = true;
+})((function () {
+  if (window.__rotaGbModuloTransporteLimpo) return;
+  window.__rotaGbModuloTransporteLimpo = true;
 
-  const GRUPOS_DGVTT_OFICIAIS = [
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  const GRUPOS_ROTAS_DGVTT = [
     {
       grupo: "📍 Partidas: Centro da Cidade (Praça / Centro)",
       rotas: [
@@ -10192,1203 +10194,61 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   ];
 
-  const TODAS_ROTAS_V15 = GRUPOS_DGVTT_OFICIAIS.flatMap((g) => g.rotas);
-  const MULTS_V15 = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
-  const NOMES_V15 = { TAXI: "Táxi Oficial", PRIVADO: "Carro Privado", MOTO: "Moto-Táxi" };
+  const TODAS_ROTAS = GRUPOS_ROTAS_DGVTT.flatMap((g) => g.rotas);
+  const MULTS = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+  const NOMES_VEIC = { TAXI: "Táxi Oficial", PRIVADO: "Carro Privado", MOTO: "Moto-Táxi" };
 
-  window.GRUPOS_ROTAS_DGVTT = GRUPOS_DGVTT_OFICIAIS;
-  window.TODAS_ROTAS = TODAS_ROTAS_V15;
-
-  let rotaAtualNome = "";
-  let rotaAtualBase = 0;
-
-  function encontrarSelectRotas() {
-    return Array.from(document.querySelectorAll("select")).find((s) => {
-      const opts = Array.from(s.options || []);
-      return opts.some((o) => /->|→|bandim|caracol|safim|quelelê|xof/i.test(o.textContent || ""));
-    });
-  }
-
-  function calcularPrecos(baseXOF) {
-    let veicId = "TAXI";
-    const btnPedir = Array.from(document.querySelectorAll("button")).find((b) =>
-      /^pedir\s+/i.test((b.textContent || "").trim())
-    );
-    if (btnPedir) {
-      const t = btnPedir.textContent || "";
-      if (/carro privado/i.test(t)) veicId = "PRIVADO";
-      else if (/moto-táxi|moto táxi/i.test(t)) veicId = "MOTO";
-    }
-
-    const vTaxi = Math.round(baseXOF * MULTS_V15.TAXI);
-    const vPriv = Math.round(baseXOF * MULTS_V15.PRIVADO);
-    const vMoto = Math.round(baseXOF * MULTS_V15.MOTO);
-    const precoAtivo = veicId === "PRIVADO" ? vPriv : veicId === "MOTO" ? vMoto : vTaxi;
-
-    document.querySelectorAll("button, div").forEach((el) => {
-      const txt = (el.textContent || "").trim();
-      if (txt.length > 65) return;
-      if (/táxi oficial/i.test(txt) && /\d+\s*xof/i.test(txt)) {
-        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${vTaxi} XOF`);
-      } else if (/carro privado/i.test(txt) && /\d+\s*xof/i.test(txt)) {
-        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${vPriv} XOF`);
-      } else if (/moto-táxi|moto táxi/i.test(txt) && /\d+\s*xof/i.test(txt)) {
-        el.innerHTML = el.innerHTML.replace(/\d+\s*XOF/i, `${vMoto} XOF`);
-      }
-    });
-
-    if (btnPedir && !btnPedir.disabled) {
-      btnPedir.textContent = `Pedir ${NOMES_V15[veicId]} · ${precoAtivo} XOF`;
-    }
-
-    window.__rotaGbEscolhaOficial = {
-      rota: rotaAtualNome,
-      baseXOF,
-      veiculoId: veicId,
-      valorXOF: precoAtivo
-    };
-  }
-
-  function montarTabelaNoSelect() {
-    const sel = encontrarSelectRotas();
-    if (!sel) return;
-
-    const totalEsperado = TODAS_ROTAS_V15.length;
-    if (sel.options.length !== totalEsperado) {
-      const htmlGrupos = GRUPOS_DGVTT_OFICIAIS.map(
-        (g) => `
-          <optgroup label="${g.grupo.replace(/"/g, "&quot;")}">
-            ${g.rotas
-              .map((r) => {
-                const esc = r.nome.replace(/"/g, "&quot;");
-                const selAttr = r.nome === rotaAtualNome ? " selected" : "";
-                return `<option value="${r.baseXOF}" data-nome="${esc}"${selAttr}>${r.nome} (${r.baseXOF} XOF)</option>`;
-              })
-              .join("")}
-          </optgroup>
-        `
-      ).join("");
-
-      sel.innerHTML = htmlGrupos;
-    }
-
-    if (!rotaAtualNome && sel.options.length > 0) {
-      const opt = sel.options[Math.max(0, sel.selectedIndex)];
-      rotaAtualNome = opt?.getAttribute("data-nome") || TODAS_ROTAS_V15[0].nome;
-      rotaAtualBase = Number(opt?.value) || TODAS_ROTAS_V15[0].baseXOF;
-    }
-
-    if (!sel.dataset.v15TabelaLigada) {
-      sel.dataset.v15TabelaLigada = "1";
-      sel.addEventListener("change", () => {
-        const opt = sel.options[sel.selectedIndex];
-        if (!opt) return;
-        const nome =
-          opt.getAttribute("data-nome") ||
-          (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
-        const base = Number(opt.value) || TODAS_ROTAS_V15.find((r) => r.nome === nome)?.baseXOF || 225;
-        rotaAtualNome = nome;
-        rotaAtualBase = base;
-        calcularPrecos(base);
-      });
-    }
-
-    if (rotaAtualBase > 0) {
-      calcularPrecos(rotaAtualBase);
-    }
-  }
-
-  setTimeout(montarTabelaNoSelect, 300);
-  setInterval(montarTabelaNoSelect, 1500);
-})();
-(function () {
-  if (window.__rotaGbTrocaFixaSemPiscarV14) return;
-  window.__rotaGbTrocaFixaSemPiscarV14 = true;
-
-  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
-
+  let rotaSel = TODAS_ROTAS[0];
+  let ultimoPedido = null;
   let ocupadaTroca = false;
 
-  async function executarTrocaMotorista(btn, avisoEl, inputEl) {
-    if (ocupadaTroca) return;
-    ocupadaTroca = true;
-
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "A libertar corrida para outro motorista...";
-    }
-
-    try {
-      const resGet = await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
-        {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-      const rows = await resGet.json();
-      const viagem = Array.isArray(rows) && rows[0] ? rows[0] : null;
-
-      if (!viagem || !viagem.id) {
-        if (avisoEl) {
-          avisoEl.style.color = "#92400e";
-          avisoEl.textContent = "Nenhuma corrida ativa encontrada para trocar de motorista.";
-        }
-        return;
-      }
-
-      const anterior = viagem.motorista_nome || "motorista anterior";
-      const msgExtra = inputEl && inputEl.value.trim() ? inputEl.value.trim() : null;
-
-      await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(viagem.id)}`,
-        {
-          method: "PATCH",
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json",
-            Prefer: "return=representation"
-          },
-          body: JSON.stringify({
-            status: "pendente",
-            motorista_id: null,
-            motorista_nome: null,
-            motorista_telefone: null,
-            motorista_veiculo: null,
-            motorista_matricula: null,
-            ...(msgExtra ? { observacao_passageiro: msgExtra } : {}),
-            atualizado_em: new Date().toISOString()
-          })
-        }
-      );
-
-      if (avisoEl) {
-        avisoEl.style.color = "#065f46";
-        avisoEl.textContent = `✅ Corrida ${viagem.codigo_viagem || ""} libertada (${anterior} removido). Disponível para outro motorista.`;
-      }
-    } catch (err) {
-      if (avisoEl) {
-        avisoEl.style.color = "#dc2626";
-        avisoEl.textContent = `Erro ao trocar motorista: ${err?.message || "tente novamente."}`;
-      }
-    } finally {
-      ocupadaTroca = false;
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
-      }
-    }
-  }
-
-  function garantirBlocoTrocaEstavel() {
-    // Se já existe e está visível dentro do cartão, não mexe nele para não piscar
-    const existente = document.getElementById("v14-bloco-troca-estavel");
-    if (existente && document.body.contains(existente)) {
-      return;
-    }
-
-    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
-      /cancelar viagem/i.test((b.textContent || "").trim())
-    );
-    if (!btnCancelar || !btnCancelar.parentElement) return;
-
-    const wrap = document.createElement("div");
-    wrap.id = "v14-bloco-troca-estavel";
-    wrap.style.marginBottom = "10px";
-    wrap.innerHTML = `
-      <input
-        id="v14-msg-rapida"
-        type="text"
-        value="Olá! Estou no ponto de referência em Bissau."
-        style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;font-size:13px;box-sizing:border-box;margin-bottom:8px;background:#fff;"
-      />
-      <button
-        type="button"
-        id="v14-btn-trocar-estavel"
-        style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;"
-      >
-        🔄 Motorista demorou ou não atende? Tentar outro disponível
-      </button>
-      <div id="v14-aviso-troca" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
-    `;
-
-    btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
-
-    const inputEl = wrap.querySelector("#v14-msg-rapida");
-    const btnEl = wrap.querySelector("#v14-btn-trocar-estavel");
-    const avisoEl = wrap.querySelector("#v14-aviso-troca");
-
-    btnEl?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      executarTrocaMotorista(btnEl, avisoEl, inputEl);
-    });
-  }
-
-  setTimeout(garantirBlocoTrocaEstavel, 400);
-  setInterval(garantirBlocoTrocaEstavel, 2000);
-})();
-(function () {
-  if (window.__rotaGbFechoTotalV16) return;
-  window.__rotaGbFechoTotalV16 = true;
-
-  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
-
-  let pedidoRealAtivo = null;
-  let trocandoAgora = false;
-
-  function lerFormularioAtual() {
-    const sel = Array.from(document.querySelectorAll("select")).find((s) =>
-      Array.from(s.options || []).some((o) =>
-        /->|→|bandim|bissalanca|aeroporto|quelelê|safim|xof/i.test(o.textContent || "")
-      )
-    );
-
-    let rota = "";
-    let baseXOF = 225;
-
-    if (sel && sel.selectedIndex >= 0) {
-      const opt = sel.options[sel.selectedIndex];
-      const raw = (opt?.textContent || "").trim();
-      rota = (
-        opt?.getAttribute("data-nome") ||
-        opt?.getAttribute("data-rota") ||
-        raw.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
-      ).trim();
-      const m = raw.match(/\((\d+)\s*XOF\)/i) || raw.match(/(\d+)\s*XOF/i);
-      baseXOF = (m ? Number(m[1]) : 0) || Number(opt?.value) || 225;
-    }
-
-    const mults = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
-    let veicId = "TAXI";
-    const btnPedir = Array.from(document.querySelectorAll("button")).find((b) =>
-      /^pedir\s+/i.test((b.textContent || "").trim())
-    );
-    if (btnPedir) {
-      const t = btnPedir.textContent || "";
-      if (/carro privado/i.test(t)) veicId = "PRIVADO";
-      else if (/moto-táxi|moto táxi/i.test(t)) veicId = "MOTO";
-    }
-
-    const valorXOF = Math.round(baseXOF * (mults[veicId] || 2.0));
-    return { rota, baseXOF, veicId, valorXOF };
-  }
-
-  function atualizarCartaoEBotaoTroca() {
-    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
-      /cancelar viagem/i.test((b.textContent || "").trim())
-    );
-    if (!btnCancelar) return;
-
-    const cartao = btnCancelar.closest("div");
-    if (!cartao) return;
-
-    // 1. Garante o botão de troca de motorista fixo logo acima de Cancelar Viagem
-    if (!cartao.querySelector("#v16-box-troca-motorista")) {
-      const box = document.createElement("div");
-      box.id = "v16-box-troca-motorista";
-      box.style.marginBottom = "10px";
-      box.innerHTML = `
-        <button
-          type="button"
-          id="v16-btn-trocar-mot"
-          style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;"
-        >
-          🔄 Motorista demorou ou não atende? Tentar outro disponível
-        </button>
-        <div id="v16-status-troca" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
-      `;
-      btnCancelar.parentElement.insertBefore(box, btnCancelar);
-
-      const btnTrocar = box.querySelector("#v16-btn-trocar-mot");
-      const statusEl = box.querySelector("#v16-status-troca");
-
-      btnTrocar?.addEventListener("click", async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (trocandoAgora) return;
-        trocandoAgora = true;
-        btnTrocar.disabled = true;
-        btnTrocar.textContent = "A libertar corrida para outro motorista...";
-
-        try {
-          const rGet = await fetch(
-            `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
-            {
-              headers: {
-                apikey: SUPABASE_KEY,
-                Authorization: `Bearer ${SUPABASE_KEY}`,
-                "Content-Type": "application/json"
-              }
-            }
-          );
-          const lista = await rGet.json();
-          const v = Array.isArray(lista) && lista[0] ? lista[0] : null;
-          if (!v || !v.id) {
-            statusEl.style.color = "#92400e";
-            statusEl.textContent = "Nenhuma corrida ativa encontrada para trocar.";
-          } else {
-            const ant = v.motorista_nome || "motorista anterior";
-            await fetch(
-              `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(v.id)}`,
-              {
-                method: "PATCH",
-                headers: {
-                  apikey: SUPABASE_KEY,
-                  Authorization: `Bearer ${SUPABASE_KEY}`,
-                  "Content-Type": "application/json",
-                  Prefer: "return=representation"
-                },
-                body: JSON.stringify({
-                  status: "pendente",
-                  motorista_id: null,
-                  motorista_nome: null,
-                  motorista_telefone: null,
-                  motorista_veiculo: null,
-                  motorista_matricula: null,
-                  atualizado_em: new Date().toISOString()
-                })
-              }
-            );
-            statusEl.style.color = "#065f46";
-            statusEl.textContent = `✅ Corrida ${v.codigo_viagem || ""} libertada (${ant} removido). Já está visível para outro motorista!`;
-          }
-        } catch (err) {
-          statusEl.style.color = "#dc2626";
-          statusEl.textContent = `Erro ao trocar motorista: ${err?.message || "tente novamente."}`;
-        } finally {
-          trocandoAgora = false;
-          btnTrocar.disabled = false;
-          btnTrocar.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
-        }
-      });
-    }
-
-    // 2. Substitui a rota e o valor dentro do cartão ativo pela escolha real feita pelo utilizador
-    if (!pedidoRealAtivo || !pedidoRealAtivo.rota) return;
-
-    const walker = document.createTreeWalker(cartao, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      let txt = node.nodeValue || "";
-      if (!txt.trim()) continue;
-
-      if (/cidade\s*->\s*mercado de bandim/i.test(txt)) {
-        txt = txt.replace(/Cidade\s*->\s*Mercado de Bandim/gi, pedidoRealAtivo.rota);
-      }
-      if (/valor:\s*\d+\s*xof/i.test(txt)) {
-        txt = txt.replace(/Valor:\s*\d+\s*XOF/i, `Valor: ${pedidoRealAtivo.valorXOF} XOF`);
-      }
-      if (txt !== node.nodeValue) {
-        node.nodeValue = txt;
-      }
-    }
-  }
-
-  async function corrigirPedidoNoSupabase(escolha) {
-    if (!escolha || !escolha.rota) return;
-    try {
-      const rGet = await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=eq.pendente&order=id.desc&limit=1`,
-        {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-      const rows = await rGet.json();
-      const ult = Array.isArray(rows) && rows[0] ? rows[0] : null;
-      if (!ult || !ult.id) return;
-
-      if (ult.rota !== escolha.rota || Number(ult.valor_xof) !== Number(escolha.valorXOF)) {
-        await fetch(
-          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(ult.id)}`,
-          {
-            method: "PATCH",
-            headers: {
-              apikey: SUPABASE_KEY,
-              Authorization: `Bearer ${SUPABASE_KEY}`,
-              "Content-Type": "application/json",
-              Prefer: "return=representation"
-            },
-            body: JSON.stringify({
-              rota: escolha.rota,
-              valor_xof: escolha.valorXOF,
-              atualizado_em: new Date().toISOString()
-            })
-          }
-        );
-      }
-    } catch (_) {}
-  }
-
-  document.addEventListener(
-    "click",
-    (ev) => {
-      const btn = ev.target.closest("button");
-      if (!btn) return;
-      if (/^pedir\s+/i.test((btn.textContent || "").trim())) {
-        const atual = lerFormularioAtual();
-        if (atual && atual.rota) {
-          pedidoRealAtivo = atual;
-          [120, 400, 900, 1800].forEach((ms) => setTimeout(atualizarCartaoEBotaoTroca, ms));
-          setTimeout(() => corrigirPedidoNoSupabase(atual), 650);
-        }
-      }
-    },
-    true
-  );
-
-  setInterval(atualizarCartaoEBotaoTroca, 900);
-})();
-(function () {
-  if (window.__rotaGbBotaoTrocaSemPiscarV17) return;
-  window.__rotaGbBotaoTrocaSemPiscarV17 = true;
-
-  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
-
-  let emExecucao = false;
-
-  function estilizarBotaoFixo(btn) {
-    if (!btn) return;
-    btn.style.transition = "none";
-    btn.style.animation = "none";
-    btn.style.transform = "none";
-    btn.style.opacity = "1";
-    btn.style.visibility = "visible";
-    btn.style.width = "100%";
-    btn.style.padding = "11px 10px";
-    btn.style.borderRadius = "10px";
-    btn.style.border = "1px solid #f59e0b";
-    btn.style.background = "#fffbeb";
-    btn.style.color = "#92400e";
-    btn.style.fontWeight = "800";
-    btn.style.fontSize = "13px";
-    btn.style.cursor = "pointer";
-  }
-
-  async function acionarTroca(btn, avisoEl) {
-    if (emExecucao) return;
-    emExecucao = true;
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "A libertar corrida para outro motorista...";
-    }
-
-    try {
-      const rGet = await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
-        {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-      const rows = await rGet.json();
-      const corrida = Array.isArray(rows) && rows[0] ? rows[0] : null;
-
-      if (!corrida || !corrida.id) {
-        if (avisoEl) {
-          avisoEl.style.color = "#92400e";
-          avisoEl.textContent = "Nenhuma corrida ativa encontrada para trocar de motorista.";
-        }
-        return;
-      }
-
-      const anterior = corrida.motorista_nome || "motorista anterior";
-      await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(corrida.id)}`,
-        {
-          method: "PATCH",
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json",
-            Prefer: "return=representation"
-          },
-          body: JSON.stringify({
-            status: "pendente",
-            motorista_id: null,
-            motorista_nome: null,
-            motorista_telefone: null,
-            motorista_veiculo: null,
-            motorista_matricula: null,
-            atualizado_em: new Date().toISOString()
-          })
-        }
-      );
-
-      if (avisoEl) {
-        avisoEl.style.color = "#065f46";
-        avisoEl.textContent = `✅ Corrida ${corrida.codigo_viagem || ""} libertada (${anterior} removido). Já disponível para outro motorista.`;
-      }
-    } catch (err) {
-      if (avisoEl) {
-        avisoEl.style.color = "#dc2626";
-        avisoEl.textContent = `Erro ao trocar motorista: ${err?.message || "tente novamente."}`;
-      }
-    } finally {
-      emExecucao = false;
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
-        estilizarBotaoFixo(btn);
-      }
-    }
-  }
-
-  function fixarBotaoSemPiscar() {
-    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
-      /cancelar viagem/i.test((b.textContent || "").trim())
-    );
-    if (!btnCancelar || !btnCancelar.parentElement) return;
-
-    // Remove duplicados antigos se existirem, mantendo apenas um estável
-    const todos = Array.from(document.querySelectorAll("[data-rotagb-troca-v17='1']"));
-    if (todos.length > 1) {
-      todos.slice(1).forEach((el) => el.remove());
-    }
-
-    let box = document.getElementById("v17-troca-estavel");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "v17-troca-estavel";
-      box.setAttribute("data-rotagb-troca-v17", "1");
-      box.style.marginBottom = "10px";
-      box.style.transition = "none";
-      box.innerHTML = `
-        <button type="button" id="v17-btn-troca">🔄 Motorista demorou ou não atende? Tentar outro disponível</button>
-        <div id="v17-aviso-troca" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
-      `;
-      btnCancelar.parentElement.insertBefore(box, btnCancelar);
-
-      const btn = box.querySelector("#v17-btn-troca");
-      const aviso = box.querySelector("#v17-aviso-troca");
-      estilizarBotaoFixo(btn);
-
-      btn?.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        acionarTroca(btn, aviso);
-      });
-    } else if (box.nextElementSibling !== btnCancelar) {
-      btnCancelar.parentElement.insertBefore(box, btnCancelar);
-      estilizarBotaoFixo(box.querySelector("#v17-btn-troca"));
-    }
-  }
-
-  // Verifica apenas a cada 3 segundos para não interferir na contagem de 1 segundo
-  setTimeout(fixarBotaoSemPiscar, 400);
-  setInterval(fixarBotaoSemPiscar, 3000);
-})();
-(function () {
-  if (window.__rotaGbUnicoBotaoTrocaV18) return;
-  window.__rotaGbUnicoBotaoTrocaV18 = true;
-
-  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
-
-  if (!document.getElementById("v18-estilo-troca-fixo")) {
-    const style = document.createElement("style");
-    style.id = "v18-estilo-troca-fixo";
-    style.textContent = `
-      [data-v18-troca-unico="1"] {
+  if (!document.getElementById("rotagb-estilo-estatico")) {
+    const css = document.createElement("style");
+    css.id = "rotagb-estilo-estatico";
+    css.textContent = `
+      #rotagb-btn-trocar-unico {
+        width: 100%;
+        padding: 11px 10px;
+        border-radius: 10px;
+        border: 1px solid #f59e0b;
+        background: #fffbeb;
+        color: #92400e;
+        font-weight: 800;
+        font-size: 13px;
+        cursor: pointer;
         transition: none !important;
         animation: none !important;
         transform: none !important;
         opacity: 1 !important;
-        visibility: visible !important;
       }
     `;
-    document.head.appendChild(style);
+    document.head.appendChild(css);
   }
 
-  let aTrocar = false;
-
-  async function executarTrocaUnica(btn, avisoEl) {
-    if (aTrocar) return;
-    aTrocar = true;
-    btn.disabled = true;
-    btn.textContent = "A libertar corrida para outro motorista...";
-
-    try {
-      const rGet = await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
-        {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-      const rows = await rGet.json();
-      const viagem = Array.isArray(rows) && rows[0] ? rows[0] : null;
-
-      if (!viagem || !viagem.id) {
-        if (avisoEl) {
-          avisoEl.style.color = "#92400e";
-          avisoEl.textContent = "Nenhuma corrida ativa encontrada.";
-        }
-      } else {
-        const anterior = viagem.motorista_nome || "motorista anterior";
-        await fetch(
-          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(viagem.id)}`,
-          {
-            method: "PATCH",
-            headers: {
-              apikey: SUPABASE_KEY,
-              Authorization: `Bearer ${SUPABASE_KEY}`,
-              "Content-Type": "application/json",
-              Prefer: "return=representation"
-            },
-            body: JSON.stringify({
-              status: "pendente",
-              motorista_id: null,
-              motorista_nome: null,
-              motorista_telefone: null,
-              motorista_veiculo: null,
-              motorista_matricula: null,
-              atualizado_em: new Date().toISOString()
-            })
-          }
-        );
-
-        if (avisoEl) {
-          avisoEl.style.color = "#065f46";
-          avisoEl.textContent = `✅ Corrida ${viagem.codigo_viagem || ""} libertada (${anterior} removido).`;
-        }
-      }
-    } catch (e) {
-      if (avisoEl) {
-        avisoEl.style.color = "#dc2626";
-        avisoEl.textContent = `Erro: ${e?.message || "tente novamente."}`;
-      }
-    } finally {
-      aTrocar = false;
-      btn.disabled = false;
-      btn.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
-    }
-  }
-
-  function consolidarBotaoUnico() {
-    const botoesTroca = Array.from(document.querySelectorAll("button")).filter((b) =>
-      /motorista demorou ou não atende\?\s*tentar outro disponível/i.test(
-        (b.textContent || "").replace(/\s+/g, " ").trim()
+  function getSelectRotas() {
+    return Array.from(document.querySelectorAll("select")).find((s) =>
+      Array.from(s.options || []).some((o) =>
+        /->|→|bandim|caracol|safim|quelelê|militar|xof/i.test(o.textContent || "")
       )
     );
-
-    if (botoesTroca.length === 0) return;
-
-    // Mantém apenas o primeiro botão e remove qualquer duplicado extra
-    const principal = botoesTroca[0];
-    botoesTroca.slice(1).forEach((extra) => {
-      const wrapExtra = extra.closest("[data-rotagb-troca-v17='1'], #v14-bloco-troca-estavel, #v16-box-troca-motorista");
-      if (wrapExtra) wrapExtra.remove();
-      else extra.remove();
-    });
-
-    principal.setAttribute("data-v18-troca-unico", "1");
-    principal.style.width = "100%";
-    principal.style.padding = "11px 10px";
-    principal.style.borderRadius = "10px";
-    principal.style.border = "1px solid #f59e0b";
-    principal.style.background = "#fffbeb";
-    principal.style.color = "#92400e";
-    principal.style.fontWeight = "800";
-    principal.style.fontSize = "13px";
-    principal.style.cursor = "pointer";
-
-    let avisoEl = principal.parentElement?.querySelector("#v18-aviso-unico");
-    if (!avisoEl && principal.parentElement) {
-      avisoEl = document.createElement("div");
-      avisoEl.id = "v18-aviso-unico";
-      avisoEl.style.fontSize = "12px";
-      avisoEl.style.fontWeight = "700";
-      avisoEl.style.marginTop = "6px";
-      principal.parentElement.insertBefore(avisoEl, principal.nextSibling);
-    }
-
-    if (!principal.dataset.v18Click) {
-      principal.dataset.v18Click = "1";
-      principal.addEventListener(
-        "click",
-        (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          executarTrocaUnica(principal, avisoEl);
-        },
-        true
-      );
-    }
   }
 
-  setTimeout(consolidarBotaoUnico, 400);
-  setInterval(consolidarBotaoUnico, 2500);
-})();
-(function () {
-  if (window.__rotaGbEstabilizarBotaoUnicoV19) return;
-  window.__rotaGbEstabilizarBotaoUnicoV19 = true;
-
-  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
-
-  let ocupada = false;
-
-  async function libertarCorridaSupabase(btn, statusEl) {
-    if (ocupada) return;
-    ocupada = true;
-    btn.disabled = true;
-    const textoOriginal = btn.textContent;
-    btn.textContent = "A libertar corrida para outro motorista...";
-
-    try {
-      const rGet = await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
-        {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-      const rows = await rGet.json();
-      const viagem = Array.isArray(rows) && rows[0] ? rows[0] : null;
-
-      if (!viagem || !viagem.id) {
-        if (statusEl) {
-          statusEl.style.color = "#92400e";
-          statusEl.textContent = "Nenhuma corrida ativa encontrada para trocar.";
-        }
-      } else {
-        const anterior = viagem.motorista_nome || "motorista anterior";
-        await fetch(
-          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(viagem.id)}`,
-          {
-            method: "PATCH",
-            headers: {
-              apikey: SUPABASE_KEY,
-              Authorization: `Bearer ${SUPABASE_KEY}`,
-              "Content-Type": "application/json",
-              Prefer: "return=representation"
-            },
-            body: JSON.stringify({
-              status: "pendente",
-              motorista_id: null,
-              motorista_nome: null,
-              motorista_telefone: null,
-              motorista_veiculo: null,
-              motorista_matricula: null,
-              atualizado_em: new Date().toISOString()
-            })
-          }
-        );
-
-        if (statusEl) {
-          statusEl.style.color = "#065f46";
-          statusEl.textContent = `✅ Corrida ${viagem.codigo_viagem || ""} libertada (${anterior} removido).`;
-        }
-      }
-    } catch (e) {
-      if (statusEl) {
-        statusEl.style.color = "#dc2626";
-        statusEl.textContent = `Erro: ${e?.message || "tente novamente."}`;
-      }
-    } finally {
-      ocupada = false;
-      btn.disabled = false;
-      btn.textContent = textoOriginal || "🔄 Motorista demorou ou não atende? Tentar outro disponível";
-    }
-  }
-
-  function manterApenasUmBotaoFixo() {
-    const todos = Array.from(document.querySelectorAll("button")).filter((b) =>
-      /motorista demorou ou não atende\?\s*tentar outro disponível/i.test(
-        (b.textContent || "").replace(/\s+/g, " ").trim()
-      )
-    );
-
-    if (todos.length === 0) return;
-
-    // Esconde todos os botões exceto o primeiro, sem destruir nós no meio do tick de 1s
-    todos.forEach((btn, idx) => {
-      if (idx > 0) {
-        btn.style.setProperty("display", "none", "important");
-      }
-    });
-
-    const unico = todos[0];
-    unico.style.setProperty("display", "block", "important");
-    unico.style.setProperty("transition", "none", "important");
-    unico.style.setProperty("animation", "none", "important");
-    unico.style.setProperty("transform", "none", "important");
-    unico.style.setProperty("opacity", "1", "important");
-    unico.style.setProperty("visibility", "visible", "important");
-    unico.style.width = "100%";
-    unico.style.padding = "11px 10px";
-    unico.style.borderRadius = "10px";
-    unico.style.border = "1px solid #f59e0b";
-    unico.style.background = "#fffbeb";
-    unico.style.color = "#92400e";
-    unico.style.fontWeight = "800";
-    unico.style.fontSize = "13px";
-    unico.style.cursor = "pointer";
-
-    let statusEl = unico.parentElement?.querySelector("#v19-status-troca");
-    if (!statusEl && unico.parentElement) {
-      statusEl = document.createElement("div");
-      statusEl.id = "v19-status-troca";
-      statusEl.style.fontSize = "12px";
-      statusEl.style.fontWeight = "700";
-      statusEl.style.marginTop = "6px";
-      unico.parentElement.insertBefore(statusEl, unico.nextSibling);
-    }
-
-    if (!unico.dataset.v19Ligado) {
-      unico.dataset.v19Ligado = "1";
-      unico.addEventListener(
-        "click",
-        (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          libertarCorridaSupabase(unico, statusEl);
-        },
-        true
-      );
-    }
-  }
-
-  manterApenasUmBotaoFixo();
-  setInterval(manterApenasUmBotaoFixo, 1500);
-})();
-(function () {
-  if (window.__rotaGbPararPiscarDefinitivoV20) return;
-  window.__rotaGbPararPiscarDefinitivoV20 = true;
-
-  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
-
-  // Limpa intervalos anteriores para acabar com o piscar
-  const maxTimerId = window.setInterval(() => {}, 999999);
-  for (let id = 1; id <= maxTimerId; id++) {
-    window.clearInterval(id);
-  }
-
-  let aLibertar = false;
-
-  function ehBotaoTroca(btn) {
-    if (!btn || btn.id === "v20-btn-troca-unico") return false;
-    const t = (btn.textContent || "").replace(/\s+/g, " ").toLowerCase();
-    return t.includes("motorista demorou") || t.includes("tentar outro disponível") || t.includes("tentar outro disponivel");
-  }
-
-  async function libertarMotoristaAtual(btn, avisoEl) {
-    if (aLibertar) return;
-    aLibertar = true;
-    const textoAntes = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "A libertar corrida para outro motorista...";
-
-    try {
-      const rGet = await fetch(
-        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
-        {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-      const rows = await rGet.json();
-      const viagem = Array.isArray(rows) && rows[0] ? rows[0] : null;
-
-      if (!viagem || !viagem.id) {
-        if (avisoEl) {
-          avisoEl.style.color = "#92400e";
-          avisoEl.textContent = "Nenhuma corrida ativa encontrada para trocar.";
-        }
-      } else {
-        const anterior = viagem.motorista_nome || "motorista anterior";
-        await fetch(
-          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(viagem.id)}`,
-          {
-            method: "PATCH",
-            headers: {
-              apikey: SUPABASE_KEY,
-              Authorization: `Bearer ${SUPABASE_KEY}`,
-              "Content-Type": "application/json",
-              Prefer: "return=representation"
-            },
-            body: JSON.stringify({
-              status: "pendente",
-              motorista_id: null,
-              motorista_nome: null,
-              motorista_telefone: null,
-              motorista_veiculo: null,
-              motorista_matricula: null,
-              atualizado_em: new Date().toISOString()
-            })
-          }
-        );
-
-        if (avisoEl) {
-          avisoEl.style.color = "#065f46";
-          avisoEl.textContent = `✅ Corrida ${viagem.codigo_viagem || ""} libertada (${anterior} removido).`;
-        }
-      }
-    } catch (e) {
-      if (avisoEl) {
-        avisoEl.style.color = "#dc2626";
-        avisoEl.textContent = `Erro: ${e?.message || "tente novamente."}`;
-      }
-    } finally {
-      aLibertar = false;
-      btn.disabled = false;
-      btn.textContent = textoAntes || "🔄 Motorista demorou ou não atende? Tentar outro disponível";
-    }
-  }
-
-  function estabilizarUmaVez() {
-    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
-      /cancelar viagem/i.test((b.textContent || "").trim())
-    );
-    if (!btnCancelar || !btnCancelar.parentElement) return;
-
-    // Esconde todos os botões antigos de troca para nunca haver duplicados a piscar
-    document.querySelectorAll("button").forEach((b) => {
-      if (ehBotaoTroca(b)) {
-        b.style.setProperty("display", "none", "important");
-      }
-    });
-
-    let wrap = document.getElementById("v20-wrap-troca-unico");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.id = "v20-wrap-troca-unico";
-      wrap.style.marginBottom = "10px";
-      wrap.style.transition = "none";
-      wrap.style.animation = "none";
-      wrap.innerHTML = `
-        <button
-          type="button"
-          id="v20-btn-troca-unico"
-          style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;transition:none;animation:none;"
-        >
-          🔄 Motorista demorou ou não atende? Tentar outro disponível
-        </button>
-        <div id="v20-aviso-unico" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
-      `;
-      btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
-
-      const btn = wrap.querySelector("#v20-btn-troca-unico");
-      const aviso = wrap.querySelector("#v20-aviso-unico");
-      btn?.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        libertarMotoristaAtual(btn, aviso);
-      });
-    } else if (wrap.nextElementSibling !== btnCancelar) {
-      btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
-    }
-  }
-
-  setTimeout(estabilizarUmaVez, 500);
-  setInterval(estabilizarUmaVez, 3000);
-})();
-(function () {
-  if (window.__rotaGbFinalEstavelV21) return;
-  window.__rotaGbFinalEstavelV21 = true;
-
-  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
-
-  const GRUPOS_ROTAS_V21 = [
-    {
-      grupo: "📍 Partidas: Centro da Cidade (Praça / Centro)",
-      rotas: [
-        { nome: "Cidade → Mercado de Bandim", baseXOF: 225 },
-        { nome: "Cidade → Cristo Redentor", baseXOF: 250 },
-        { nome: "Cidade → Belém / Missira", baseXOF: 325 },
-        { nome: "Cidade → Bairro d'Ajuda 1º e 2º fase", baseXOF: 350 },
-        { nome: "Cidade → Hospital 3 de Agosto", baseXOF: 375 },
-        { nome: "Cidade → Bairro Internacional", baseXOF: 425 },
-        { nome: "Cidade → Hotel Emb. América", baseXOF: 200 },
-        { nome: "Cidade → Bairro Militar / Prédio Nino", baseXOF: 450 },
-        { nome: "Cidade → Bairro Militar Feira", baseXOF: 450 },
-        { nome: "Cidade → Bairro Militar Somec", baseXOF: 475 },
-        { nome: "Cidade → B. Militar / Terminal TUB", baseXOF: 525 },
-        { nome: "Cidade → Brá / Seminário", baseXOF: 550 },
-        { nome: "Cidade → Paragem Central", baseXOF: 475 },
-        { nome: "Cidade → Guimetal", baseXOF: 525 },
-        { nome: "Cidade → São Paulo", baseXOF: 550 },
-        { nome: "Cidade → Háfia / Cruzamento", baseXOF: 575 },
-        { nome: "Cidade → Paragem Manjaco", baseXOF: 650 },
-        { nome: "Cidade → Rotunda do Aeroporto", baseXOF: 675 },
-        { nome: "Cidade → Aeroporto", baseXOF: 700 },
-        { nome: "Cidade → Base Aérea / PRAKLAS", baseXOF: 750 },
-        { nome: "Cidade → Bissalanca Poilão", baseXOF: 800 },
-        { nome: "Cidade → Enterramento", baseXOF: 200 },
-        { nome: "Cidade → STENACKS / Safim", baseXOF: 950 },
-        { nome: "Cidade → ENA (CENFA)", baseXOF: 650 },
-        { nome: "Cidade → Bairro Cupul", baseXOF: 575 },
-        { nome: "Cidade → Av. Brasil", baseXOF: 700 },
-        { nome: "Cidade → Paulo Barros", baseXOF: 775 },
-        { nome: "Cidade → Caracol", baseXOF: 175 },
-        { nome: "Cidade → Padaria Nhonho", baseXOF: 250 },
-        { nome: "Cidade → Zona 7", baseXOF: 275 },
-        { nome: "Cidade → Bairro Plano", baseXOF: 325 },
-        { nome: "Cidade → Bairro Ministro", baseXOF: 375 },
-        { nome: "Cidade → Cuntum Madina", baseXOF: 375 },
-        { nome: "Cidade → SHEL Quelelê", baseXOF: 425 },
-        { nome: "Cidade → Sobrade", baseXOF: 475 },
-        { nome: "Cidade → Quelelê (Entroncamento)", baseXOF: 500 },
-        { nome: "Cidade → Ponta Neto", baseXOF: 525 },
-        { nome: "Cidade → Bôr / Terminal TUB", baseXOF: 550 },
-        { nome: "Cidade → Aldeia SOS", baseXOF: 575 },
-        { nome: "Cidade → Cemitério de N'hala", baseXOF: 600 },
-        { nome: "Cidade → Bairro Bissack (Ponte Cibe)", baseXOF: 275 },
-        { nome: "Cidade → Bissack / Terminal TUB", baseXOF: 325 },
-        { nome: "Cidade → Estado Major / QG", baseXOF: 275 },
-        { nome: "Cidade → Igreja Católica de Antula", baseXOF: 450 },
-        { nome: "Cidade → Pluba / Abílio Santos", baseXOF: 475 },
-        { nome: "Cidade → Pefine", baseXOF: 650 },
-        { nome: "Cidade → Estádio 24 de Setembro", baseXOF: 800 }
-      ]
-    },
-    {
-      grupo: "📍 Partidas: Mercado de Bandim",
-      rotas: [
-        { nome: "Mercado Bandim → SHEL / Palmeiras", baseXOF: 225 },
-        { nome: "Mercado Bandim → Chapa de Bissau", baseXOF: 275 },
-        { nome: "Mercado Bandim → Belém / Missira", baseXOF: 275 },
-        { nome: "Mercado Bandim → Bairro d'Ajuda", baseXOF: 325 },
-        { nome: "Mercado Bandim → Hospital 3 de Agosto", baseXOF: 350 },
-        { nome: "Mercado Bandim → Bairro Internacional", baseXOF: 375 },
-        { nome: "Mercado Bandim → Embaixada América", baseXOF: 425 },
-        { nome: "Mercado Bandim → Bairro Militar Prédio Nino", baseXOF: 450 },
-        { nome: "Mercado Bandim → Bairro Militar Mercado", baseXOF: 475 },
-        { nome: "Mercado Bandim → Bairro Militar Somec", baseXOF: 525 },
-        { nome: "Mercado Bandim → Bº Militar / Terminal TUB", baseXOF: 525 },
-        { nome: "Mercado Bandim → Paragem Central", baseXOF: 550 },
-        { nome: "Mercado Bandim → Enterramento", baseXOF: 450 },
-        { nome: "Mercado Bandim → Seminário Brá", baseXOF: 400 },
-        { nome: "Mercado Bandim → Aeroporto", baseXOF: 325 },
-        { nome: "Mercado Bandim → Safim", baseXOF: 550 }
-      ]
-    },
-    {
-      grupo: "📍 Partidas: Santa Luzia",
-      rotas: [
-        { nome: "Santa Luzia → Sobrade", baseXOF: 375 },
-        { nome: "Santa Luzia → C. Quelelê", baseXOF: 450 }
-      ]
-    },
-    {
-      grupo: "📍 Partidas: Caracol & C. Quelelê",
-      rotas: [
-        { nome: "Caracol → Belém / Missira", baseXOF: 250 },
-        { nome: "Caracol → Bº d'Ajuda 1º e 2º Fase", baseXOF: 225 },
-        { nome: "Caracol → Bº Internacional", baseXOF: 250 },
-        { nome: "Caracol → Hoti Hotel / Embaixada", baseXOF: 350 },
-        { nome: "Caracol → Bº Militar / SOMEC", baseXOF: 375 },
-        { nome: "Caracol → Paragem Central", baseXOF: 375 },
-        { nome: "Caracol → Cruzamento Háfia", baseXOF: 450 },
-        { nome: "Caracol → Aeroporto", baseXOF: 525 },
-        { nome: "Caracol → Zona 7", baseXOF: 200 },
-        { nome: "Caracol → Bº Plano", baseXOF: 200 },
-        { nome: "Caracol → Bº Ministros", baseXOF: 250 },
-        { nome: "Caracol → C. Madina / Terminal TUB", baseXOF: 375 },
-        { nome: "Caracol → Guiné Visão", baseXOF: 200 },
-        { nome: "Caracol → Sobrade", baseXOF: 225 },
-        { nome: "Caracol → C. Quelelê", baseXOF: 250 },
-        { nome: "Caracol → Rotunda 2ª Esquadra", baseXOF: 325 },
-        { nome: "Caracol → Pefine Veterinária", baseXOF: 400 },
-        { nome: "C. Quelelê → Guiné Visão", baseXOF: 200 },
-        { nome: "C. Quelelê → Bº d'Ajuda 1º e 2º Fase", baseXOF: 250 },
-        { nome: "C. Quelelê → Belém / Missira", baseXOF: 275 },
-        { nome: "C. Quelelê → QG / Mercado", baseXOF: 550 },
-        { nome: "C. Quelelê → B. Militar / SOMEC", baseXOF: 250 },
-        { nome: "C. Quelelê → Paragem Central", baseXOF: 250 },
-        { nome: "C. Quelelê → Cruzamento Háfia", baseXOF: 375 },
-        { nome: "C. Quelelê → Háfia", baseXOF: 375 },
-        { nome: "C. Quelelê → Av. Brasil", baseXOF: 250 },
-        { nome: "C. Quelelê → Pefine", baseXOF: 525 }
-      ]
-    },
-    {
-      grupo: "📍 Partidas: Bairro Militar",
-      rotas: [
-        { nome: "Bairro Militar → Bairro Ajuda", baseXOF: 275 }
-      ]
-    },
-    {
-      grupo: "📍 Partidas: Safim, Pluba, ENA & Outros",
-      rotas: [
-        { nome: "Safim → Centro da Cidade", baseXOF: 950 },
-        { nome: "Safim → Mercado Bandim", baseXOF: 550 },
-        { nome: "Safim → Bairro Militar", baseXOF: 675 },
-        { nome: "Safim → Antula", baseXOF: 775 },
-        { nome: "Safim → Pluba", baseXOF: 850 },
-        { nome: "Safim → Belém / Missira", baseXOF: 700 },
-        { nome: "Safim → Penha", baseXOF: 600 },
-        { nome: "Safim → Háfia", baseXOF: 500 },
-        { nome: "Pluba → Quelelê", baseXOF: 450 },
-        { nome: "Pluba → Enterramento", baseXOF: 550 },
-        { nome: "Pluba → Centro Saúde de Luanda", baseXOF: 250 },
-        { nome: "ENA → Pluba", baseXOF: 500 },
-        { nome: "ENA → Belém / Missira", baseXOF: 350 },
-        { nome: "ENA → QG", baseXOF: 550 },
-        { nome: "ENA → Pefine", baseXOF: 375 },
-        { nome: "ENA → Bôr", baseXOF: 300 },
-        { nome: "ENA → Háfia", baseXOF: 250 }
-      ]
-    }
-  ];
-
-  const TODAS_V21 = GRUPOS_ROTAS_V21.flatMap((g) => g.rotas);
-  const MULTS_V21 = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
-  const NOMES_V21 = { TAXI: "Táxi Oficial", PRIVADO: "Carro Privado", MOTO: "Moto-Táxi" };
-
-  let rotaAtual = TODAS_V21[0];
-  let pedidoConfirmado = null;
-  let aLibertar = false;
-
-  function acharSelectRotas() {
-    return Array.from(document.querySelectorAll("select")).find((s) => {
-      const t = Array.from(s.options || []).map((o) => o.textContent || "").join(" ");
-      return /->|→|bandim|caracol|safim|quelelê|militar|xof/i.test(t);
-    });
-  }
-
-  function veiculoSelecionadoId() {
+  function getVeiculoId() {
     const btnPedir = Array.from(document.querySelectorAll("button")).find((b) =>
       /^pedir\s+/i.test((b.textContent || "").trim())
     );
-    const txt = btnPedir?.textContent || "";
-    if (/carro privado/i.test(txt)) return "PRIVADO";
-    if (/moto-táxi|moto táxi/i.test(txt)) return "MOTO";
+    const t = btnPedir?.textContent || "";
+    if (/carro privado/i.test(t)) return "PRIVADO";
+    if (/moto-táxi|moto táxi/i.test(t)) return "MOTO";
     return "TAXI";
   }
 
-  function atualizarPrecosNaTela(baseXOF) {
-    const vTaxi = Math.round(baseXOF * MULTS_V21.TAXI);
-    const vPriv = Math.round(baseXOF * MULTS_V21.PRIVADO);
-    const vMoto = Math.round(baseXOF * MULTS_V21.MOTO);
-    const veic = veiculoSelecionadoId();
-    const valorAtivo = veic === "PRIVADO" ? vPriv : veic === "MOTO" ? vMoto : vTaxi;
+  function atualizarValores(baseXOF) {
+    const vTaxi = Math.round(baseXOF * MULTS.TAXI);
+    const vPriv = Math.round(baseXOF * MULTS.PRIVADO);
+    const vMoto = Math.round(baseXOF * MULTS.MOTO);
+    const veic = getVeiculoId();
+    const valor = veic === "PRIVADO" ? vPriv : veic === "MOTO" ? vMoto : vTaxi;
 
     document.querySelectorAll("button, div").forEach((el) => {
       const txt = (el.textContent || "").trim();
@@ -11406,50 +10266,48 @@ function criarElementoImagemFarmacia(farmacia) {
       /^pedir\s+/i.test((b.textContent || "").trim())
     );
     if (btnPedir && !btnPedir.disabled) {
-      btnPedir.textContent = `Pedir ${NOMES_V21[veic]} · ${valorAtivo} XOF`;
+      btnPedir.textContent = `Pedir ${NOMES_VEIC[veic]} · ${valor} XOF`;
     }
 
-    return { rota: rotaAtual.nome, baseXOF, veiculoId: veic, valorXOF: valorAtivo };
+    return { rota: rotaSel.nome, baseXOF, veiculoId: veic, valorXOF: valor };
   }
 
-  function popularSelectCompleto() {
-    const sel = acharSelectRotas();
-    if (!sel) return;
+  function carregarRotasSelect() {
+    const sel = getSelectRotas();
+    if (!sel || sel.options.length >= TODAS_ROTAS.length) return;
 
-    if (sel.options.length < TODAS_V21.length) {
-      const atualNome = rotaAtual?.nome;
-      sel.innerHTML = GRUPOS_ROTAS_V21.map(
-        (g) => `
-          <optgroup label="${g.grupo.replace(/"/g, "&quot;")}">
-            ${g.rotas
-              .map((r) => {
-                const esc = r.nome.replace(/"/g, "&quot;");
-                const selAttr = r.nome === atualNome ? " selected" : "";
-                return `<option value="${r.baseXOF}" data-nome="${esc}"${selAttr}>${r.nome} (${r.baseXOF} XOF)</option>`;
-              })
-              .join("")}
-          </optgroup>
-        `
-      ).join("");
-    }
+    const atual = rotaSel?.nome;
+    sel.innerHTML = GRUPOS_ROTAS_DGVTT.map(
+      (g) => `
+        <optgroup label="${g.grupo.replace(/"/g, "&quot;")}">
+          ${g.rotas
+            .map((r) => {
+              const esc = r.nome.replace(/"/g, "&quot;");
+              const isSel = r.nome === atual ? " selected" : "";
+              return `<option value="${r.baseXOF}" data-nome="${esc}"${isSel}>${r.nome} (${r.baseXOF} XOF)</option>`;
+            })
+            .join("")}
+        </optgroup>
+      `
+    ).join("");
 
-    if (!sel.dataset.v21Change) {
-      sel.dataset.v21Change = "1";
+    if (!sel.dataset.dgvttLigado) {
+      sel.dataset.dgvttLigado = "1";
       sel.addEventListener("change", () => {
         const opt = sel.options[sel.selectedIndex];
         if (!opt) return;
         const nome =
           opt.getAttribute("data-nome") ||
           (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
-        const encontrada = TODAS_V21.find((r) => r.nome === nome);
-        const base = Number(opt.value) || encontrada?.baseXOF || 225;
-        rotaAtual = { nome, baseXOF: base };
-        atualizarPrecosNaTela(base);
+        const achada = TODAS_ROTAS.find((r) => r.nome === nome);
+        const base = Number(opt.value) || achada?.baseXOF || 225;
+        rotaSel = { nome, baseXOF: base };
+        atualizarValores(base);
       });
     }
   }
 
-  function aplicarPedidoNoCartao(info) {
+  function sincronizarCartao(info) {
     if (!info || !info.rota) return;
     const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
       /cancelar viagem/i.test((b.textContent || "").trim())
@@ -11472,7 +10330,7 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   }
 
-  async function sincronizarSupabase(info) {
+  async function gravarRotaSupabase(info) {
     if (!info || !info.rota) return;
     try {
       const rGet = await fetch(
@@ -11511,9 +10369,9 @@ function criarElementoImagemFarmacia(farmacia) {
     } catch (_) {}
   }
 
-  async function trocarMotoristaSupabase(avisoEl, btn) {
-    if (aLibertar) return;
-    aLibertar = true;
+  async function trocarMotorista(btn, aviso) {
+    if (ocupadaTroca) return;
+    ocupadaTroca = true;
     btn.disabled = true;
     try {
       const rGet = await fetch(
@@ -11529,9 +10387,9 @@ function criarElementoImagemFarmacia(farmacia) {
       const rows = await rGet.json();
       const v = Array.isArray(rows) && rows[0] ? rows[0] : null;
       if (!v || !v.id) {
-        if (avisoEl) {
-          avisoEl.style.color = "#92400e";
-          avisoEl.textContent = "Nenhuma corrida ativa encontrada para trocar.";
+        if (aviso) {
+          aviso.style.color = "#92400e";
+          aviso.textContent = "Nenhuma corrida ativa encontrada para trocar.";
         }
       } else {
         const ant = v.motorista_nome || "motorista anterior";
@@ -11556,86 +10414,48 @@ function criarElementoImagemFarmacia(farmacia) {
             })
           }
         );
-        if (avisoEl) {
-          avisoEl.style.color = "#065f46";
-          avisoEl.textContent = `✅ Corrida ${v.codigo_viagem || ""} libertada (${ant} removido).`;
+        if (aviso) {
+          aviso.style.color = "#065f46";
+          aviso.textContent = `✅ Corrida ${v.codigo_viagem || ""} libertada (${ant} removido).`;
         }
       }
     } catch (e) {
-      if (avisoEl) {
-        avisoEl.style.color = "#dc2626";
-        avisoEl.textContent = `Erro: ${e?.message || "tente novamente."}`;
+      if (aviso) {
+        aviso.style.color = "#dc2626";
+        aviso.textContent = `Erro: ${e?.message || "tente novamente."}`;
       }
     } finally {
-      aLibertar = false;
+      ocupadaTroca = false;
       btn.disabled = false;
     }
   }
 
-  function estabilizarBotaoTroca() {
+  function montarBotaoTrocaSeFaltar() {
+    if (document.getElementById("rotagb-btn-trocar-unico")) return;
+
     const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
       /cancelar viagem/i.test((b.textContent || "").trim())
     );
     if (!btnCancelar || !btnCancelar.parentElement) return;
 
-    // Esconde duplicados extras deixando apenas 1 visível sem mexer nos estilos a cada segundo
-    const todosTroca = Array.from(document.querySelectorAll("button")).filter((b) => {
-      const t = (b.textContent || "").replace(/\s+/g, " ").toLowerCase();
-      return t.includes("motorista demorou") || t.includes("tentar outro disponível") || t.includes("tentar outro disponivel");
+    const wrap = document.createElement("div");
+    wrap.id = "rotagb-wrap-trocar-unico";
+    wrap.style.marginBottom = "10px";
+    wrap.innerHTML = `
+      <button type="button" id="rotagb-btn-trocar-unico">
+        🔄 Motorista demorou ou não atende? Tentar outro disponível
+      </button>
+      <div id="rotagb-aviso-trocar" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
+    `;
+    btnCancelar.parentElement.insertBefore(wrap, btnCancelar);
+
+    const btn = wrap.querySelector("#rotagb-btn-trocar-unico");
+    const aviso = wrap.querySelector("#rotagb-aviso-trocar");
+    btn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      trocarMotorista(btn, aviso);
     });
-
-    if (todosTroca.length > 1) {
-      todosTroca.slice(1).forEach((extra) => {
-        extra.style.setProperty("display", "none", "important");
-      });
-    }
-
-    if (todosTroca.length === 0 && !document.getElementById("v21-btn-troca")) {
-      const box = document.createElement("div");
-      box.id = "v21-box-troca";
-      box.style.marginBottom = "10px";
-      box.innerHTML = `
-        <button
-          type="button"
-          id="v21-btn-troca"
-          style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;"
-        >
-          🔄 Motorista demorou ou não atende? Tentar outro disponível
-        </button>
-        <div id="v21-aviso-troca" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
-      `;
-      btnCancelar.parentElement.insertBefore(box, btnCancelar);
-      const btn = box.querySelector("#v21-btn-troca");
-      const aviso = box.querySelector("#v21-aviso-troca");
-      btn?.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        trocarMotoristaSupabase(aviso, btn);
-      });
-    } else {
-      const alvoBtn = todosTroca[0] || document.getElementById("v21-btn-troca");
-      if (alvoBtn && !alvoBtn.dataset.v21Ligado) {
-        alvoBtn.dataset.v21Ligado = "1";
-        let aviso = alvoBtn.parentElement?.querySelector("#v21-aviso-troca");
-        if (!aviso && alvoBtn.parentElement) {
-          aviso = document.createElement("div");
-          aviso.id = "v21-aviso-troca";
-          aviso.style.fontSize = "12px";
-          aviso.style.fontWeight = "700";
-          aviso.style.marginTop = "6px";
-          alvoBtn.parentElement.insertBefore(aviso, alvoBtn.nextSibling);
-        }
-        alvoBtn.addEventListener(
-          "click",
-          (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            trocarMotoristaSupabase(aviso, alvoBtn);
-          },
-          true
-        );
-      }
-    }
   }
 
   document.addEventListener(
@@ -11644,33 +10464,31 @@ function criarElementoImagemFarmacia(farmacia) {
       const btn = ev.target.closest("button");
       if (!btn) return;
       if (/^pedir\s+/i.test((btn.textContent || "").trim())) {
-        const sel = acharSelectRotas();
+        const sel = getSelectRotas();
         const opt = sel?.options?.[sel.selectedIndex];
         const nome =
           opt?.getAttribute("data-nome") ||
           (opt?.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() ||
-          rotaAtual.nome;
-        const base = Number(opt?.value) || rotaAtual.baseXOF || 225;
-        rotaAtual = { nome, baseXOF: base };
-        pedidoConfirmado = atualizarPrecosNaTela(base);
+          rotaSel.nome;
+        const base = Number(opt?.value) || rotaSel.baseXOF || 225;
+        rotaSel = { nome, baseXOF: base };
+        ultimoPedido = atualizarValores(base);
 
-        [150, 500, 1200].forEach((ms) =>
-          setTimeout(() => aplicarPedidoNoCartao(pedidoConfirmado), ms)
-        );
-        setTimeout(() => sincronizarSupabase(pedidoConfirmado), 700);
+        [200, 600].forEach((ms) => setTimeout(() => sincronizarCartao(ultimoPedido), ms));
+        setTimeout(() => gravarRotaSupabase(ultimoPedido), 750);
       }
     },
     true
   );
 
   setTimeout(() => {
-    popularSelectCompleto();
-    estabilizarBotaoTroca();
+    carregarRotasSelect();
+    montarBotaoTrocaSeFaltar();
   }, 300);
 
   setInterval(() => {
-    popularSelectCompleto();
-    estabilizarBotaoTroca();
-    if (pedidoConfirmado) aplicarPedidoNoCartao(pedidoConfirmado);
-  }, 2500);
-})();
+    carregarRotasSelect();
+    montarBotaoTrocaSeFaltar();
+    if (ultimoPedido) sincronizarCartao(ultimoPedido);
+  }, 3000);
+})(););
