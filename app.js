@@ -11271,3 +11271,97 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   }, 1000);
 })();
+(function () {
+  if (window.__rotaGbSubstituirBandimV10) return;
+  window.__rotaGbSubstituirBandimV10 = true;
+
+  function corrigirTextoRotaEmTudo(escolha) {
+    if (!escolha || !escolha.rota) return;
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const pai = node.parentElement;
+      if (!pai || pai.closest("select, option, optgroup, script, style")) continue;
+
+      let txt = node.nodeValue || "";
+      if (!txt.trim()) continue;
+
+      // Não mexe no próprio menu <select> de escolha de rotas
+      if (/cidade\s*->\s*mercado de bandim/i.test(txt)) {
+        txt = txt.replace(/Cidade\s*->\s*Mercado de Bandim/gi, escolha.rota);
+      }
+
+      if (
+        escolha.valorXOF &&
+        /valor:\s*\d+\s*xof/i.test(txt) &&
+        !/\b450\s*xof\b/i.test(txt) === false
+      ) {
+        txt = txt.replace(/Valor:\s*\d+\s*XOF/i, `Valor: ${escolha.valorXOF} XOF`);
+      }
+
+      if (txt !== node.nodeValue) {
+        node.nodeValue = txt;
+      }
+    }
+  }
+
+  function capturarEscolhaDoEcra() {
+    const sel = Array.from(document.querySelectorAll("select")).find((s) => {
+      const optsTxt = Array.from(s.options || []).map((o) => o.textContent || "").join(" ");
+      return /->|→|bandim|militar|aeroporto|quelelê|xof/i.test(optsTxt);
+    });
+
+    if (!sel || sel.selectedIndex < 0) return null;
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt) return null;
+
+    const raw = (opt.textContent || "").trim();
+    const rota = (
+      opt.getAttribute("data-nome") ||
+      opt.getAttribute("data-rota") ||
+      raw.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+    ).trim();
+
+    const mBase = raw.match(/\((\d+)\s*XOF\)/i) || raw.match(/(\d+)\s*XOF/i);
+    const base = (mBase ? Number(mBase[1]) : 0) || Number(opt.value) || 225;
+
+    const mults = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+    let veicId = "TAXI";
+    const btnPedir = Array.from(document.querySelectorAll("button")).find((b) =>
+      /^pedir\s+/i.test((b.textContent || "").trim())
+    );
+    if (btnPedir) {
+      const bt = btnPedir.textContent || "";
+      if (/carro privado/i.test(bt)) veicId = "PRIVADO";
+      else if (/moto-táxi|moto táxi/i.test(bt)) veicId = "MOTO";
+    }
+
+    const valorXOF = Math.round(base * (mults[veicId] || 2.0));
+    return { rota, base, veicId, valorXOF };
+  }
+
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const btn = ev.target.closest("button");
+      if (!btn) return;
+      if (/^pedir\s+/i.test((btn.textContent || "").trim())) {
+        const atual = capturarEscolhaDoEcra();
+        if (atual && !/mercado de bandim/i.test(atual.rota)) {
+          window.__rotaGbEscolhaV10 = atual;
+          [100, 350, 800, 1500, 2500].forEach((ms) => {
+            setTimeout(() => corrigirTextoRotaEmTudo(atual), ms);
+          });
+        }
+      }
+    },
+    true
+  );
+
+  setInterval(() => {
+    if (window.__rotaGbEscolhaV10 && !/mercado de bandim/i.test(window.__rotaGbEscolhaV10.rota)) {
+      corrigirTextoRotaEmTudo(window.__rotaGbEscolhaV10);
+    }
+  }, 800);
+})();
