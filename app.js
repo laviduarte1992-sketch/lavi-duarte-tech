@@ -10792,3 +10792,148 @@ function criarElementoImagemFarmacia(farmacia) {
   setTimeout(fixarBotaoSemPiscar, 400);
   setInterval(fixarBotaoSemPiscar, 3000);
 })();
+(function () {
+  if (window.__rotaGbUnicoBotaoTrocaV18) return;
+  window.__rotaGbUnicoBotaoTrocaV18 = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  if (!document.getElementById("v18-estilo-troca-fixo")) {
+    const style = document.createElement("style");
+    style.id = "v18-estilo-troca-fixo";
+    style.textContent = `
+      [data-v18-troca-unico="1"] {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  let aTrocar = false;
+
+  async function executarTrocaUnica(btn, avisoEl) {
+    if (aTrocar) return;
+    aTrocar = true;
+    btn.disabled = true;
+    btn.textContent = "A libertar corrida para outro motorista...";
+
+    try {
+      const rGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const rows = await rGet.json();
+      const viagem = Array.isArray(rows) && rows[0] ? rows[0] : null;
+
+      if (!viagem || !viagem.id) {
+        if (avisoEl) {
+          avisoEl.style.color = "#92400e";
+          avisoEl.textContent = "Nenhuma corrida ativa encontrada.";
+        }
+      } else {
+        const anterior = viagem.motorista_nome || "motorista anterior";
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(viagem.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            },
+            body: JSON.stringify({
+              status: "pendente",
+              motorista_id: null,
+              motorista_nome: null,
+              motorista_telefone: null,
+              motorista_veiculo: null,
+              motorista_matricula: null,
+              atualizado_em: new Date().toISOString()
+            })
+          }
+        );
+
+        if (avisoEl) {
+          avisoEl.style.color = "#065f46";
+          avisoEl.textContent = `✅ Corrida ${viagem.codigo_viagem || ""} libertada (${anterior} removido).`;
+        }
+      }
+    } catch (e) {
+      if (avisoEl) {
+        avisoEl.style.color = "#dc2626";
+        avisoEl.textContent = `Erro: ${e?.message || "tente novamente."}`;
+      }
+    } finally {
+      aTrocar = false;
+      btn.disabled = false;
+      btn.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
+    }
+  }
+
+  function consolidarBotaoUnico() {
+    const botoesTroca = Array.from(document.querySelectorAll("button")).filter((b) =>
+      /motorista demorou ou não atende\?\s*tentar outro disponível/i.test(
+        (b.textContent || "").replace(/\s+/g, " ").trim()
+      )
+    );
+
+    if (botoesTroca.length === 0) return;
+
+    // Mantém apenas o primeiro botão e remove qualquer duplicado extra
+    const principal = botoesTroca[0];
+    botoesTroca.slice(1).forEach((extra) => {
+      const wrapExtra = extra.closest("[data-rotagb-troca-v17='1'], #v14-bloco-troca-estavel, #v16-box-troca-motorista");
+      if (wrapExtra) wrapExtra.remove();
+      else extra.remove();
+    });
+
+    principal.setAttribute("data-v18-troca-unico", "1");
+    principal.style.width = "100%";
+    principal.style.padding = "11px 10px";
+    principal.style.borderRadius = "10px";
+    principal.style.border = "1px solid #f59e0b";
+    principal.style.background = "#fffbeb";
+    principal.style.color = "#92400e";
+    principal.style.fontWeight = "800";
+    principal.style.fontSize = "13px";
+    principal.style.cursor = "pointer";
+
+    let avisoEl = principal.parentElement?.querySelector("#v18-aviso-unico");
+    if (!avisoEl && principal.parentElement) {
+      avisoEl = document.createElement("div");
+      avisoEl.id = "v18-aviso-unico";
+      avisoEl.style.fontSize = "12px";
+      avisoEl.style.fontWeight = "700";
+      avisoEl.style.marginTop = "6px";
+      principal.parentElement.insertBefore(avisoEl, principal.nextSibling);
+    }
+
+    if (!principal.dataset.v18Click) {
+      principal.dataset.v18Click = "1";
+      principal.addEventListener(
+        "click",
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          executarTrocaUnica(principal, avisoEl);
+        },
+        true
+      );
+    }
+  }
+
+  setTimeout(consolidarBotaoUnico, 400);
+  setInterval(consolidarBotaoUnico, 2500);
+})();
