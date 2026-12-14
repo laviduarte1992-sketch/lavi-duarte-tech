@@ -10581,3 +10581,122 @@ function criarElementoImagemFarmacia(farmacia) {
   window.addEventListener("load", () => setTimeout(cicloV4, 300));
   setTimeout(cicloV4, 300);
 })();
+(function () {
+  if (window.__rotaGbEscolhaZonaImediataV5) return;
+  window.__rotaGbEscolhaZonaImediataV5 = true;
+
+  const MULTS = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+  const NOMES = { TAXI: "Táxi Oficial", PRIVADO: "Carro Privado", MOTO: "Moto-Táxi" };
+
+  let ultimaRotaNome = "";
+  let ultimaRotaBase = 0;
+
+  function lerOpcaoSelecionada(sel) {
+    if (!sel || !sel.options || sel.selectedIndex < 0) return null;
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt) return null;
+
+    const nome = (
+      opt.getAttribute("data-nome") ||
+      opt.getAttribute("data-rota") ||
+      (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+    ).trim();
+
+    const matchXof = (opt.textContent || "").match(/\((\d+)\s*XOF\)/i) ||
+      (opt.textContent || "").match(/(\d+)\s*XOF/i);
+    const base = Number(opt.value) || (matchXof ? Number(matchXof[1]) : 225) || 225;
+
+    return { index: sel.selectedIndex, nome, base };
+  }
+
+  function aplicarZonaNaUI(host, info) {
+    if (!host || !info || !info.base) return;
+    ultimaRotaNome = info.nome;
+    ultimaRotaBase = info.base;
+
+    let veicAtivo = "TAXI";
+    host.querySelectorAll("[data-veic-real]").forEach((btn) => {
+      const id = btn.getAttribute("data-veic-real") || "TAXI";
+      const valor = Math.round(info.base * (MULTS[id] || 2.0));
+      if ((btn.style.border || "").includes("2px")) veicAtivo = id;
+
+      const divs = btn.querySelectorAll("div");
+      if (divs.length >= 3) {
+        divs[divs.length - 1].textContent = `${valor} XOF`;
+      }
+    });
+
+    const precoFinal = Math.round(info.base * (MULTS[veicAtivo] || 2.0));
+    const btnPedir = host.querySelector("#rotagb-btn-pedir-real");
+    if (btnPedir && !btnPedir.disabled) {
+      btnPedir.textContent = `Pedir ${NOMES[veicAtivo] || "Táxi Oficial"} · ${precoFinal} XOF`;
+    }
+
+    window.__rotaGbEscolhaAtual = {
+      rota: info.nome,
+      baseXOF: info.base,
+      veiculoId: veicAtivo,
+      precoFinalXOF: precoFinal
+    };
+  }
+
+  function vigiarSelectRotas() {
+    const host = document.getElementById("rotagb-host-final-real");
+    if (!host) return;
+    const sel = host.querySelector("#rotagb-rota-real");
+    if (!sel) return;
+
+    if (!sel.dataset.v5Imediato) {
+      sel.dataset.v5Imediato = "1";
+
+      const aoMudar = () => {
+        const escolhida = lerOpcaoSelecionada(sel);
+        if (!escolhida) return;
+        aplicarZonaNaUI(host, escolhida);
+
+        // Garante que nos próximos 150ms nada repõe o índice anterior
+        [20, 60, 120].forEach((ms) => {
+          setTimeout(() => {
+            const atual = lerOpcaoSelecionada(sel);
+            if (atual && atual.nome !== escolhida.nome) {
+              Array.from(sel.options).forEach((o, idx) => {
+                const n = (
+                  o.getAttribute("data-nome") ||
+                  (o.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+                ).trim();
+                if (n === escolhida.nome) {
+                  sel.selectedIndex = idx;
+                }
+              });
+              aplicarZonaNaUI(host, escolhida);
+            }
+          }, ms);
+        });
+      };
+
+      sel.addEventListener("change", aoMudar);
+      sel.addEventListener("input", aoMudar);
+    }
+
+    const atual = lerOpcaoSelecionada(sel);
+    if (ultimaRotaNome && atual && atual.nome !== ultimaRotaNome) {
+      Array.from(sel.options).forEach((o, idx) => {
+        const n = (
+          o.getAttribute("data-nome") ||
+          (o.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).trim();
+        if (n === ultimaRotaNome) {
+          sel.selectedIndex = idx;
+        }
+      });
+      if (ultimaRotaBase > 0) {
+        aplicarZonaNaUI(host, { nome: ultimaRotaNome, base: ultimaRotaBase });
+      }
+    } else if (atual) {
+      aplicarZonaNaUI(host, atual);
+    }
+  }
+
+  setInterval(vigiarSelectRotas, 500);
+  setTimeout(vigiarSelectRotas, 200);
+})();
