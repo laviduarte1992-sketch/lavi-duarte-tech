@@ -10212,3 +10212,149 @@ function criarElementoImagemFarmacia(farmacia) {
   window.addEventListener("load", () => setTimeout(aplicarMelhorias, 400));
   setTimeout(aplicarMelhorias, 400);
 })();
+(function () {
+  if (window.__rotaGbFixSelecaoRotasV3) return;
+  window.__rotaGbFixSelecaoRotasV3 = true;
+
+  const ROTAS_BISSAU_COMPLETAS = [
+    { nome: "Cidade → Mercado de Bandim", baseXOF: 225 },
+    { nome: "Cidade → Hotel Emb. América", baseXOF: 200 },
+    { nome: "Caracol → C. Quelelê", baseXOF: 250 },
+    { nome: "Bandim → Aeroporto Osvaldo Vieira", baseXOF: 300 },
+    { nome: "Cidade → Bairro Militar", baseXOF: 200 },
+    { nome: "Cidade → Santa Luzia", baseXOF: 225 },
+    { nome: "Cidade → Chão de Papel", baseXOF: 250 },
+    { nome: "Cidade → Antula", baseXOF: 350 },
+    { nome: "Bandim → Antula", baseXOF: 300 },
+    { nome: "Cidade → Safim", baseXOF: 450 }
+  ];
+
+  const MULTS = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+  const NOMES = { TAXI: "Táxi Oficial", PRIVADO: "Carro Privado", MOTO: "Moto-Táxi" };
+
+  let rotaFixaTexto = "";
+  let rotaFixaBase = 0;
+  let ignorarSyncAte = 0;
+
+  function obterRotas() {
+    if (Array.isArray(window.TODAS_ROTAS) && window.TODAS_ROTAS.length > 3) {
+      return window.TODAS_ROTAS.map((r) => ({
+        nome: String(r.nome || r.rota || "").trim(),
+        baseXOF: Number(r.baseXOF || r.base_xof || r.preco || 225) || 225
+      })).filter((r) => r.nome);
+    }
+
+    const extra = [];
+    document.querySelectorAll("select").forEach((s) => {
+      if (s.id === "rotagb-met-real") return;
+      Array.from(s.options || []).forEach((o) => {
+        const t = (o.textContent || "").trim();
+        if (!t || (!/->|→/.test(t) && !/xof/i.test(t))) return;
+        const m = t.match(/\((\d+)\s*XOF\)/i) || t.match(/(\d+)\s*XOF/i);
+        const base = m ? Number(m[1]) : Number(o.value) || 225;
+        const nome = (
+          o.getAttribute("data-rota") ||
+          o.getAttribute("data-nome") ||
+          t.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+        ).trim();
+        if (nome && !extra.some((x) => x.nome === nome)) {
+          extra.push({ nome, baseXOF: base });
+        }
+      });
+    });
+
+    const combinadas = [...extra];
+    ROTAS_BISSAU_COMPLETAS.forEach((padrao) => {
+      if (!combinadas.some((x) => x.nome.toLowerCase() === padrao.nome.toLowerCase())) {
+        combinadas.push(padrao);
+      }
+    });
+    return combinadas;
+  }
+
+  function atualizarCartoesPreco(container, baseXOF) {
+    if (!container || !baseXOF) return;
+    let ativoId = "TAXI";
+
+    container.querySelectorAll("[data-veic-real]").forEach((btn) => {
+      const id = btn.getAttribute("data-veic-real") || "TAXI";
+      const val = Math.round(baseXOF * (MULTS[id] || 2.0));
+      if ((btn.style.border || "").includes("2px")) ativoId = id;
+      const divs = btn.querySelectorAll("div");
+      if (divs.length >= 3) divs[divs.length - 1].textContent = `${val} XOF`;
+    });
+
+    const btnPedir = container.querySelector("#rotagb-btn-pedir-real");
+    if (btnPedir && !btnPedir.disabled) {
+      const precoFinal = Math.round(baseXOF * (MULTS[ativoId] || 2.0));
+      btnPedir.textContent = `Pedir ${NOMES[ativoId] || "Táxi Oficial"} · ${precoFinal} XOF`;
+    }
+  }
+
+  function sincronizarSelect() {
+    const host = document.getElementById("rotagb-host-final-real") || document.body;
+    const sel = host.querySelector("#rotagb-rota-real") || host.querySelector("select");
+    if (!sel) return;
+
+    const lista = obterRotas();
+    if (!rotaFixaTexto && lista.length > 0) {
+      const opt0 = sel.options[sel.selectedIndex];
+      rotaFixaTexto =
+        opt0?.getAttribute("data-nome") ||
+        opt0?.textContent?.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() ||
+        lista[0].nome;
+      rotaFixaBase =
+        Number(opt0?.value) ||
+        lista.find((r) => r.nome === rotaFixaTexto)?.baseXOF ||
+        lista[0].baseXOF;
+    }
+
+    if (Date.now() > ignorarSyncAte && sel.options.length < lista.length) {
+      sel.innerHTML = lista
+        .map((r) => {
+          const esc = r.nome.replace(/"/g, "&quot;");
+          const isSel = r.nome === rotaFixaTexto ? " selected" : "";
+          return `<option value="${r.baseXOF}" data-nome="${esc}"${isSel}>${r.nome} (${r.baseXOF} XOF)</option>`;
+        })
+        .join("");
+    }
+
+    if (rotaFixaTexto && Date.now() > ignorarSyncAte) {
+      Array.from(sel.options).forEach((o, i) => {
+        const n =
+          o.getAttribute("data-nome") ||
+          o.textContent?.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
+        if (n === rotaFixaTexto && sel.selectedIndex !== i) {
+          sel.selectedIndex = i;
+        }
+      });
+    }
+
+    if (!sel.dataset.v3Bound) {
+      sel.dataset.v3Bound = "1";
+      sel.addEventListener("change", () => {
+        ignorarSyncAte = Date.now() + 4000;
+        const opt = sel.options[sel.selectedIndex];
+        const novoNome =
+          opt?.getAttribute("data-nome") ||
+          opt?.textContent?.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() ||
+          "";
+        const novoBase =
+          Number(opt?.value) ||
+          lista.find((r) => r.nome === novoNome)?.baseXOF ||
+          225;
+
+        rotaFixaTexto = novoNome;
+        rotaFixaBase = novoBase;
+        atualizarCartoesPreco(host, rotaFixaBase);
+      });
+    }
+
+    if (rotaFixaBase > 0) {
+      atualizarCartoesPreco(host, rotaFixaBase);
+    }
+  }
+
+  setInterval(sincronizarSelect, 1000);
+  setTimeout(sincronizarSelect, 300);
+})();
