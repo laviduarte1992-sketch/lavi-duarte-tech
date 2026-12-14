@@ -10700,3 +10700,287 @@ function criarElementoImagemFarmacia(farmacia) {
   setInterval(vigiarSelectRotas, 500);
   setTimeout(vigiarSelectRotas, 200);
 })();
+(function () {
+  if (window.__rotaGbUnificadoFinalV6) return;
+  window.__rotaGbUnificadoFinalV6 = true;
+
+  // Cancela intervalos antigos dos patches anteriores para parar de piscar
+  const maxId = window.setInterval(() => {}, 999999);
+  for (let i = 1; i <= maxId; i++) {
+    window.clearInterval(i);
+  }
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  const headersREST = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" };  async function supaGet(tabela, query = "") { const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}${query ? "?" + query : ""}`, {
+      headers: headersREST
+    });
+    const txt = await res.text();
+    const data = txt ? JSON.parse(txt) : null;
+    if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`); return data; }  async function supaPost(tabela, payload) { const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}`, { method: "POST", headers: headersREST, body: JSON.stringify(payload) }); const txt = await res.text(); const data = txt ? JSON.parse(txt) : null; if (!res.ok) throw new Error(data?.message \vert{}\vert{} `HTTP ${res.status}`);
+    return Array.isArray(data) ? data[0] : data;
+  }
+
+  async function supaPatch(tabela, filtro, payload) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}?${filtro}`, { method: "PATCH", headers: headersREST, body: JSON.stringify(payload) }); const txt = await res.text(); const data = txt ? JSON.parse(txt) : null; if (!res.ok) throw new Error(data?.message \vert{}\vert{} `HTTP ${res.status}`);
+    return data;
+  }
+
+  const GRUPOS_ROTAS = [
+    {
+      grupo: "Centro & Mercados (DGVTT)",
+      rotas: [
+        { nome: "Cidade → Mercado de Bandim", baseXOF: 225 },
+        { nome: "Cidade → Hotel Emb. América", baseXOF: 200 },
+        { nome: "Cidade → Porto Pidjiguiti", baseXOF: 200 },
+        { nome: "Cidade → Hospital Simão Mendes", baseXOF: 200 },
+        { nome: "Bandim → Praça dos Heróis Nacionais", baseXOF: 225 },
+        { nome: "Bandim → Mercado Central", baseXOF: 225 }
+      ]
+    },
+    {
+      grupo: "Bairros & Zonas Residenciais",
+      rotas: [
+        { nome: "Cidade → Bairro Militar", baseXOF: 200 },
+        { nome: "Caracol → C. Quelelê", baseXOF: 250 },
+        { nome: "Cidade → Santa Luzia", baseXOF: 225 },
+        { nome: "Cidade → Chão de Papel", baseXOF: 250 },
+        { nome: "Cidade → Alto Bandim", baseXOF: 250 },
+        { nome: "Cidade → Cupilum de Cima", baseXOF: 250 },
+        { nome: "Cidade → Cupilum de Baixo", baseXOF: 225 },
+        { nome: "Cidade → Reino", baseXOF: 225 },
+        { nome: "Cidade → Ajuda (1ª e 2ª Fase)", baseXOF: 250 },
+        { nome: "Cidade → Enterramento", baseXOF: 250 },
+        { nome: "Cidade → Plubá", baseXOF: 250 },
+        { nome: "Cidade → Cuntum Madina", baseXOF: 300 },
+        { nome: "Cidade → Antula", baseXOF: 350 },
+        { nome: "Bandim → Bairro Militar", baseXOF: 225 },
+        { nome: "Bandim → Quelelê", baseXOF: 225 },
+        { nome: "Bandim → Antula", baseXOF: 300 },
+        { nome: "Bandim → Cuntum", baseXOF: 275 }
+      ]
+    },
+    {
+      grupo: "Aeroporto & Saídas de Bissau",
+      rotas: [
+        { nome: "Cidade → Aeroporto Osvaldo Vieira", baseXOF: 350 },
+        { nome: "Bandim → Aeroporto Osvaldo Vieira", baseXOF: 300 },
+        { nome: "Bairro Militar → Aeroporto Osvaldo Vieira", baseXOF: 250 },
+        { nome: "Cidade → Brá", baseXOF: 300 },
+        { nome: "Cidade → Bor", baseXOF: 350 },
+        { nome: "Cidade → Ponta Biombo", baseXOF: 400 },
+        { nome: "Cidade → Safim", baseXOF: 450 }
+      ]
+    }
+  ];
+
+  // Recolhe também qualquer outra rota extra do window/DOM antigo
+  const mapaExtras = new Map();
+  const baseConhecida = new Set(
+    GRUPOS_ROTAS.flatMap((g) => g.rotas.map((r) => r.nome.toLowerCase()))
+  );
+
+  if (Array.isArray(window.TODAS_ROTAS)) {
+    window.TODAS_ROTAS.forEach((r) => {
+      const n = String(r.nome || r.rota || "").trim();
+      const b = Number(r.baseXOF || r.base_xof || r.preco || 225) || 225;
+      if (n && !baseConhecida.has(n.toLowerCase())) {
+        mapaExtras.set(n.toLowerCase(), { nome: n, baseXOF: b });
+      }
+    });
+  }
+
+  document.querySelectorAll("select option").forEach((opt) => {
+    const t = (opt.textContent || "").trim();
+    if (!t || (!/->|→/.test(t) && !/xof/i.test(t))) return;
+    const m = t.match(/\((\d+)\s*XOF\)/i) || t.match(/(\d+)\s*XOF/i);
+    const b = m ? Number(m[1]) : Number(opt.value) || 225;
+    const n = (
+      opt.getAttribute("data-nome") ||
+      opt.getAttribute("data-rota") ||
+      t.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+    ).trim();
+    if (n && !baseConhecida.has(n.toLowerCase()) && !mapaExtras.has(n.toLowerCase())) {
+      mapaExtras.set(n.toLowerCase(), { nome: n, baseXOF: b });
+    }
+  });
+
+  if (mapaExtras.size > 0) {
+    GRUPOS_ROTAS.push({
+      grupo: "Outras Rotas DGVTT",
+      rotas: Array.from(mapaExtras.values())
+    });
+  }
+
+  const TODAS_AS_ROTAS = GRUPOS_ROTAS.flatMap((g) => g.rotas);
+
+  const VEICULOS = [
+    { id: "TAXI", rotulo: "TAXI", nome: "Táxi Oficial", emoji: "🚕", mult: 2.0 },
+    { id: "PRIVADO", rotulo: "CARRO PRIVADO", nome: "Carro Privado", emoji: "🚗", mult: 2.6 },
+    { id: "MOTO", rotulo: "MOTO-TAXI", nome: "Moto-Táxi", emoji: "🏍️", mult: 1.4 }
+  ];
+
+  const st = {
+    aba: "CLIENTE",
+    rota: TODAS_AS_ROTAS[0],
+    veiculo: VEICULOS[0],
+    metodo: "Orange Money",
+    ref: "",
+    tel: "",
+    viagemId: null,
+    codigo: "",
+    status: "IDLE", // IDLE | pendente | a_caminho | em_curso | cancelada | concluida
+    motoristaNome: "",
+    motoristaTel: "",
+    motoristaModelo: "",
+    motoristaPlaca: "",
+    segundos: 0,
+    avisoTroca: "",
+    pinMotorista: "",
+    motoristaLogado: null,
+    pendentes: [],
+    corridaAtiva: null,
+    assinatura: ""
+  };
+
+  let timerCrono = null;
+  let timerPoll = null;
+
+  function precoAtual() {
+    return Math.round((Number(st.rota.baseXOF) || 225) * st.veiculo.mult);
+  }
+
+  function fmtTempo(s) {
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+
+  function iniciais(nome) {
+    const p = String(nome || "AM").trim().split(/\s+/).filter(Boolean);
+    return p.length >= 2 ? `${p[0][0]}${p[p.length - 1][0]}`.toUpperCase() : (p[0] || "AM").slice(0, 2).toUpperCase();
+  }
+
+  function pararTimers() {
+    if (timerCrono) {
+      clearInterval(timerCrono);
+      timerCrono = null;
+    }
+    if (timerPoll) {
+      clearInterval(timerPoll);
+      timerPoll = null;
+    }
+  }
+
+  function iniciarCrono(host) {
+    if (timerCrono) clearInterval(timerCrono);
+    st.segundos = 0;
+    timerCrono = setInterval(() => {
+      st.segundos += 1;
+      const el = host.querySelector("#v6-crono");
+      if (el) el.textContent = fmtTempo(st.segundos);
+    }, 1000);
+  }
+
+  function esconderAntigos(host) {
+    const padrao =
+      /modo\s*demonstra[cç][aã]o|3\s*passos\s*r[aá]pidos\s*·\s*rota\s*oficial\s*dgvtt|m[eé]todo\s*e\s*dados\s*para\s*confirmar\s*o\s*pedido|comiss[aã]o\s*estimada\s*da\s*plataforma|pedir\s*viagem\s*para\s*outra\s*pessoa|pagar\s*&\s*pedir\s*viagem\s*agora/i;
+
+    document.querySelectorAll("div, section, form").forEach((el) => {
+      if (!el || el === host || el.contains(host) || host.contains(el)) return;
+      if (el.id === "v6-host-unico") return;
+      const t = (el.textContent || "").trim();
+      if (/rota\s*gb\s*·\s*painel\s*motorista|acesso\s*restrito\s*a\s*motoristas|cadastro\s*(de\s*)?motorista/i.test(t)) {
+        return;
+      }
+      const filhoIgual = Array.from(el.children || []).some((f) => padrao.test(f.textContent || ""));
+      if (padrao.test(t) && !filhoIgual && t.length < 3500) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  function aplicarLinhaCliente(row, host) {
+    if (!row) return;
+    const s = String(row.status || "pendente").toLowerCase();
+    st.codigo = row.codigo_viagem || st.codigo;
+    st.motoristaNome = row.motorista_nome || "";
+    st.motoristaTel = row.motorista_telefone || "";
+    st.motoristaModelo = row.motorista_veiculo || st.veiculo.nome;
+    st.motoristaPlaca = row.motorista_matricula || "PENDENTE";
+
+    if (s === "concluida") {
+      pararTimers();
+      st.status = "concluida";
+      st.viagemId = null;
+      st.motoristaNome = "";
+    } else if (s === "cancelada") {
+      pararTimers();
+      st.status = "cancelada";
+      st.viagemId = null;
+    } else {
+      st.status = s;
+    }
+
+    render(host, false);
+  }
+
+  async function criarPedido(host) {
+    const valor = precoAtual();
+    const codigo = `ROTA-${Math.floor(100000 + Math.random() * 900000)}`; const telFinal = st.metodo === "Dinheiro Vivo" ? "Dinheiro Vivo ao condutor" : st.tel.trim() \vert{}\vert{} null;  try { const criado = await supaPost("viagens_rotagb", { codigo_viagem: codigo, rota: st.rota.nome, ponto_referencia: st.ref.trim() \vert{}\vert{} null, tipo_veiculo: st.veiculo.id, valor_xof: valor, metodo_pagamento: st.metodo, telefone_cliente: telFinal, status: "pendente", atualizado_em: new Date().toISOString() });  st.viagemId = criado.id; st.codigo = criado.codigo_viagem \vert{}\vert{} codigo; st.status = criado.status \vert{}\vert{} "pendente"; st.motoristaNome = ""; st.avisoTroca = ""; iniciarCrono(host); render(host, true);  if (timerPoll) clearInterval(timerPoll); timerPoll = setInterval(async () => { if (!st.viagemId) return; try { const rows = await supaGet( "viagens_rotagb", `id=eq.${encodeURIComponent(st.viagemId)}&select=*`
+          );
+          if (Array.isArray(rows) && rows[0]) {
+            aplicarLinhaCliente(rows[0], host);
+          }
+        } catch (_) {}
+      }, 3000);
+    } catch (e) {
+      alert(`Erro ao pedir viagem: ${e.message}`); } }  async function trocarMotorista(host) { if (!st.viagemId) return; const motAntigo = st.motoristaNome \vert{}\vert{} "motorista anterior"; try { await supaPatch("viagens_rotagb", `id=eq.${encodeURIComponent(st.viagemId)}`, {
+        status: "pendente",
+        motorista_id: null,
+        motorista_nome: null,
+        motorista_telefone: null,
+        motorista_veiculo: null,
+        motorista_matricula: null,
+        atualizado_em: new Date().toISOString()
+      });
+      st.status = "pendente";
+      st.motoristaNome = "";
+      st.motoristaTel = "";
+      st.motoristaPlaca = "PENDENTE";
+      st.avisoTroca = `✅ Pedido libertado (${motAntigo} removido). A aguardar outro motorista disponível...`;
+      render(host, true);
+    } catch (e) {
+      alert(`Erro ao trocar motorista: ${e.message}`);
+    }
+  }
+
+  async function cancelarPedido(host) {
+    if (st.viagemId) {
+      try {
+        await supaPatch("viagens_rotagb", `id=eq.${encodeURIComponent(st.viagemId)}`, { status: "cancelada", atualizado_em: new Date().toISOString() }); } catch (_) {} } pararTimers(); st.status = "cancelada"; st.viagemId = null; render(host, true); }  async function entrarMotorista(host) { const pin = st.pinMotorista.trim(); if (!pin) return alert("Introduza o seu PIN de motorista."); try { const rows = await supaGet("motoristas", `pin=eq.${encodeURIComponent(pin)}&select=*&limit=1`);
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return alert("PIN de motorista não encontrado.");
+      }
+      if (rows[0].aprovado === false) {
+        return alert("Motorista ainda aguarda aprovação.");
+      }
+      st.motoristaLogado = rows[0];
+      await atualizarMotorista(host, true);
+
+      if (timerPoll) clearInterval(timerPoll);
+      timerPoll = setInterval(() => atualizarMotorista(host, false), 3000);
+    } catch (e) {
+      alert(`Erro ao entrar: ${e.message}`);
+    }
+  }
+
+  async function atualizarMotorista(host, forcar) {
+    if (!st.motoristaLogado) return;
+    try {
+      const idMot = st.motoristaLogado.id;
+      const ativas = idMot
+        ? await supaGet(
+            "viagens_rotagb",
+            `motorista_id=eq
