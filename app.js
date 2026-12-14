@@ -10433,3 +10433,219 @@ function criarElementoImagemFarmacia(farmacia) {
   setTimeout(garantirBlocoTrocaEstavel, 400);
   setInterval(garantirBlocoTrocaEstavel, 2000);
 })();
+(function () {
+  if (window.__rotaGbFechoTotalV16) return;
+  window.__rotaGbFechoTotalV16 = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  let pedidoRealAtivo = null;
+  let trocandoAgora = false;
+
+  function lerFormularioAtual() {
+    const sel = Array.from(document.querySelectorAll("select")).find((s) =>
+      Array.from(s.options || []).some((o) =>
+        /->|→|bandim|bissalanca|aeroporto|quelelê|safim|xof/i.test(o.textContent || "")
+      )
+    );
+
+    let rota = "";
+    let baseXOF = 225;
+
+    if (sel && sel.selectedIndex >= 0) {
+      const opt = sel.options[sel.selectedIndex];
+      const raw = (opt?.textContent || "").trim();
+      rota = (
+        opt?.getAttribute("data-nome") ||
+        opt?.getAttribute("data-rota") ||
+        raw.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim()
+      ).trim();
+      const m = raw.match(/\((\d+)\s*XOF\)/i) || raw.match(/(\d+)\s*XOF/i);
+      baseXOF = (m ? Number(m[1]) : 0) || Number(opt?.value) || 225;
+    }
+
+    const mults = { TAXI: 2.0, PRIVADO: 2.6, MOTO: 1.4 };
+    let veicId = "TAXI";
+    const btnPedir = Array.from(document.querySelectorAll("button")).find((b) =>
+      /^pedir\s+/i.test((b.textContent || "").trim())
+    );
+    if (btnPedir) {
+      const t = btnPedir.textContent || "";
+      if (/carro privado/i.test(t)) veicId = "PRIVADO";
+      else if (/moto-táxi|moto táxi/i.test(t)) veicId = "MOTO";
+    }
+
+    const valorXOF = Math.round(baseXOF * (mults[veicId] || 2.0));
+    return { rota, baseXOF, veicId, valorXOF };
+  }
+
+  function atualizarCartaoEBotaoTroca() {
+    const btnCancelar = Array.from(document.querySelectorAll("button")).find((b) =>
+      /cancelar viagem/i.test((b.textContent || "").trim())
+    );
+    if (!btnCancelar) return;
+
+    const cartao = btnCancelar.closest("div");
+    if (!cartao) return;
+
+    // 1. Garante o botão de troca de motorista fixo logo acima de Cancelar Viagem
+    if (!cartao.querySelector("#v16-box-troca-motorista")) {
+      const box = document.createElement("div");
+      box.id = "v16-box-troca-motorista";
+      box.style.marginBottom = "10px";
+      box.innerHTML = `
+        <button
+          type="button"
+          id="v16-btn-trocar-mot"
+          style="width:100%;padding:11px 10px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px;cursor:pointer;"
+        >
+          🔄 Motorista demorou ou não atende? Tentar outro disponível
+        </button>
+        <div id="v16-status-troca" style="font-size:12px;font-weight:700;margin-top:6px;"></div>
+      `;
+      btnCancelar.parentElement.insertBefore(box, btnCancelar);
+
+      const btnTrocar = box.querySelector("#v16-btn-trocar-mot");
+      const statusEl = box.querySelector("#v16-status-troca");
+
+      btnTrocar?.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (trocandoAgora) return;
+        trocandoAgora = true;
+        btnTrocar.disabled = true;
+        btnTrocar.textContent = "A libertar corrida para outro motorista...";
+
+        try {
+          const rGet = await fetch(
+            `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=in.(pendente,a_caminho)&order=id.desc&limit=1`,
+            {
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: `Bearer ${SUPABASE_KEY}`,
+                "Content-Type": "application/json"
+              }
+            }
+          );
+          const lista = await rGet.json();
+          const v = Array.isArray(lista) && lista[0] ? lista[0] : null;
+          if (!v || !v.id) {
+            statusEl.style.color = "#92400e";
+            statusEl.textContent = "Nenhuma corrida ativa encontrada para trocar.";
+          } else {
+            const ant = v.motorista_nome || "motorista anterior";
+            await fetch(
+              `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(v.id)}`,
+              {
+                method: "PATCH",
+                headers: {
+                  apikey: SUPABASE_KEY,
+                  Authorization: `Bearer ${SUPABASE_KEY}`,
+                  "Content-Type": "application/json",
+                  Prefer: "return=representation"
+                },
+                body: JSON.stringify({
+                  status: "pendente",
+                  motorista_id: null,
+                  motorista_nome: null,
+                  motorista_telefone: null,
+                  motorista_veiculo: null,
+                  motorista_matricula: null,
+                  atualizado_em: new Date().toISOString()
+                })
+              }
+            );
+            statusEl.style.color = "#065f46";
+            statusEl.textContent = `✅ Corrida ${v.codigo_viagem || ""} libertada (${ant} removido). Já está visível para outro motorista!`;
+          }
+        } catch (err) {
+          statusEl.style.color = "#dc2626";
+          statusEl.textContent = `Erro ao trocar motorista: ${err?.message || "tente novamente."}`;
+        } finally {
+          trocandoAgora = false;
+          btnTrocar.disabled = false;
+          btnTrocar.textContent = "🔄 Motorista demorou ou não atende? Tentar outro disponível";
+        }
+      });
+    }
+
+    // 2. Substitui a rota e o valor dentro do cartão ativo pela escolha real feita pelo utilizador
+    if (!pedidoRealAtivo || !pedidoRealAtivo.rota) return;
+
+    const walker = document.createTreeWalker(cartao, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      let txt = node.nodeValue || "";
+      if (!txt.trim()) continue;
+
+      if (/cidade\s*->\s*mercado de bandim/i.test(txt)) {
+        txt = txt.replace(/Cidade\s*->\s*Mercado de Bandim/gi, pedidoRealAtivo.rota);
+      }
+      if (/valor:\s*\d+\s*xof/i.test(txt)) {
+        txt = txt.replace(/Valor:\s*\d+\s*XOF/i, `Valor: ${pedidoRealAtivo.valorXOF} XOF`);
+      }
+      if (txt !== node.nodeValue) {
+        node.nodeValue = txt;
+      }
+    }
+  }
+
+  async function corrigirPedidoNoSupabase(escolha) {
+    if (!escolha || !escolha.rota) return;
+    try {
+      const rGet = await fetch(
+        `${SUPABASE_URL}/rest/v1/viagens_rotagb?status=eq.pendente&order=id.desc&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      const rows = await rGet.json();
+      const ult = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      if (!ult || !ult.id) return;
+
+      if (ult.rota !== escolha.rota || Number(ult.valor_xof) !== Number(escolha.valorXOF)) {
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/viagens_rotagb?id=eq.${encodeURIComponent(ult.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            },
+            body: JSON.stringify({
+              rota: escolha.rota,
+              valor_xof: escolha.valorXOF,
+              atualizado_em: new Date().toISOString()
+            })
+          }
+        );
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const btn = ev.target.closest("button");
+      if (!btn) return;
+      if (/^pedir\s+/i.test((btn.textContent || "").trim())) {
+        const atual = lerFormularioAtual();
+        if (atual && atual.rota) {
+          pedidoRealAtivo = atual;
+          [120, 400, 900, 1800].forEach((ms) => setTimeout(atualizarCartaoEBotaoTroca, ms));
+          setTimeout(() => corrigirPedidoNoSupabase(atual), 650);
+        }
+      }
+    },
+    true
+  );
+
+  setInterval(atualizarCartaoEBotaoTroca, 900);
+})();
