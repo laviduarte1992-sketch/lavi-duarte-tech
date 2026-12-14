@@ -11365,3 +11365,34 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   }, 800);
 })();
+(function () {
+  if (window.__rotaGbSincronizarSelectTopoV11) return;
+  window.__rotaGbSincronizarSelectTopoV11 = true;
+
+  function sincronizarTopo() {
+    const escolha = window.__rotaGbEscolhaV10;
+    if (!escolha || !escolha.rota || /mercado de bandim/i.test(escolha.rota)) return;
+
+    const sel = Array.from(document.querySelectorAll("select")).find((s) => {
+      const txt = Array.from(s.options || []).map((o) => o.textContent || "").join(" ");
+      return /->|→|bandim|militar|santa luzia|aeroporto|xof/i.test(txt);
+    });
+    if (!sel) return;
+
+    const alvoNorm = escolha.rota.replace(/\s+/g, " ").trim().toLowerCase();
+    Array.from(sel.options).forEach((opt, idx) => {
+      const optNome = (
+        opt.getAttribute("data-nome") ||
+        (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "")
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+      if (optNome === alvoNorm && sel.selectedIndex !== idx) {
+        sel.selectedIndex = idx;
+      }
+    });
+  }
+
+  setInterval(sincronizarTopo, 700);
+})();
