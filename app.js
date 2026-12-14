@@ -1430,9 +1430,9 @@ Total: ${valorFormatado}`
   if (window.__rotaGbTransporteRealAtivo) return;
   window.__rotaGbTransporteRealAtivo = true;
 
-  // Opcional: preencha apenas se o cliente Supabase ainda não estiver no window
- const SUPABASE_URL_ROTAGB = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_URL_ROTAGB = "https://ymuldaviwfbcvocfknaw.supabase.co";
   const SUPABASE_ANON_KEY_ROTAGB = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
   const VEICULOS = [
     { id: "TAXI", rotulo: "TAXI", nome: "Táxi Oficial", emoji: "🚕", mult: 2.0 },
     { id: "PRIVADO", rotulo: "CARRO PRIVADO", nome: "Carro Privado", emoji: "🚗", mult: 2.6 },
@@ -1457,7 +1457,7 @@ Total: ${valorFormatado}`
       ? GRUPOS_ROTAS_DGVTT
       : [{ grupo: "Rotas Bissau", rotas: rotasDisponiveis }];
 
-  let abaAtiva = "CLIENTE"; // CLIENTE | MOTORISTA
+  let abaAtiva = "CLIENTE";
   let rotaAtual = rotasDisponiveis[0];
   let veiculoAtual = VEICULOS[0];
   let metodoAtual = "Orange Money";
@@ -1466,45 +1466,143 @@ Total: ${valorFormatado}`
   let motoristaAtribuido = null;
   let avisoEstadoCliente = "";
   let mensagemRapida = "Olá! Estou no ponto de referência em Bissau.";
-  let faseViagem = "IDLE"; // IDLE | PROCURANDO | ENCONTRADO | EM_CURSO | CANCELADA
+  let faseViagem = "IDLE";
   let viagemAtualId = null;
   let codigoViagemAtual = "";
   let indiceMotoristaTentado = 0;
 
   let timerCrono = null;
   let segundos = 0;
-  let canalViagemCliente = null;
   let timerVerificacaoViagem = null;
 
   let motoristaLogado = null;
   let motoristaDisponivelOnline = true;
   let pedidosPendentesMotorista = [];
   let corridaAtivaMotorista = null;
-  let canalPedidosMotorista = null;
   let timerPedidosMotorista = null;
 
   function obterClientSupabase() {
-    const existente =
-      window.supabaseClient ||
-      window.sb ||
-      (window.supabase && typeof window.supabase.from === "function" ? window.supabase : null);
+    if (window.__clienteSupabaseRESTROTAGB) return window.__clienteSupabaseRESTROTAGB;
 
-    if (existente) return existente;
+    const baseUrl = String(SUPABASE_URL_ROTAGB || "").replace(/\/+$/, "");
+    const apiKey = String(SUPABASE_ANON_KEY_ROTAGB || "").trim();
+    if (!baseUrl.startsWith("http") || !apiKey) return null;
 
-    if (
-      !window.__clienteSupabaseROTAGB &&
-      window.supabase &&
-      typeof window.supabase.createClient === "function" &&
-      SUPABASE_URL_ROTAGB.startsWith("http") &&
-      SUPABASE_ANON_KEY_ROTAGB.length > 20
-    ) {
-      window.__clienteSupabaseROTAGB = window.supabase.createClient(
-        SUPABASE_URL_ROTAGB,
-        SUPABASE_ANON_KEY_ROTAGB
-      );
+    const headersBase = {
+      apikey: apiKey,
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    };
+
+    function criarQuery(tabela) {
+      const estado = {
+        acao: "select",
+        colunas: "*",
+        filtros: [],
+        ordem: null,
+        limite: null,
+        dados: null,
+        retornar: false,
+        unico: false
+      };
+
+      const builder = {
+        select(cols = "*") {
+          if (estado.acao === "select") estado.colunas = cols;
+          else estado.retornar = true;
+          return builder;
+        },
+        insert(rows) {
+          estado.acao = "insert";
+          estado.dados = rows;
+          return builder;
+        },
+        update(vals) {
+          estado.acao = "update";
+          estado.dados = vals;
+          return builder;
+        },
+        eq(col, val) {
+          estado.filtros.push(`${encodeURIComponent(col)}=eq.${encodeURIComponent(val)}`);
+          return builder;
+        },
+        in(col, arr) {
+          const lista = Array.isArray(arr) ? arr.map((v) => encodeURIComponent(v)).join(",") : "";
+          estado.filtros.push(`${encodeURIComponent(col)}=in.(${lista})`);
+          return builder;
+        },
+        order(col, opts = {}) {
+          estado.ordem = `${encodeURIComponent(col)}.${opts.ascending === false ? "desc" : "asc"}`;
+          return builder;
+        },
+        limit(n) {
+          estado.limite = Number(n);
+          return builder;
+        },
+        single() {
+          estado.unico = "single";
+          return builder;
+        },
+        maybeSingle() {
+          estado.unico = "maybeSingle";
+          return builder;
+        },
+        async _executar() {
+          const params = [];
+          if (estado.acao === "select" || estado.retornar) {
+            params.push(`select=${encodeURIComponent(estado.colunas || "*")}`);
+          }
+          params.push(...estado.filtros);
+          if (estado.ordem) params.push(`order=${estado.ordem}`);
+          if (estado.limite) params.push(`limit=${estado.limite}`);
+
+          const url = `${baseUrl}/rest/v1/${encodeURIComponent(tabela)}${
+            params.length ? "?" + params.join("&") : ""
+          }`;
+          const metodo =
+            estado.acao === "insert" ? "POST" : estado.acao === "update" ? "PATCH" : "GET";
+          const headers = { ...headersBase };
+          if (estado.retornar || estado.unico) {
+            headers.Prefer = "return=representation";
+          }
+
+          try {
+            const resp = await fetch(url, {
+              method: metodo,
+              headers,
+              body: estado.dados !== null ? JSON.stringify(estado.dados) : undefined
+            });
+            const texto = await resp.text();
+            const json = texto ? JSON.parse(texto) : null;
+
+            if (!resp.ok) {
+              return { data: null, error: { message: json?.message || `HTTP ${resp.status}` } };
+            }
+            if (estado.unico === "single") {
+              const item = Array.isArray(json) ? json[0] : json;
+              return item
+                ? { data: item, error: null }
+                : { data: null, error: { message: "Registo não encontrado." } };
+            }
+            if (estado.unico === "maybeSingle") {
+              const item = Array.isArray(json) ? json[0] || null : json;
+              return { data: item, error: null };
+            }
+            return { data: json, error: null };
+          } catch (err) {
+            return { data: null, error: { message: err?.message || "Erro de rede" } };
+          }
+        },
+        then(resolve, reject) {
+          return builder._executar().then(resolve, reject);
+        }
+      };
+
+      return builder;
     }
 
-    return window.__clienteSupabaseROTAGB || null;
+    window.__clienteSupabaseRESTROTAGB = { from: criarQuery };
+    return window.__clienteSupabaseRESTROTAGB;
   }
 
   function calcularPrecoXOF() {
@@ -1535,17 +1633,6 @@ Total: ${valorFormatado}`
   }
 
   function limparEscutasViagem() {
-    if (canalViagemCliente) {
-      try {
-        const client = obterClientSupabase();
-        if (client && typeof client.removeChannel === "function") {
-          client.removeChannel(canalViagemCliente);
-        } else if (typeof canalViagemCliente.unsubscribe === "function") {
-          canalViagemCliente.unsubscribe();
-        }
-      } catch (_) {}
-      canalViagemCliente = null;
-    }
     if (timerVerificacaoViagem) {
       clearInterval(timerVerificacaoViagem);
       timerVerificacaoViagem = null;
@@ -1553,17 +1640,6 @@ Total: ${valorFormatado}`
   }
 
   function limparEscutasMotorista() {
-    if (canalPedidosMotorista) {
-      try {
-        const client = obterClientSupabase();
-        if (client && typeof client.removeChannel === "function") {
-          client.removeChannel(canalPedidosMotorista);
-        } else if (typeof canalPedidosMotorista.unsubscribe === "function") {
-          canalPedidosMotorista.unsubscribe();
-        }
-      } catch (_) {}
-      canalPedidosMotorista = null;
-    }
     if (timerPedidosMotorista) {
       clearInterval(timerPedidosMotorista);
       timerPedidosMotorista = null;
@@ -1610,10 +1686,7 @@ Total: ${valorFormatado}`
 
   function aplicarEstadoViagemCliente(linha, container) {
     if (!linha) return;
-
-    if (linha.codigo_viagem) {
-      codigoViagemAtual = linha.codigo_viagem;
-    }
+    if (linha.codigo_viagem) codigoViagemAtual = linha.codigo_viagem;
 
     if (linha.motorista_nome) {
       motoristaAtribuido = {
@@ -1652,7 +1725,7 @@ Total: ${valorFormatado}`
   async function verificarViagemClienteNoSupabase(container) {
     if (!viagemAtualId) return;
     const client = obterClientSupabase();
-    if (!client || typeof client.from !== "function") return;
+    if (!client) return;
 
     try {
       const { data, error } = await client
@@ -1661,37 +1734,13 @@ Total: ${valorFormatado}`
         .eq("id", viagemAtualId)
         .maybeSingle();
 
-      if (!error && data) {
-        aplicarEstadoViagemCliente(data, container);
-      }
+      if (!error && data) aplicarEstadoViagemCliente(data, container);
     } catch (_) {}
   }
 
   function escutarViagemClienteEmTempoReal(container) {
     limparEscutasViagem();
     if (!viagemAtualId) return;
-
-    const client = obterClientSupabase();
-    if (client && typeof client.channel === "function") {
-      canalViagemCliente = client
-        .channel(`rotagb-viagem-${viagemAtualId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "viagens_rotagb",
-            filter: `id=eq.${viagemAtualId}`
-          },
-          (payload) => {
-            if (payload && payload.new) {
-              aplicarEstadoViagemCliente(payload.new, container);
-            }
-          }
-        )
-        .subscribe();
-    }
-
     timerVerificacaoViagem = setInterval(() => {
       verificarViagemClienteNoSupabase(container);
     }, 3000);
@@ -1699,7 +1748,7 @@ Total: ${valorFormatado}`
 
   async function criarPedidoRealNoSupabase(container, referenciaCliente, pontoRef, valorXOF) {
     const client = obterClientSupabase();
-    if (!client || typeof client.from !== "function") {
+    if (!client) {
       alert("Sem ligação ao servidor ROTA GB. Verifique a internet e tente novamente.");
       return false;
     }
@@ -1724,7 +1773,7 @@ Total: ${valorFormatado}`
       .single();
 
     if (error || !data) {
-      alert(`Erro ao registar pedido no servidor: ${error?.message || "tente novamente."}`);
+      alert(`Erro ao registar pedido: ${error?.message || "tente novamente."}`);
       return false;
     }
 
@@ -1742,7 +1791,7 @@ Total: ${valorFormatado}`
 
   async function tentarOutroMotoristaDisponivel(container) {
     const client = obterClientSupabase();
-    if (!client || typeof client.from !== "function") return;
+    if (!client) return;
 
     try {
       const { data, error } = await client
@@ -1792,7 +1841,7 @@ Total: ${valorFormatado}`
 
   async function cancelarViagemRealCliente(container) {
     const client = obterClientSupabase();
-    if (viagemAtualId && client && typeof client.from === "function") {
+    if (viagemAtualId && client) {
       try {
         await client
           .from("viagens_rotagb")
@@ -1820,7 +1869,7 @@ Total: ${valorFormatado}`
     }
 
     const client = obterClientSupabase();
-    if (!client || typeof client.from !== "function") {
+    if (!client) {
       alert("Sem ligação ao servidor ROTA GB.");
       return;
     }
@@ -1855,7 +1904,7 @@ Total: ${valorFormatado}`
     const novoEstado = !motoristaDisponivelOnline;
     const client = obterClientSupabase();
 
-    if (motoristaLogado.id && client && typeof client.from === "function") {
+    if (motoristaLogado.id && client) {
       await client
         .from("motoristas")
         .update({ disponivel: novoEstado })
@@ -1863,18 +1912,15 @@ Total: ${valorFormatado}`
     }
 
     motoristaDisponivelOnline = novoEstado;
-    if (novoEstado) {
-      await atualizarListaPedidosMotorista(container);
-    } else {
-      pedidosPendentesMotorista = [];
-    }
+    if (novoEstado) await atualizarListaPedidosMotorista(container);
+    else pedidosPendentesMotorista = [];
     renderizarPainel(container);
   }
 
   async function atualizarListaPedidosMotorista(container) {
     if (!motoristaLogado) return;
     const client = obterClientSupabase();
-    if (!client || typeof client.from !== "function") return;
+    if (!client) return;
 
     try {
       if (motoristaLogado.id) {
@@ -1910,32 +1956,12 @@ Total: ${valorFormatado}`
         });
       }
 
-      if (container && abaAtiva === "MOTORISTA") {
-        renderizarPainel(container);
-      }
+      if (container && abaAtiva === "MOTORISTA") renderizarPainel(container);
     } catch (_) {}
   }
 
   function escutarPedidosMotoristaEmTempoReal(container) {
     limparEscutasMotorista();
-    const client = obterClientSupabase();
-    if (client && typeof client.channel === "function") {
-      canalPedidosMotorista = client
-        .channel("rotagb-motorista-despacho")
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "viagens_rotagb"
-          },
-          () => {
-            atualizarListaPedidosMotorista(container);
-          }
-        )
-        .subscribe();
-    }
-
     timerPedidosMotorista = setInterval(() => {
       atualizarListaPedidosMotorista(container);
     }, 3000);
@@ -1944,7 +1970,7 @@ Total: ${valorFormatado}`
   async function aceitarPedidoRealMotorista(pedidoId, container) {
     if (!motoristaLogado || !pedidoId) return;
     const client = obterClientSupabase();
-    if (!client || typeof client.from !== "function") return;
+    if (!client) return;
 
     const { data, error } = await client
       .from("viagens_rotagb")
@@ -1971,7 +1997,7 @@ Total: ${valorFormatado}`
   async function atualizarEstadoCorridaMotorista(pedidoId, novoStatus, container) {
     if (!motoristaLogado || !pedidoId) return;
     const client = obterClientSupabase();
-    if (!client || typeof client.from !== "function") return;
+    if (!client) return;
 
     await client
       .from("viagens_rotagb")
@@ -1996,7 +2022,7 @@ Total: ${valorFormatado}`
     });
 
     document.querySelectorAll("[id*='map'], [class*='map'], .leaflet-container").forEach((el) => {
-      if (el.id === "superapp-painel-viagem") return;
+      if (el.id === "superapp-painel-viagem" || el.id === "rastreio-mapa-bissau-v8") return;
       const cs = window.getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") {
         el.style.display = "block";
@@ -2012,7 +2038,7 @@ Total: ${valorFormatado}`
     const resumo = [
       `ROTA GB · Bissau (${codigoViagemAtual || "Pedido"})`,
       `Rota: ${rotaAtual.nome}`,
-      `Veículo: ${veiculoAtual.nome} (${precoFormatado(calcularPrecoXOF())})`,
+      `Veículo: ${veiculoAtual.nome} (${calcularPrecoXOF()} XOF)`,
       motoristaAtribuido
         ? `Motorista: ${motoristaAtribuido.nomeCompleto} · ${motoristaAtribuido.modeloVeiculo} · ${motoristaAtribuido.placaVeiculo}`
         : "A aguardar confirmação do motorista"
@@ -2023,19 +2049,11 @@ Total: ${valorFormatado}`
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard
         .writeText(resumo)
-        .then(() => {
-          alert("Detalhes da viagem copiados para partilhar.");
-        })
-        .catch(() => {
-          alert(resumo);
-        });
+        .then(() => alert("Detalhes da viagem copiados para partilhar."))
+        .catch(() => alert(resumo));
     } else {
       alert(resumo);
     }
-  }
-
-  function precoFormatado(valor) {
-    return `${valor} XOF`;
   }
 
   function renderizarOpcoesRotas() {
