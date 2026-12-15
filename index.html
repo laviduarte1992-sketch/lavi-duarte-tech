@@ -1421,5 +1421,129 @@ const voosDatasets = [
   
     </script>
     <script src="app.js"></script>
+    <script>
+;(function () {
+  if (window.__rotaGBForcaHTML) return;
+  window.__rotaGBForcaHTML = true;
+
+  const ZONAS = [
+    ["Cidade -> Mercado de Bandim", 225],
+    ["Cidade -> Hotel Emb. América", 200],
+    ["Caracol -> C. Quelelê", 250],
+    ["Centro / Chão de Papel -> Bandim", 250],
+    ["Centro -> Bairro Militar", 250],
+    ["Centro -> Hafia", 300],
+    ["Centro -> Quelelê", 250],
+    ["Centro -> Cuntum", 350],
+    ["Centro -> Antula", 400],
+    ["Centro -> Santa Luzia", 300],
+    ["Centro -> Plack / Penha", 250],
+    ["Centro -> Porto de Bissau", 200],
+    ["Centro -> Aeroporto Osvaldo Vieira", 450],
+    ["Bandim -> Aeroporto Osvaldo Vieira", 400],
+    ["Bandim -> Hafia / Cuntum", 300],
+    ["Bairro Militar -> Antula", 350],
+    ["Hafia -> Santa Luzia / Plack", 300],
+    ["Quelelê -> Mercado de Bandim", 250],
+    ["Antula -> Porto / Centro de Bissau", 400],
+    ["Cuntum -> Aeroporto Osvaldo Vieira", 350]
+  ];
+
+  const MOTORISTAS = [
+    { nome: "Mamadu Baldé", tel: "245955101101", ini: "MB", sub: "Táxi Oficial · Bandim" },
+    { nome: "Ibraima Djaló", tel: "245955202202", ini: "ID", sub: "Táxi Oficial · Hafia" },
+    { nome: "Samba Camará", tel: "245955303303", ini: "SC", sub: "Moto-Táxi · Quelelê" },
+    { nome: "Fodé Sanhá", tel: "245955404404", ini: "FS", sub: "Carro Privado · Aeroporto" },
+    { nome: "Bacar Mané", tel: "245955505505", ini: "BM", sub: "Táxi Oficial · Antula" }
+  ];
+
+  let idx = -1;
+
+  function docs() {
+    const arr = [document];
+    document.querySelectorAll("iframe").forEach((f) => {
+      try { if (f.contentDocument) arr.push(f.contentDocument); } catch (e) {}
+    });
+    return arr;
+  }
+
+  function preencherSelects(d) {
+    d.querySelectorAll("select").forEach((s) => {
+      const t = (s.textContent || "").toLowerCase();
+      if (!t.includes("xof") && !t.includes("bandim") && !t.includes("quelelê")) return;
+      const atual = s.value;
+      const tem = new Set(Array.from(s.options).map((o) => o.textContent.trim()));
+      ZONAS.forEach(([nome, preco]) => {
+        const rotulo = `${nome} (${preco} XOF)`;
+        if (!tem.has(rotulo)) {
+          const opt = d.createElement("option");
+          opt.value = String(preco);
+          opt.textContent = rotulo;
+          s.appendChild(opt);
+        }
+      });
+      if (atual) s.value = atual;
+    });
+  }
+
+  function acharCartao(d) {
+    return Array.from(d.querySelectorAll("div, section, article")).find((el) => {
+      const tx = el.innerText || "";
+      return (tx.includes("Cancelar Viagem") || tx.includes("ROTA-")) &&
+             (tx.includes("Telefone:") || tx.includes("A aguardar atribuição de motorista"));
+    });
+  }
+
+  function aplicarMotorista(d, m) {
+    const c = acharCartao(d);
+    if (!c || !m) return;
+    c.querySelectorAll("*").forEach((el) => {
+      if (el.children.length > 0) return;
+      const tx = (el.textContent || "").trim();
+      if (tx === "AM") el.textContent = m.ini;
+      else if (tx === "A aguardar atribuição de motorista" || tx.startsWith("Motorista:")) el.textContent = m.nome;
+      else if (tx === "PENDENTE" || tx.endsWith("· PENDENTE")) el.textContent = tx.endsWith("· PENDENTE") ? tx.replace("PENDENTE", "ATRIBUÍDO") : "ATRIBUÍDO";
+      else if (tx.startsWith("Telefone:")) el.textContent = `Telefone: ${m.tel}`;
+      else if (tx === "Aguardando aceitação") el.textContent = m.sub;
+    });
+    c.querySelectorAll("a").forEach((a) => {
+      const h = a.getAttribute("href") || "";
+      const tx = (a.textContent || "").toLowerCase();
+      if (h.startsWith("tel:") || tx.includes("ligar")) a.setAttribute("href", `tel:${m.tel}`);
+      else if (h.includes("wa.me") || tx.includes("whatsapp")) a.setAttribute("href", `https://wa.me/${m.tel}`);
+      else if (h.startsWith("sms:") || tx.includes("sms")) a.setAttribute("href", `sms:${m.tel}`);
+    });
+  }
+
+  function criarBotao(d) {
+    const c = acharCartao(d);
+    if (!c || d.getElementById("rgb-btn-trocar-mot")) return;
+    const btn = d.createElement("button");
+    btn.id = "rgb-btn-trocar-mot";
+    btn.type = "button";
+    btn.textContent = "🔄 Mudar de motorista";
+    btn.style.cssText = "width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #0f172a;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;";
+    btn.onclick = () => {
+      idx = (idx + 1) % MOTORISTAS.length;
+      const m = MOTORISTAS[idx];
+      aplicarMotorista(d, m);
+      btn.textContent = `🔄 Mudar de motorista (${m.nome})`;
+    };
+    const cancel = Array.from(c.querySelectorAll("button")).find((b) => (b.textContent || "").toLowerCase().includes("cancelar"));
+    if (cancel && cancel.parentElement) cancel.parentElement.insertBefore(btn, cancel);
+    else c.appendChild(btn);
+  }
+
+  function run() {
+    docs().forEach((d) => {
+      preencherSelects(d);
+      criarBotao(d);
+    });
+  }
+
+  run();
+  setInterval(run, 1000);
+})();
+</script>
 </body>
 </html>
