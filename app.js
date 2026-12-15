@@ -10044,8 +10044,7 @@ function criarElementoImagemFarmacia(farmacia) {
   } else {
     arrancar();
   }
-})
-(function () {
+})(function () {
   if (window.__rotaGbFechoLimpoPedirViagem) return;
   window.__rotaGbFechoLimpoPedirViagem = true;
 
