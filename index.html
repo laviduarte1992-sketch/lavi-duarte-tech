@@ -1732,7 +1732,7 @@ const voosDatasets = [
   aplicarModoAluguer();
 })();
 </script>
-  <script>
+<script>
 ;(function () {
   if (window.__rotaGBTaxiFixoForcado) return;
   window.__rotaGBTaxiFixoForcado = true;
@@ -1761,14 +1761,16 @@ const voosDatasets = [
 
   function aplicarFixoTaxi() {
     var todoTexto = document.body ? (document.body.innerText || "") : "";
-    if (
-      todoTexto.indexOf("Central Táxis Bissau") === -1 &&
-      todoTexto.indexOf("Táxi Oficial ROTA GB") === -1
-    ) {
-      return;
-    }
+    var ehModalTaxi =
+      todoTexto.indexOf("Central Táxis Bissau") !== -1 ||
+      todoTexto.indexOf("Táxi Oficial ROTA GB") !== -1 ||
+      todoTexto.indexOf("Trip / Táxi & Moto ROTA GB") !== -1;
 
+    if (!ehModalTaxi) return;
+
+    var atualPadrao = OPCOES_TAXI[0];
     var selects = document.querySelectorAll("select");
+
     for (var i = 0; i < selects.length; i++) {
       var sel = selects[i];
       if (sel.id === "routeSelect") continue;
@@ -1800,8 +1802,7 @@ const voosDatasets = [
         sel.selectedIndex = 0;
       }
 
-      var atual = OPCOES_TAXI[sel.selectedIndex] || OPCOES_TAXI[0];
-      atualizarTituloTaxi(atual.texto);
+      atualPadrao = OPCOES_TAXI[sel.selectedIndex] || OPCOES_TAXI[0];
 
       var inputs = document.querySelectorAll("input[type='text'], input:not([type])");
       for (var r = 0; r < inputs.length; r++) {
@@ -1811,7 +1812,7 @@ const voosDatasets = [
           val.indexOf("Aeroporto") !== -1 ||
           val.indexOf("Táxi") !== -1
         ) {
-          inputs[r].value = atual.texto;
+          inputs[r].value = atualPadrao.texto;
         }
       }
 
@@ -1820,15 +1821,18 @@ const voosDatasets = [
         var txtBtn = (btns[b].textContent || "").trim();
         if (txtBtn.indexOf("Confirmar") !== -1 && txtBtn.indexOf("Pagar") !== -1) {
           btns[b].textContent =
-            "Confirmar Diária · " + atual.valor.toLocaleString("pt-PT") + " XOF";
+            "Confirmar Diária · " + atualPadrao.valor.toLocaleString("pt-PT") + " XOF";
         }
       }
     }
+
+    atualizarTituloTaxi(atualPadrao.texto);
   }
 
   document.addEventListener("click", function () {
     setTimeout(aplicarFixoTaxi, 100);
     setTimeout(aplicarFixoTaxi, 350);
+    setTimeout(aplicarFixoTaxi, 700);
   });
 
   document.addEventListener("change", function () {
