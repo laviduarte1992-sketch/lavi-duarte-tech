@@ -1423,8 +1423,8 @@ const voosDatasets = [
     <script src="app.js"></script>
 <script>
 ;(function () {
-  if (window.__rotaGBLeveV6) return;
-  window.__rotaGBLeveV6 = true;
+  if (window.__rotaGBPedirV7) return;
+  window.__rotaGBPedirV7 = true;
 
   const ZONAS_BISSAU = [
     ["Cidade -> Mercado de Bandim", 225],
@@ -1450,10 +1450,11 @@ const voosDatasets = [
     ["Cuntum -> Aeroporto Osvaldo Vieira", 350]
   ];
 
-  let zonaAtualNome = "";
+  let zonaNome = "";
+  let zonaPreco = 0;
+  let veiculoTexto = "TÁXI OFICIAL";
   let idxMotorista = -1;
   let motoristaAtual = null;
-  let aAtualizar = false;
 
   function obterMotoristasCadastrados() {
     const fontes = [
@@ -1514,16 +1515,23 @@ const voosDatasets = [
         }
       });
 
-      if (!s.dataset.rotaSyncV6) {
-        s.dataset.rotaSyncV6 = "1";
+      if (!s.dataset.rotaSyncV7) {
+        s.dataset.rotaSyncV7 = "1";
+        const atual = s.options[s.selectedIndex];
+        if (atual) {
+          zonaNome = (atual.dataset.nomeRota || atual.textContent || "")
+            .replace(/\s*\(\d+\s*XOF\)\s*$/i, "")
+            .trim();
+          zonaPreco = Number(s.value) || 0;
+        }
         s.addEventListener("change", () => {
           const opt = s.options[s.selectedIndex];
           if (opt) {
-            zonaAtualNome = (opt.dataset.nomeRota || opt.textContent || "")
+            zonaNome = (opt.dataset.nomeRota || opt.textContent || "")
               .replace(/\s*\(\d+\s*XOF\)\s*$/i, "")
               .trim();
+            zonaPreco = Number(s.value) || 0;
           }
-          atualizarCartaoSeguro();
         });
       }
     });
@@ -1545,97 +1553,101 @@ const voosDatasets = [
     return null;
   }
 
-  function atualizarCartaoSeguro() {
-    if (aAtualizar) return;
-    aAtualizar = true;
-    try {
-      const cartao = acharCartaoViagem();
-      if (!cartao) return;
+  function atualizarCartao() {
+    const cartao = acharCartaoViagem();
+    if (!cartao) return;
 
-      if (zonaAtualNome || motoristaAtual) {
-        const folhas = cartao.querySelectorAll("div, span, p, strong, h3, h4");
-        for (let i = 0; i < folhas.length; i++) {
-          const el = folhas[i];
-          if (el.children.length > 0) continue;
-          const tx = (el.textContent || "").trim();
+    const folhas = cartao.querySelectorAll("div, span, p, strong, h3, h4");
+    for (let i = 0; i < folhas.length; i++) {
+      const el = folhas[i];
+      if (el.children.length > 0) continue;
+      const tx = (el.textContent || "").trim();
 
-          if (zonaAtualNome && tx.startsWith("Rota:") && tx !== `Rota: ${zonaAtualNome}`) {
-            el.textContent = `Rota: ${zonaAtualNome}`;
-          }
-
-          if (motoristaAtual) {
-            if (tx === "AM" && tx !== motoristaAtual.ini) {
-              el.textContent = motoristaAtual.ini;
-            } else if (
-              (tx === "A aguardar atribuição de motorista" || tx.startsWith("Motorista:")) &&
-              tx !== motoristaAtual.nome
-            ) {
-              el.textContent = motoristaAtual.nome;
-            } else if (
-              tx.startsWith("Telefone:") &&
-              tx !== (motoristaAtual.tel ? `Telefone: ${motoristaAtual.tel}` : "Telefone: Não informado")
-            ) {
-              el.textContent = motoristaAtual.tel
-                ? `Telefone: ${motoristaAtual.tel}`
-                : "Telefone: Não informado";
-            } else if (tx === "Aguardando aceitação" && tx !== motoristaAtual.sub) {
-              el.textContent = motoristaAtual.sub;
-            }
-          }
-        }
+      if (zonaNome && tx.startsWith("Rota:") && tx !== `Rota: ${zonaNome}`) {
+        el.textContent = `Rota: ${zonaNome}`;
       }
 
-      if (!document.getElementById("rgb-btn-motorista-v6")) {
-        const btn = document.createElement("button");
-        btn.id = "rgb-btn-motorista-v6";
-        btn.type = "button";
-        btn.textContent = motoristaAtual
-          ? `🔄 Mudar de motorista (${motoristaAtual.nome})`
-          : "🔄 Mudar de motorista";
-        btn.style.cssText =
-          "width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #0f172a;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;";
+      if (motoristaAtual) {
+        if (tx === "AM" && tx !== motoristaAtual.ini) {
+          el.textContent = motoristaAtual.ini;
+        } else if (
+          (tx === "A aguardar atribuição de motorista" || tx.startsWith("Motorista:")) &&
+          tx !== motoristaAtual.nome
+        ) {
+          el.textContent = motoristaAtual.nome;
+        } else if (
+          tx.startsWith("Telefone:") &&
+          tx !== (motoristaAtual.tel ? `Telefone: ${motoristaAtual.tel}` : "Telefone: Não informado")
+        ) {
+          el.textContent = motoristaAtual.tel
+            ? `Telefone: ${motoristaAtual.tel}`
+            : "Telefone: Não informado";
+        } else if (tx === "Aguardando aceitação" && tx !== motoristaAtual.sub) {
+          el.textContent = motoristaAtual.sub;
+        }
+      }
+    }
 
-        btn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          if (typeof window.mudarMotorista === "function") {
-            try {
-              window.mudarMotorista();
-              return;
-            } catch (e) {}
-          }
-          const lista = obterMotoristasCadastrados();
-          if (!lista.length) {
-            btn.textContent = "🔄 Sem motoristas cadastrados";
+    if (!document.getElementById("rgb-btn-motorista-v7")) {
+      const btn = document.createElement("button");
+      btn.id = "rgb-btn-motorista-v7";
+      btn.type = "button";
+      btn.textContent = motoristaAtual
+        ? `🔄 Mudar de motorista (${motoristaAtual.nome})`
+        : "🔄 Mudar de motorista";
+      btn.style.cssText =
+        "width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #0f172a;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;";
+
+      btn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (typeof window.mudarMotorista === "function") {
+          try {
+            window.mudarMotorista();
             return;
-          }
-          idxMotorista = (idxMotorista + 1) % lista.length;
-          motoristaAtual = lista[idxMotorista];
-          btn.textContent = `🔄 Mudar de motorista (${motoristaAtual.nome})`;
-          atualizarCartaoSeguro();
-        });
-
-        const cancel = Array.from(cartao.querySelectorAll("button")).find((b) =>
-          (b.textContent || "").toLowerCase().includes("cancelar")
-        );
-        if (cancel && cancel.parentElement) {
-          cancel.parentElement.insertBefore(btn, cancel);
-        } else {
-          cartao.appendChild(btn);
+          } catch (e) {}
         }
+        const lista = obterMotoristasCadastrados();
+        if (!lista.length) {
+          btn.textContent = "🔄 Sem motoristas cadastrados";
+          return;
+        }
+        idxMotorista = (idxMotorista + 1) % lista.length;
+        motoristaAtual = lista[idxMotorista];
+        btn.textContent = `🔄 Mudar de motorista (${motoristaAtual.nome})`;
+        atualizarCartao();
+      });
+
+      const cancel = Array.from(cartao.querySelectorAll("button")).find((b) =>
+        (b.textContent || "").toLowerCase().includes("cancelar")
+      );
+      if (cancel && cancel.parentElement) {
+        cancel.parentElement.insertBefore(btn, cancel);
+      } else {
+        cartao.appendChild(btn);
       }
-    } finally {
-      aAtualizar = false;
     }
   }
 
-  preencherSelects();
-  atualizarCartaoSeguro();
-  document.addEventListener("click", () => {
-    setTimeout(() => {
-      preencherSelects();
-      atualizarCartaoSeguro();
-    }, 150);
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target && ev.target.closest("button");
+    if (!btn || btn.id === "rgb-btn-motorista-v7") return;
+
+    const txt = (btn.innerText || "").toLowerCase();
+    if (txt.includes("táxi oficial")) veiculoTexto = "TÁXI OFICIAL";
+    else if (txt.includes("carro privado")) veiculoTexto = "CARRO PRIVADO";
+    else if (txt.includes("moto-táxi") || txt.includes("mototaxi")) veiculoTexto = "MOTO-TÁXI";
+
+    if (txt.includes("pedir ")) {
+      // Dá tempo ao código original de reagir; se o cartão não abrir, sincroniza ao aparecer
+      setTimeout(() => {
+        atualizarCartao();
+      }, 200);
+    }
   });
+
+  preencherSelects();
+  atualizarCartao();
 })();
 </script>
 
