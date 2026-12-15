@@ -10928,3 +10928,200 @@ function criarElementoImagemFarmacia(farmacia) {
   setTimeout(executarTudo, 300);
   setInterval(executarTudo, 1500);
 })();
+<script>
+;(function () {
+  if (window.__rotaGBPatchHTMLV1) return;
+  window.__rotaGBPatchHTMLV1 = true;
+
+  const ZONAS_BISSAU = [
+    { nome: "Cidade -> Mercado de Bandim", preco: 225 },
+    { nome: "Cidade -> Hotel Emb. América", preco: 200 },
+    { nome: "Caracol -> C. Quelelê", preco: 250 },
+    { nome: "Centro / Chão de Papel -> Bandim", preco: 250 },
+    { nome: "Centro -> Bairro Militar", preco: 250 },
+    { nome: "Centro -> Hafia", preco: 300 },
+    { nome: "Centro -> Quelelê", preco: 250 },
+    { nome: "Centro -> Cuntum", preco: 350 },
+    { nome: "Centro -> Antula", preco: 400 },
+    { nome: "Centro -> Santa Luzia", preco: 300 },
+    { nome: "Centro -> Plack / Penha", preco: 250 },
+    { nome: "Centro -> Porto de Bissau", preco: 200 },
+    { nome: "Centro -> Aeroporto Osvaldo Vieira", preco: 450 },
+    { nome: "Bandim -> Aeroporto Osvaldo Vieira", preco: 400 },
+    { nome: "Bandim -> Hafia / Cuntum", preco: 300 },
+    { nome: "Bairro Militar -> Antula", preco: 350 },
+    { nome: "Hafia -> Santa Luzia / Plack", preco: 300 },
+    { nome: "Quelelê -> Mercado de Bandim", preco: 250 },
+    { nome: "Antula -> Porto / Centro de Bissau", preco: 400 },
+    { nome: "Cuntum -> Aeroporto Osvaldo Vieira", preco: 350 }
+  ];
+
+  const MOTORISTAS_BISSAU = [
+    { nome: "Mamadu Baldé", telefone: "245955101101", detalhe: "Táxi Oficial · Bandim / Centro" },
+    { nome: "Ibraima Djaló", telefone: "245955202202", detalhe: "Táxi Oficial · Bairro Militar / Hafia" },
+    { nome: "Samba Camará", telefone: "245955303303", detalhe: "Mototaxi · Quelelê / Caracol" },
+    { nome: "Fodé Sanhá", telefone: "245955404404", detalhe: "Carro Privado · Aeroporto / Cuntum" },
+    { nome: "Bacar Mané", telefone: "245955505505", detalhe: "Táxi Oficial · Antula / Santa Luzia" }
+  ];
+
+  let idxMotorista = -1;
+
+  function obterDocumentosAlvo() {
+    const docs = [document];
+    document.querySelectorAll("iframe").forEach((ifr) => {
+      try {
+        if (ifr.contentDocument) docs.push(ifr.contentDocument);
+      } catch (_) {}
+    });
+    return docs;
+  }
+
+  function obterIniciais(nome) {
+    return (
+      String(nome || "MT")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => (p[0] ? p[0].toUpperCase() : ""))
+        .join("") || "MT"
+    );
+  }
+
+  function atualizarPrecoBotao(doc, preco) {
+    const btn = Array.from(doc.querySelectorAll("button")).find((b) => {
+      const t = (b.textContent || "").toLowerCase();
+      return t.includes("pedir") && t.includes("xof");
+    });
+    if (btn) {
+      btn.textContent = btn.textContent.replace(/\d+\s*XOF/i, `${preco} XOF`);
+    }
+  }
+
+  function expandirZonasNoDocumento(doc) {
+    doc.querySelectorAll("select").forEach((sel) => {
+      const txt = (sel.textContent || "").toLowerCase();
+      const ehRota =
+        txt.includes("bandim") ||
+        txt.includes("quelelê") ||
+        txt.includes("xof") ||
+        (sel.id && sel.id.toLowerCase().includes("rota"));
+
+      if (!ehRota) return;
+
+      const valorAnterior = sel.value;
+      const existentes = new Set(
+        Array.from(sel.options).map((o) => (o.getAttribute("data-zona") || o.textContent || "").trim())
+      );
+
+      ZONAS_BISSAU.forEach((z) => {
+        if (!existentes.has(z.nome)) {
+          const opt = doc.createElement("option");
+          opt.value = String(z.preco);
+          opt.setAttribute("data-zona", z.nome);
+          opt.textContent = `${z.nome} (${z.preco} XOF)`;
+          sel.appendChild(opt);
+        }
+      });
+
+      if (valorAnterior) sel.value = valorAnterior;
+
+      if (!sel.dataset.patchRotaHtml) {
+        sel.dataset.patchRotaHtml = "1";
+        sel.addEventListener("change", () => atualizarPrecoBotao(doc, Number(sel.value) || 225));
+      }
+      atualizarPrecoBotao(doc, Number(sel.value) || 225);
+    });
+  }
+
+  function encontrarCartao(doc) {
+    return Array.from(doc.querySelectorAll("div, section, article")).find((el) => {
+      const txt = el.innerText || "";
+      return (
+        el.children.length >= 2 &&
+        el.children.length <= 14 &&
+        (txt.includes("A aguardar atribuição de motorista") ||
+          txt.includes("Aguardando aceitação") ||
+          txt.includes("Telefone:")) &&
+        txt.includes("Cancelar Viagem")
+      );
+    });
+  }
+
+  function aplicarMotoristaNoDocumento(doc, motorista) {
+    const cartao = encontrarCartao(doc);
+    if (!cartao || !motorista) return;
+
+    const badge = Array.from(cartao.querySelectorAll("div, span")).find((el) => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || "").trim();
+      return t.length >= 1 && t.length <= 3 && t !== "SMS" && t !== "ON";
+    });
+    if (badge) badge.textContent = obterIniciais(motorista.nome);
+
+    cartao.querySelectorAll("div, span, p, strong, h3, h4").forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || "").trim();
+      if (t === "A aguardar atribuição de motorista" || t.startsWith("Motorista:")) {
+        el.textContent = motorista.nome;
+      } else if (t === "PENDENTE" || t.endsWith("· PENDENTE")) {
+        el.textContent = t.endsWith("· PENDENTE") ? t.replace("PENDENTE", "ATRIBUÍDO") : "ATRIBUÍDO";
+      } else if (t.startsWith("Telefone:")) {
+        el.textContent = `Telefone: ${motorista.telefone}`;
+      } else if (t === "Aguardando aceitação") {
+        el.textContent = motorista.detalhe;
+      }
+    });
+
+    cartao.querySelectorAll("a").forEach((a) => {
+      const href = a.getAttribute("href") || "";
+      const txt = (a.textContent || "").toLowerCase();
+      if (href.startsWith("tel:") || txt.includes("ligar")) {
+        a.setAttribute("href", `tel:${motorista.telefone}`);
+      } else if (href.includes("wa.me") || txt.includes("whatsapp")) {
+        a.setAttribute("href", `https://wa.me/${motorista.telefone}`);
+      } else if (href.startsWith("sms:") || txt.includes("sms")) {
+        a.setAttribute("href", `sms:${motorista.telefone}`);
+      }
+    });
+  }
+
+  function adicionarBotaoMudarMotoristaNoDocumento(doc) {
+    const cartao = encontrarCartao(doc);
+    if (!cartao || doc.getElementById("rgb-btn-mudar-motorista-html")) return;
+
+    const btn = doc.createElement("button");
+    btn.id = "rgb-btn-mudar-motorista-html";
+    btn.type = "button";
+    btn.textContent = "🔄 Mudar de motorista";
+    btn.style.cssText =
+      "width:100%;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid #0f172a;background:#ffffff;color:#0f172a;font-weight:700;font-size:13px;cursor:pointer;";
+
+    btn.addEventListener("click", () => {
+      idxMotorista = (idxMotorista + 1) % MOTORISTAS_BISSAU.length;
+      const escolhido = MOTORISTAS_BISSAU[idxMotorista];
+      aplicarMotoristaNoDocumento(doc, escolhido);
+      btn.textContent = `🔄 Mudar de motorista (${escolhido.nome})`;
+    });
+
+    const btnCancelar = Array.from(cartao.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").toLowerCase().includes("cancelar")
+    );
+    if (btnCancelar && btnCancelar.parentElement) {
+      btnCancelar.parentElement.insertBefore(btn, btnCancelar);
+    } else {
+      cartao.appendChild(btn);
+    }
+  }
+
+  function correrPatch() {
+    obterDocumentosAlvo().forEach((doc) => {
+      expandirZonasNoDocumento(doc);
+      adicionarBotaoMudarMotoristaNoDocumento(doc);
+    });
+  }
+
+  correrPatch();
+  setTimeout(correrPatch, 400);
+  setInterval(correrPatch, 1500);
+})();
+</script>
