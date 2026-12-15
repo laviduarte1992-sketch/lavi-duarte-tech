@@ -1423,75 +1423,48 @@ const voosDatasets = [
     <script src="app.js"></script>
 <script>
 ;(function () {
-  if (window.__rotaGBLeituraDireta) return;
-  window.__rotaGBLeituraDireta = true;
+  if (window.__rotaGBLimpo) return;
+  window.__rotaGBLimpo = true;
 
-  var rotaAtual = "";
   var precoBase = 225;
-  var veiculoAtual = "Táxi Oficial";
+  var rotaNome = "";
+  var veiculo = "Táxi Oficial";
   var idxMot = -1;
   var motAtual = null;
 
-  function calcularPreco(base, veic) {
+  function calcPreco(base, tipo) {
     var b = Number(base) || 225;
-    var v = String(veic || "").toLowerCase();
-    if (v.indexOf("privado") !== -1) return Math.round(b * 1.3);
-    if (v.indexOf("moto") !== -1) return Math.round(b * 0.7);
+    var t = String(tipo || "").toLowerCase();
+    if (t.indexOf("privado") !== -1) return Math.round(b * 1.3);
+    if (t.indexOf("moto") !== -1) return Math.round(b * 0.7);
     return b;
   }
 
-  function atualizarPrecosTela() {
-    var pTaxi = calcularPreco(precoBase, "Táxi Oficial");
-    var pPrivado = calcularPreco(precoBase, "Carro Privado");
-    var pMoto = calcularPreco(precoBase, "Moto-Táxi");
-    var pAtual = calcularPreco(precoBase, veiculoAtual);
-
-    var cards = document.querySelectorAll("div, button, article, label");
-    for (var i = 0; i < cards.length; i++) {
-      var el = cards[i];
-      if (el.children.length > 5) continue;
-      var tx = (el.innerText || "").toLowerCase();
-      if (tx.indexOf("xof") === -1) continue;
-
-      var alvo = null;
-      if (tx.indexOf("táxi oficial") !== -1) alvo = pTaxi;
-      else if (tx.indexOf("carro privado") !== -1) alvo = pPrivado;
-      else if (tx.indexOf("moto-táxi") !== -1 || tx.indexOf("mototaxi") !== -1) alvo = pMoto;
-
-      if (alvo !== null) {
-        var filhos = el.querySelectorAll("*");
-        for (var j = 0; j < filhos.length; j++) {
-          if (filhos[j].children.length === 0 && /\d+\s*XOF/i.test(filhos[j].textContent || "")) {
-            filhos[j].textContent = alvo + " XOF";
-          }
-        }
-      }
-    }
-
+  function atualizarBotaoPedir() {
+    var total = calcPreco(precoBase, veiculo);
     var btns = document.querySelectorAll("button");
-    for (var b = 0; b < btns.length; b++) {
-      var btn = btns[b];
-      if (btn.id === "rgb-btn-mot-direto") continue;
-      var txt = (btn.textContent || "").trim();
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.id === "rgb-btn-mot") continue;
+      var txt = (b.textContent || "").trim();
       if (/^pedir\s+/i.test(txt)) {
-        btn.textContent = "Pedir " + veiculoAtual + " · " + pAtual + " XOF";
+        b.textContent = "Pedir " + veiculo + " · " + total + " XOF";
       }
     }
   }
 
-  function lerRouteSelect() {
+  function lerRota() {
     var sel = document.getElementById("routeSelect");
     if (!sel) return;
     var opt = sel.options[sel.selectedIndex];
     if (!opt) return;
-
-    rotaAtual = (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
     precoBase = Number(sel.value) || 225;
-    atualizarPrecosTela();
+    rotaNome = (opt.textContent || "").replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
+    atualizarBotaoPedir();
     atualizarCartao();
   }
 
-  function listarMotoristasReais() {
+  function getMotoristasReais() {
     var fontes = [
       window.MOTORISTAS_CADASTRADOS,
       window.motoristasCadastrados,
@@ -1500,52 +1473,20 @@ const voosDatasets = [
       window.drivers
     ];
     for (var i = 0; i < fontes.length; i++) {
-      var arr = fontes[i];
-      if (Array.isArray(arr) && arr.length > 0) {
-        var out = [];
-        for (var j = 0; j < arr.length; j++) {
-          var item = arr[j];
-          if (typeof item === "string" && item.trim()) {
-            out.push({
-              nome: item.trim(),
-              tel: "",
-              ini: item.trim().slice(0, 2).toUpperCase(),
-              sub: "Motorista cadastrado"
-            });
-          } else if (item && typeof item === "object") {
-            var n = (item.nome || item.name || item.full_name || "").trim();
-            if (n) {
-              out.push({
-                nome: n,
-                tel: String(item.telefone || item.phone || item.tel || item.whatsapp || "").trim(),
-                ini:
-                  (item.ini && String(item.ini).trim()) ||
-                  n
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map(function (p) {
-                      return p[0] ? p[0].toUpperCase() : "";
-                    })
-                    .join("") ||
-                  "M" + (j + 1),
-                sub: (item.sub || item.detalhe || item.veiculo || item.zona || "Motorista cadastrado").trim()
-              });
-            }
-          }
-        }
-        if (out.length > 0) return out;
+      if (Array.isArray(fontes[i]) && fontes[i].length > 0) {
+        return fontes[i];
       }
     }
     return [];
   }
 
   function atualizarCartao() {
-    var blocos = document.querySelectorAll("div, section, article");
+    var blocos = document.querySelectorAll("div, section");
     var cartao = null;
     for (var i = 0; i < blocos.length; i++) {
       var tx = blocos[i].innerText || "";
       if (
-        blocos[i].children.length <= 25 &&
+        blocos[i].children.length <= 20 &&
         (tx.indexOf("Cancelar Viagem") !== -1 || tx.indexOf("ROTA-") !== -1) &&
         (tx.indexOf("Telefone:") !== -1 || tx.indexOf("A aguardar atribuição de motorista") !== -1)
       ) {
@@ -1555,103 +1496,72 @@ const voosDatasets = [
     }
     if (!cartao) return;
 
-    var folhas = cartao.querySelectorAll("div, span, p, strong, h3, h4");
+    var folhas = cartao.querySelectorAll("div, span, p, strong");
     for (var f = 0; f < folhas.length; f++) {
       var el = folhas[f];
       if (el.children.length > 0) continue;
       var t = (el.textContent || "").trim();
-
-      if (rotaAtual && t.indexOf("Rota:") === 0 && t !== "Rota: " + rotaAtual) {
-        el.textContent = "Rota: " + rotaAtual;
+      if (rotaNome && t.indexOf("Rota:") === 0) {
+        el.textContent = "Rota: " + rotaNome;
       }
-
       if (motAtual) {
-        if (t === "AM" && t !== motAtual.ini) el.textContent = motAtual.ini;
-        else if (
-          (t === "A aguardar atribuição de motorista" || t.indexOf("Motorista:") === 0) &&
-          t !== motAtual.nome
-        ) {
-          el.textContent = motAtual.nome;
+        var nomeMot = typeof motAtual === "string" ? motAtual : (motAtual.nome || motAtual.name || "");
+        var telMot = typeof motAtual === "object" ? (motAtual.telefone || motAtual.phone || motAtual.tel || "") : "";
+        if (nomeMot && (t === "A aguardar atribuição de motorista" || t.indexOf("Motorista:") === 0)) {
+          el.textContent = nomeMot;
         } else if (t.indexOf("Telefone:") === 0) {
-          var telTxt = motAtual.tel ? "Telefone: " + motAtual.tel : "Telefone: Não informado";
-          if (t !== telTxt) el.textContent = telTxt;
-        } else if (t === "Aguardando aceitação" && t !== motAtual.sub) {
-          el.textContent = motAtual.sub;
+          el.textContent = telMot ? "Telefone: " + telMot : "Telefone: Não informado";
         }
       }
     }
 
-    if (!document.getElementById("rgb-btn-mot-direto")) {
+    if (!document.getElementById("rgb-btn-mot")) {
       var btn = document.createElement("button");
-      btn.id = "rgb-btn-mot-direto";
+      btn.id = "rgb-btn-mot";
       btn.type = "button";
-      btn.textContent = motAtual ? "🔄 Mudar de motorista (" + motAtual.nome + ")" : "🔄 Mudar de motorista";
+      btn.textContent = "🔄 Mudar de motorista";
       btn.style.cssText =
         "width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #0f172a;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;";
-
       btn.addEventListener("click", function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        if (typeof window.mudarMotorista === "function") {
-          try {
-            window.mudarMotorista();
-            atualizarCartao();
-            return;
-          } catch (e) {}
-        }
-        var real = listarMotoristasReais();
-        if (!real.length) {
+        var lista = getMotoristasReais();
+        if (!lista.length) {
           btn.textContent = "🔄 Sem motoristas cadastrados";
           return;
         }
-        idxMot = (idxMot + 1) % real.length;
-        motAtual = real[idxMot];
-        btn.textContent = "🔄 Mudar de motorista (" + motAtual.nome + ")";
+        idxMot = (idxMot + 1) % lista.length;
+        motAtual = lista[idxMot];
+        var labelNome = typeof motAtual === "string" ? motAtual : (motAtual.nome || motAtual.name || "Motorista");
+        btn.textContent = "🔄 Mudar de motorista (" + labelNome + ")";
         atualizarCartao();
       });
-
-      var cancelBtn = null;
-      var allBtns = cartao.querySelectorAll("button");
-      for (var c = 0; c < allBtns.length; c++) {
-        if ((allBtns[c].textContent || "").toLowerCase().indexOf("cancelar") !== -1) {
-          cancelBtn = allBtns[c];
-          break;
-        }
-      }
-      if (cancelBtn && cancelBtn.parentElement) {
-        cancelBtn.parentElement.insertBefore(btn, cancelBtn);
-      } else {
-        cartao.appendChild(btn);
-      }
+      cartao.appendChild(btn);
     }
   }
 
   var sel = document.getElementById("routeSelect");
-  if (sel) {
-    sel.addEventListener("change", lerRouteSelect);
-  }
+  if (sel) sel.addEventListener("change", lerRota);
 
   document.addEventListener("click", function (ev) {
-    var alvo = ev.target && ev.target.closest ? ev.target.closest("button, div, article") : null;
-    if (!alvo || alvo.id === "rgb-btn-mot-direto") return;
+    var alvo = ev.target && ev.target.closest ? ev.target.closest("button, div") : null;
+    if (!alvo || alvo.id === "rgb-btn-mot") return;
     var low = (alvo.innerText || "").toLowerCase();
     if (low.indexOf("táxi oficial") !== -1) {
-      veiculoAtual = "Táxi Oficial";
-      atualizarPrecosTela();
+      veiculo = "Táxi Oficial";
+      atualizarBotaoPedir();
     } else if (low.indexOf("carro privado") !== -1) {
-      veiculoAtual = "Carro Privado";
-      atualizarPrecosTela();
+      veiculo = "Carro Privado";
+      atualizarBotaoPedir();
     } else if (low.indexOf("moto-táxi") !== -1 || low.indexOf("mototaxi") !== -1) {
-      veiculoAtual = "Moto-Táxi";
-      atualizarPrecosTela();
-    }
-
-    if (/pedir\s+/i.test(alvo.innerText || "")) {
+      veiculo = "Moto-Táxi";
+      atualizarBotaoPedir();
+    } else if (/^pedir\s+/i.test((alvo.textContent || "").trim())) {
       setTimeout(atualizarCartao, 200);
     }
   });
 
-  lerRouteSelect();
+  lerRota();
 })();
 </script>
 </body>
