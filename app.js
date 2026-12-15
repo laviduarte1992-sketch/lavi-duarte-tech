@@ -10485,3 +10485,216 @@ function criarElementoImagemFarmacia(farmacia) {
     if (ultimoPedido) sincronizarCartaoPedido(ultimoPedido);
   }, 2000);
 })();
+/* === EXPANSÃO DE TODAS AS ZONAS DE BISSAU & MUDAR DE MOTORISTA === */
+(function () {
+  if (window.__rotaGBZonasEMotoristaV1) return;
+  window.__rotaGBZonasEMotoristaV1 = true;
+
+  const ZONAS_BISSAU_COMPLETAS = [
+    { nome: "Cidade -> Mercado de Bandim", baseXOF: 225 },
+    { nome: "Cidade -> Hotel Emb. América", baseXOF: 200 },
+    { nome: "Caracol -> C. Quelelê", baseXOF: 250 },
+    { nome: "Centro / Chão de Papel -> Bandim", baseXOF: 250 },
+    { nome: "Centro -> Bairro Militar", baseXOF: 250 },
+    { nome: "Centro -> Hafia", baseXOF: 300 },
+    { nome: "Centro -> Quelelê", baseXOF: 250 },
+    { nome: "Centro -> Cuntum", baseXOF: 350 },
+    { nome: "Centro -> Antula", baseXOF: 400 },
+    { nome: "Centro -> Santa Luzia", baseXOF: 300 },
+    { nome: "Centro -> Plack / Penha", baseXOF: 250 },
+    { nome: "Centro -> Porto de Bissau", baseXOF: 200 },
+    { nome: "Centro -> Aeroporto Osvaldo Vieira", baseXOF: 450 },
+    { nome: "Bandim -> Aeroporto Osvaldo Vieira", baseXOF: 400 },
+    { nome: "Bandim -> Hafia / Cuntum", baseXOF: 300 },
+    { nome: "Bairro Militar -> Antula", baseXOF: 350 },
+    { nome: "Hafia -> Santa Luzia / Plack", baseXOF: 300 },
+    { nome: "Quelelê -> Mercado de Bandim", baseXOF: 250 },
+    { nome: "Antula -> Porto / Centro de Bissau", baseXOF: 400 },
+    { nome: "Cuntum -> Aeroporto Osvaldo Vieira", baseXOF: 350 }
+  ];
+
+  const MOTORISTAS_BISSAU_DISPONIVEIS = [
+    { nome: "Mamadu Baldé", telefone: "245955101101", veiculo: "Táxi Oficial", zona: "Bandim / Centro" },
+    { nome: "Ibraima Djaló", telefone: "245955202202", veiculo: "Táxi Oficial", zona: "Bairro Militar / Hafia" },
+    { nome: "Samba Camará", telefone: "245955303303", veiculo: "Mototaxi / Toca-Toca", zona: "Quelelê / Caracol" },
+    { nome: "Fodé Sanhá", telefone: "245955404404", veiculo: "Carro Privado", zona: "Aeroporto / Cuntum" },
+    { nome: "Bacar Mané", telefone: "245955505505", veiculo: "Táxi Oficial", zona: "Antula / Santa Luzia" }
+  ];
+
+  let indiceMotoristaAtual = -1;
+
+  function preencherTodasAsZonasNosSelects() {
+    const selects = Array.from(document.querySelectorAll("select"));
+    selects.forEach((sel) => {
+      const textoSel = (sel.innerText || sel.textContent || "").toLowerCase();
+      const temRotas =
+        textoSel.includes("bandim") ||
+        textoSel.includes("quelelê") ||
+        textoSel.includes("xof") ||
+        sel.id?.toLowerCase().includes("rota") ||
+        sel.name?.toLowerCase().includes("rota");
+
+      if (!temRotas) return;
+
+      const valorAnterior = sel.value;
+      const existente = new Set(
+        Array.from(sel.options).map((o) => (o.getAttribute("data-nome") || o.textContent || "").trim())
+      );
+
+      ZONAS_BISSAU_COMPLETAS.forEach((z) => {
+        if (!existente.has(z.nome)) {
+          const opt = document.createElement("option");
+          opt.value = String(z.baseXOF);
+          opt.setAttribute("data-nome", z.nome);
+          opt.textContent = `${z.nome} (${z.baseXOF} XOF)`;
+          sel.appendChild(opt);
+        }
+      });
+
+      if (valorAnterior) {
+        sel.value = valorAnterior;
+      }
+    });
+  }
+
+  function obterIniciais(nome) {
+    return String(nome || "MT")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || "")
+      .join("") || "MT";
+  }
+
+  async function sincronizarMotoristaSupabase(motorista) {
+    const url = window.ROTAGB_SUPABASE_URL;
+    const key = window.ROTAGB_SUPABASE_ANON_KEY;
+    const codigo =
+      window.codigoViagemAtual ||
+      window.ultimoCodigoViagem ||
+      document.querySelector("[data-codigo-viagem]")?.getAttribute("data-codigo-viagem");
+
+    if (!url || !key || !codigo) return;
+
+    try {
+      const base = url.replace(/\/+$/, "");
+      await fetch(`${base}/rest/v1/viagens_rotagb?codigo_viagem=eq.${encodeURIComponent(codigo)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify({
+          motorista_nome: motorista.nome,
+          motorista_telefone: motorista.telefone,
+          status: "ATRIBUIDO"
+        })
+      });
+    } catch (_) {}
+  }
+
+  function aplicarMotoristaNoCartao(motorista) {
+    if (!motorista) return;
+
+    const candidatos = Array.from(document.querySelectorAll("div, section, article"));
+    const cartao = candidatos.find((el) => {
+      const txt = el.innerText || "";
+      return (
+        (txt.includes("A aguardar atribuição de motorista") ||
+          txt.includes("Aguardando aceitação") ||
+          txt.includes("Cancelar Viagem")) &&
+        txt.length < 900
+      );
+    });
+
+    if (!cartao) return;
+
+    // Atualiza iniciais (ex.: AM -> MB)
+    const badge = Array.from(cartao.querySelectorAll("div, span")).find((el) => {
+      const t = (el.textContent || "").trim();
+      return t.length >= 1 && t.length <= 3 && el.children.length === 0 && !["SMS"].includes(t);
+    });
+    if (badge) badge.textContent = obterIniciais(motorista.nome);
+
+    // Atualiza título do motorista e estado
+    Array.from(cartao.querySelectorAll("div, span, p, strong, h3, h4")).forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || "").trim();
+      if (t.includes("A aguardar atribuição de motorista") || t.startsWith("Motorista:")) {
+        el.textContent = motorista.nome;
+      } else if (t === "PENDENTE" || t.includes("· PENDENTE")) {
+        el.textContent = t.includes("·") ? t.replace("PENDENTE", "ATRIBUÍDO") : "ATRIBUÍDO";
+      } else if (t.startsWith("Telefone:")) {
+        el.textContent = `Telefone: ${motorista.telefone}`;
+      } else if (t === "Aguardando aceitação") {
+        el.textContent = `${motorista.veiculo} · ${motorista.zona}`;
+      }
+    });
+
+    // Atualiza ligações de Ligar, WhatsApp e SMS
+    const links = Array.from(cartao.querySelectorAll("a"));
+    links.forEach((a) => {
+      const href = a.getAttribute("href") || "";
+      const txt = (a.textContent || "").toLowerCase();
+      if (href.startsWith("tel:") || txt.includes("ligar")) {
+        a.setAttribute("href", `tel:${motorista.telefone}`);
+      } else if (href.includes("wa.me") || txt.includes("whatsapp")) {
+        a.setAttribute("href", `https://wa.me/${motorista.telefone}`);
+      } else if (href.startsWith("sms:") || txt.includes("sms")) {
+        a.setAttribute("href", `sms:${motorista.telefone}`);
+      }
+    });
+
+    sincronizarMotoristaSupabase(motorista);
+  }
+
+  function montarBotaoMudarMotorista() {
+    const candidatos = Array.from(document.querySelectorAll("div, section, article"));
+    const cartao = candidatos.find((el) => {
+      const txt = el.innerText || "";
+      return (
+        (txt.includes("A aguardar atribuição de motorista") ||
+          txt.includes("Cancelar Viagem") ||
+          txt.includes("Telefone:")) &&
+        txt.length < 900
+      );
+    });
+
+    if (!cartao || document.getElementById("rgb-btn-mudar-motorista")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "rgb-btn-mudar-motorista";
+    btn.type = "button";
+    btn.textContent = "🔄 Mudar de motorista";
+    btn.style.cssText =
+      "width:100%;margin-top:8px;margin-bottom:8px;padding:10px 12px;border-radius:10px;border:1px solid #0f172a;background:#ffffff;color:#0f172a;font-weight:700;font-size:13px;cursor:pointer;";
+
+    btn.addEventListener("click", () => {
+      indiceMotoristaAtual = (indiceMotoristaAtual + 1) % MOTORISTAS_BISSAU_DISPONIVEIS.length;
+      const proximo = MOTORISTAS_BISSAU_DISPONIVEIS[indiceMotoristaAtual];
+      aplicarMotoristaNoCartao(proximo);
+      btn.textContent = `🔄 Mudar de motorista (${proximo.nome})`;
+    });
+
+    const btnCancelar = Array.from(cartao.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").toLowerCase().includes("cancelar")
+    );
+
+    if (btnCancelar && btnCancelar.parentElement) {
+      btnCancelar.parentElement.insertBefore(btn, btnCancelar);
+    } else {
+      cartao.appendChild(btn);
+    }
+  }
+
+  function executarAtualizacaoPedido() {
+    preencherTodasAsZonasNosSelects();
+    montarBotaoMudarMotorista();
+  }
+
+  executarAtualizacaoPedido();
+  setTimeout(executarAtualizacaoPedido, 400);
+  setInterval(executarAtualizacaoPedido, 2000);
+})();
