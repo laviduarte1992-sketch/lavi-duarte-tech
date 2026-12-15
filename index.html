@@ -1421,15 +1421,16 @@ const voosDatasets = [
   
     </script>
     <script src="app.js"></script>
-  <script>
+ <script>
 ;(function () {
-  if (window.__rotaGBFixSelecaoEMotoristaV3) return;
-  window.__rotaGBFixSelecaoEMotoristaV3 = true;
+  if (window.__rotaGBProducaoV4) return;
+  window.__rotaGBProducaoV4 = true;
 
-  const ZONAS = [
+  const ZONAS_BISSAU = [
     ["Cidade -> Mercado de Bandim", 225],
     ["Cidade -> Hotel Emb. América", 200],
     ["Caracol -> C. Quelelê", 250],
+    ["Cidade → Hospital 3 de Agosto", 375],
     ["Centro / Chão de Papel -> Bandim", 250],
     ["Centro -> Bairro Militar", 250],
     ["Centro -> Hafia", 300],
@@ -1449,14 +1450,6 @@ const voosDatasets = [
     ["Cuntum -> Aeroporto Osvaldo Vieira", 350]
   ];
 
-  const MOTORISTAS = [
-    { nome: "Mamadu Baldé", tel: "245955101101", ini: "MB", sub: "Táxi Oficial · Bandim" },
-    { nome: "Ibraima Djaló", tel: "245955202202", ini: "ID", sub: "Táxi Oficial · Hafia" },
-    { nome: "Samba Camará", tel: "245955303303", ini: "SC", sub: "Moto-Táxi · Quelelê" },
-    { nome: "Fodé Sanhá", tel: "245955404404", ini: "FS", sub: "Carro Privado · Aeroporto" },
-    { nome: "Bacar Mané", tel: "245955505505", ini: "BM", sub: "Táxi Oficial · Antula" }
-  ];
-
   let idxMotorista = -1;
   let zonaEscolhidaTexto = "";
   let ultimoCliqueManualMs = 0;
@@ -1464,7 +1457,9 @@ const voosDatasets = [
   function docs() {
     const arr = [document];
     document.querySelectorAll("iframe").forEach((f) => {
-      try { if (f.contentDocument) arr.push(f.contentDocument); } catch (e) {}
+      try {
+        if (f.contentDocument) arr.push(f.contentDocument);
+      } catch (e) {}
     });
     return arr;
   }
@@ -1500,10 +1495,12 @@ const voosDatasets = [
   function sincronizarSelects(d) {
     d.querySelectorAll("select").forEach((s) => {
       const t = (s.textContent || "").toLowerCase();
-      if (!t.includes("xof") && !t.includes("bandim") && !t.includes("quelelê")) return;
+      if (!t.includes("xof") && !t.includes("bandim") && !t.includes("quelelê") && !t.includes("hospital 3 de agosto")) {
+        return;
+      }
 
       const existentes = new Set(Array.from(s.options).map((o) => o.textContent.trim()));
-      ZONAS.forEach(([nome, preco]) => {
+      ZONAS_BISSAU.forEach(([nome, preco]) => {
         const rotulo = `${nome} (${preco} XOF)`;
         if (!existentes.has(rotulo)) {
           const opt = d.createElement("option");
@@ -1541,50 +1538,173 @@ const voosDatasets = [
     });
   }
 
+  function obterMotoristasCadastrados() {
+    const candidatos = [
+      window.MOTORISTAS_CADASTRADOS,
+      window.motoristasCadastrados,
+      window.motoristas,
+      window.MOTORISTAS_ATIVOS,
+      window.drivers
+    ];
+
+    for (const lista of candidatos) {
+      if (Array.isArray(lista) && lista.length > 0) {
+        return lista
+          .map((m, i) => {
+            if (typeof m === "string") {
+              return { nome: m, tel: "", ini: m.slice(0, 2).toUpperCase(), sub: "Motorista cadastrado" };
+            }
+            const nome = m.nome || m.name || m.full_name || "";
+            if (!nome) return null;
+            const tel = m.telefone || m.phone || m.tel || m.whatsapp || "";
+            const ini =
+              m.ini ||
+              nome
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((p) => (p[0] ? p[0].toUpperCase() : ""))
+                .join("") ||
+              `M${i + 1}`;
+            const sub = m.sub || m.detalhe || m.veiculo || m.zona || "Motorista cadastrado";
+            return { nome, tel, ini, sub };
+          })
+          .filter(Boolean);
+      }
+    }
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!/motorist|driver|rota/i.test(k)) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const validos = parsed
+            .map((m, idx) => {
+              if (!m || typeof m !== "object") return null;
+              const nome = m.nome || m.name || "";
+              if (!nome) return null;
+              const tel = m.telefone || m.phone || m.tel || "";
+              const ini =
+                nome
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p) => (p[0] ? p[0].toUpperCase() : ""))
+                  .join("") || `M${idx + 1}`;
+              return {
+                nome,
+                tel,
+                ini,
+                sub: m.veiculo || m.zona || "Motorista cadastrado"
+              };
+            })
+            .filter(Boolean);
+          if (validos.length > 0) return validos;
+        }
+      }
+    } catch (e) {}
+
+    return [];
+  }
+
   function acharCartao(d) {
     return Array.from(d.querySelectorAll("div, section, article")).find((el) => {
       const tx = el.innerText || "";
-      return (tx.includes("Cancelar Viagem") || tx.includes("ROTA-")) &&
-             (tx.includes("Telefone:") || tx.includes("A aguardar atribuição de motorista"));
+      return (
+        (tx.includes("Cancelar Viagem") || tx.includes("ROTA-")) &&
+        (tx.includes("Telefone:") || tx.includes("A aguardar atribuição de motorista"))
+      );
     });
   }
 
-  function aplicarMotorista(d, m) {
+  function aplicarEstadoSemMotoristas(d) {
     const c = acharCartao(d);
-    if (!c || !m) return;
+    if (!c) return;
     c.querySelectorAll("*").forEach((el) => {
       if (el.children.length > 0) return;
       const tx = (el.textContent || "").trim();
-      if (tx === "AM") el.textContent = m.ini;
-      else if (tx === "A aguardar atribuição de motorista" || tx.startsWith("Motorista:")) el.textContent = m.nome;
-      else if (tx === "PENDENTE" || tx.endsWith("· PENDENTE")) el.textContent = tx.endsWith("· PENDENTE") ? tx.replace("PENDENTE", "ATRIBUÍDO") : "ATRIBUÍDO";
-      else if (tx.startsWith("Telefone:")) el.textContent = `Telefone: ${m.tel}`;
-      else if (tx === "Aguardando aceitação") el.textContent = m.sub;
+      if (tx === "A aguardar atribuição de motorista") {
+        el.textContent = "Sem motoristas cadastrados disponíveis";
+      } else if (tx === "Aguardando aceitação") {
+        el.textContent = "Aguarda registo ou disponibilidade de motorista";
+      }
     });
-    c.querySelectorAll("a").forEach((a) => {
-      const h = a.getAttribute("href") || "";
-      const tx = (a.textContent || "").toLowerCase();
-      if (h.startsWith("tel:") || tx.includes("ligar")) a.setAttribute("href", `tel:${m.tel}`);
-      else if (h.includes("wa.me") || tx.includes("whatsapp")) a.setAttribute("href", `https://wa.me/${m.tel}`);
-      else if (h.startsWith("sms:") || tx.includes("sms")) a.setAttribute("href", `sms:${m.tel}`);
+  }
+
+  function aplicarMotoristaReal(d, m) {
+    const c = acharCartao(d);
+    if (!c || !m) return;
+
+    c.querySelectorAll("*").forEach((el) => {
+      if (el.children.length > 0) return;
+      const tx = (el.textContent || "").trim();
+      if (tx === "AM" || /^[A-Z0-9]{1,3}$/.test(tx)) {
+        if (el.closest("[class*='avatar'], [class*='badge'], [class*='ini']") || tx === "AM") {
+          el.textContent = m.ini;
+        }
+      }
+      if (
+        tx === "A aguardar atribuição de motorista" ||
+        tx === "Sem motoristas cadastrados disponíveis" ||
+        tx.startsWith("Motorista:")
+      ) {
+        el.textContent = m.nome;
+      } else if (tx === "PENDENTE" || tx.endsWith("· PENDENTE")) {
+        el.textContent = tx.endsWith("· PENDENTE") ? tx.replace("PENDENTE", "ATRIBUÍDO") : "ATRIBUÍDO";
+      } else if (tx.startsWith("Telefone:")) {
+        el.textContent = m.tel ? `Telefone: ${m.tel}` : "Telefone: Não informado";
+      } else if (tx === "Aguardando aceitação" || tx === "Aguarda registo ou disponibilidade de motorista") {
+        el.textContent = m.sub;
+      }
     });
+
+    if (m.tel) {
+      c.querySelectorAll("a").forEach((a) => {
+        const h = a.getAttribute("href") || "";
+        const tx = (a.textContent || "").toLowerCase();
+        if (h.startsWith("tel:") || tx.includes("ligar")) a.setAttribute("href", `tel:${m.tel}`);
+        else if (h.includes("wa.me") || tx.includes("whatsapp")) a.setAttribute("href", `https://wa.me/${m.tel}`);
+        else if (h.startsWith("sms:") || tx.includes("sms")) a.setAttribute("href", `sms:${m.tel}`);
+      });
+    }
   }
 
   function criarBotao(d) {
     const c = acharCartao(d);
     if (!c || d.getElementById("rgb-btn-trocar-mot")) return;
+
     const btn = d.createElement("button");
     btn.id = "rgb-btn-trocar-mot";
     btn.type = "button";
     btn.textContent = "🔄 Mudar de motorista";
-    btn.style.cssText = "width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #0f172a;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;";
+    btn.style.cssText =
+      "width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #0f172a;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;";
+
     btn.onclick = () => {
-      idxMotorista = (idxMotorista + 1) % MOTORISTAS.length;
-      const m = MOTORISTAS[idxMotorista];
-      aplicarMotorista(d, m);
+      if (typeof window.mudarMotorista === "function") {
+        try {
+          window.mudarMotorista();
+          return;
+        } catch (e) {}
+      }
+
+      const lista = obterMotoristasCadastrados();
+      if (!lista.length) {
+        aplicarEstadoSemMotoristas(d);
+        btn.textContent = "🔄 Sem motoristas cadastrados";
+        return;
+      }
+
+      idxMotorista = (idxMotorista + 1) % lista.length;
+      const m = lista[idxMotorista];
+      aplicarMotoristaReal(d, m);
       btn.textContent = `🔄 Mudar de motorista (${m.nome})`;
     };
-    const cancel = Array.from(c.querySelectorAll("button")).find((b) => (b.textContent || "").toLowerCase().includes("cancelar"));
+
+    const cancel = Array.from(c.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").toLowerCase().includes("cancelar")
+    );
     if (cancel && cancel.parentElement) cancel.parentElement.insertBefore(btn, cancel);
     else c.appendChild(btn);
   }
