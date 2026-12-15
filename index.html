@@ -1732,7 +1732,7 @@ const voosDatasets = [
   aplicarModoAluguer();
 })();
 </script>
-   <script>
+  <script>
 ;(function () {
   if (window.__rotaGBTaxiFixoForcado) return;
   window.__rotaGBTaxiFixoForcado = true;
@@ -1744,9 +1744,27 @@ const voosDatasets = [
     { label: "3 Dias — 45.000 XOF", valor: 45000, texto: "Táxi Diária 3 Dias — 45.000 XOF" }
   ];
 
+  function atualizarTituloTaxi(textoPacote) {
+    var candidatos = document.querySelectorAll("h1, h2, h3, h4, p, div, span");
+    for (var i = 0; i < candidatos.length; i++) {
+      var el = candidatos[i];
+      if (el.children.length > 0) continue;
+      var txt = (el.textContent || "").trim();
+      if (
+        txt.indexOf("Táxi Oficial ROTA GB") !== -1 &&
+        (txt.indexOf("700 XOF") !== -1 || txt.indexOf("Centro -> Aeroporto") !== -1 || txt.indexOf("Diária") !== -1)
+      ) {
+        el.textContent = textoPacote;
+      }
+    }
+  }
+
   function aplicarFixoTaxi() {
     var todoTexto = document.body ? (document.body.innerText || "") : "";
-    if (todoTexto.indexOf("Central Táxis Bissau") === -1 && todoTexto.indexOf("Táxi Oficial ROTA GB") === -1) {
+    if (
+      todoTexto.indexOf("Central Táxis Bissau") === -1 &&
+      todoTexto.indexOf("Táxi Oficial ROTA GB") === -1
+    ) {
       return;
     }
 
@@ -1758,7 +1776,11 @@ const voosDatasets = [
       var temDestino = false;
       for (var o = 0; o < sel.options.length; o++) {
         var tOpt = sel.options[o].textContent || "";
-        if (tOpt.indexOf("XOF") !== -1 || tOpt.indexOf("Aeroporto") !== -1 || tOpt.indexOf("Bandim") !== -1) {
+        if (
+          tOpt.indexOf("XOF") !== -1 ||
+          tOpt.indexOf("Aeroporto") !== -1 ||
+          tOpt.indexOf("Bandim") !== -1
+        ) {
           temDestino = true;
           break;
         }
@@ -1779,11 +1801,16 @@ const voosDatasets = [
       }
 
       var atual = OPCOES_TAXI[sel.selectedIndex] || OPCOES_TAXI[0];
+      atualizarTituloTaxi(atual.texto);
 
       var inputs = document.querySelectorAll("input[type='text'], input:not([type])");
       for (var r = 0; r < inputs.length; r++) {
         var val = inputs[r].value || "";
-        if (val.indexOf("Destino:") !== -1 || val.indexOf("Aeroporto") !== -1 || val.indexOf("Táxi") !== -1) {
+        if (
+          val.indexOf("Destino:") !== -1 ||
+          val.indexOf("Aeroporto") !== -1 ||
+          val.indexOf("Táxi") !== -1
+        ) {
           inputs[r].value = atual.texto;
         }
       }
@@ -1792,7 +1819,8 @@ const voosDatasets = [
       for (var b = 0; b < btns.length; b++) {
         var txtBtn = (btns[b].textContent || "").trim();
         if (txtBtn.indexOf("Confirmar") !== -1 && txtBtn.indexOf("Pagar") !== -1) {
-          btns[b].textContent = "Confirmar Diária · " + atual.valor.toLocaleString("pt-PT") + " XOF";
+          btns[b].textContent =
+            "Confirmar Diária · " + atual.valor.toLocaleString("pt-PT") + " XOF";
         }
       }
     }
