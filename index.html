@@ -1734,112 +1734,63 @@ const voosDatasets = [
 </script>
 <script>
 ;(function () {
-  if (window.__rotaGBTaxiFixoForcado) return;
-  window.__rotaGBTaxiFixoForcado = true;
+  if (window.__rotaGBCorrigirLinhaTaxi) return;
+  window.__rotaGBCorrigirLinhaTaxi = true;
 
-  var OPCOES_TAXI = [
-    { label: "1 Dia (24h) — 15.000 XOF", valor: 15000, texto: "Táxi Diária 1 Dia (24h) — 15.000 XOF" },
-    { label: "Meio Dia — 10.000 XOF", valor: 10000, texto: "Táxi Meio Dia — 10.000 XOF" },
-    { label: "2 Dias — 30.000 XOF", valor: 30000, texto: "Táxi Diária 2 Dias — 30.000 XOF" },
-    { label: "3 Dias — 45.000 XOF", valor: 45000, texto: "Táxi Diária 3 Dias — 45.000 XOF" }
-  ];
-
-  function atualizarTituloTaxi(textoPacote) {
-    var candidatos = document.querySelectorAll("h1, h2, h3, h4, p, div, span");
-    for (var i = 0; i < candidatos.length; i++) {
-      var el = candidatos[i];
-      if (el.children.length > 0) continue;
-      var txt = (el.textContent || "").trim();
-      if (
-        txt.indexOf("Táxi Oficial ROTA GB") !== -1 &&
-        (txt.indexOf("700 XOF") !== -1 || txt.indexOf("Centro -> Aeroporto") !== -1 || txt.indexOf("Diária") !== -1)
-      ) {
-        el.textContent = textoPacote;
-      }
-    }
-  }
-
-  function aplicarFixoTaxi() {
+  function limparLinhaCentroAeroporto() {
     var todoTexto = document.body ? (document.body.innerText || "") : "";
-    var ehModalTaxi =
-      todoTexto.indexOf("Central Táxis Bissau") !== -1 ||
-      todoTexto.indexOf("Táxi Oficial ROTA GB") !== -1 ||
-      todoTexto.indexOf("Trip / Táxi & Moto ROTA GB") !== -1;
+    if (
+      todoTexto.indexOf("Central Táxis Bissau") === -1 &&
+      todoTexto.indexOf("Táxi Oficial ROTA GB") === -1 &&
+      todoTexto.indexOf("Trip / Táxi & Moto ROTA GB") === -1
+    ) {
+      return;
+    }
 
-    if (!ehModalTaxi) return;
+    var textoAlvo = "Táxi Diária 1 Dia (24h) — 15.000 XOF";
+    var sel = document.querySelector("select[data-taxi-fixo='1']");
+    if (sel && sel.options[sel.selectedIndex]) {
+      textoAlvo = "Táxi · " + (sel.options[sel.selectedIndex].textContent || "1 Dia (24h) — 15.000 XOF");
+    }
 
-    var atualPadrao = OPCOES_TAXI[0];
-    var selects = document.querySelectorAll("select");
+    var els = document.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b, small");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var t = (el.innerText || el.textContent || "").trim();
+      if (!t || t.length > 120) continue;
 
-    for (var i = 0; i < selects.length; i++) {
-      var sel = selects[i];
-      if (sel.id === "routeSelect") continue;
+      var temTextoAntigo =
+        (t.indexOf("Táxi Oficial ROTA GB") !== -1 && (t.indexOf("700") !== -1 || t.indexOf("Aeroporto") !== -1)) ||
+        t.indexOf("Centro -> Aeroporto") !== -1;
 
-      var temDestino = false;
-      for (var o = 0; o < sel.options.length; o++) {
-        var tOpt = sel.options[o].textContent || "";
-        if (
-          tOpt.indexOf("XOF") !== -1 ||
-          tOpt.indexOf("Aeroporto") !== -1 ||
-          tOpt.indexOf("Bandim") !== -1
-        ) {
-          temDestino = true;
-          break;
+      if (temTextoAntigo) {
+        var temFilhoIgual = false;
+        for (var c = 0; c < el.children.length; c++) {
+          var ct = (el.children[c].innerText || el.children[c].textContent || "").trim();
+          if (ct.indexOf("700") !== -1 || ct.indexOf("Aeroporto") !== -1) {
+            temFilhoIgual = true;
+            break;
+          }
         }
-      }
-
-      if (!temDestino && sel.getAttribute("data-taxi-fixo") !== "1") continue;
-
-      if (sel.getAttribute("data-taxi-fixo") !== "1") {
-        sel.setAttribute("data-taxi-fixo", "1");
-        sel.innerHTML = "";
-        for (var k = 0; k < OPCOES_TAXI.length; k++) {
-          var opt = document.createElement("option");
-          opt.value = String(OPCOES_TAXI[k].valor);
-          opt.textContent = OPCOES_TAXI[k].label;
-          sel.appendChild(opt);
-        }
-        sel.selectedIndex = 0;
-      }
-
-      atualPadrao = OPCOES_TAXI[sel.selectedIndex] || OPCOES_TAXI[0];
-
-      var inputs = document.querySelectorAll("input[type='text'], input:not([type])");
-      for (var r = 0; r < inputs.length; r++) {
-        var val = inputs[r].value || "";
-        if (
-          val.indexOf("Destino:") !== -1 ||
-          val.indexOf("Aeroporto") !== -1 ||
-          val.indexOf("Táxi") !== -1
-        ) {
-          inputs[r].value = atualPadrao.texto;
-        }
-      }
-
-      var btns = document.querySelectorAll("button");
-      for (var b = 0; b < btns.length; b++) {
-        var txtBtn = (btns[b].textContent || "").trim();
-        if (txtBtn.indexOf("Confirmar") !== -1 && txtBtn.indexOf("Pagar") !== -1) {
-          btns[b].textContent =
-            "Confirmar Diária · " + atualPadrao.valor.toLocaleString("pt-PT") + " XOF";
+        if (!temFilhoIgual) {
+          el.textContent = textoAlvo;
         }
       }
     }
-
-    atualizarTituloTaxi(atualPadrao.texto);
   }
 
   document.addEventListener("click", function () {
-    setTimeout(aplicarFixoTaxi, 100);
-    setTimeout(aplicarFixoTaxi, 350);
-    setTimeout(aplicarFixoTaxi, 700);
+    setTimeout(limparLinhaCentroAeroporto, 100);
+    setTimeout(limparLinhaCentroAeroporto, 350);
+    setTimeout(limparLinhaCentroAeroporto, 800);
   });
 
   document.addEventListener("change", function () {
-    setTimeout(aplicarFixoTaxi, 80);
+    setTimeout(limparLinhaCentroAeroporto, 80);
   });
 
-  aplicarFixoTaxi();
+  setInterval(limparLinhaCentroAeroporto, 1000);
+  limparLinhaCentroAeroporto();
 })();
 </script>
 </body>
