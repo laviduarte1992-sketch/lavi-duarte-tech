@@ -10909,7 +10909,7 @@ function criarElementoImagemFarmacia(farmacia) {
           }
           if (typeof window.abrirPainelAdmin === "function") {
             try {
-              window.abrirPainelAdmin(pinDigitado);
+              window.abrirPainelAdmin(pinDigitado); 
             } catch (_) {}
           }
         }
