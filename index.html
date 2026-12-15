@@ -1423,8 +1423,8 @@ const voosDatasets = [
     <script src="app.js"></script>
   <script>
 ;(function () {
-  if (window.__rotaGBFixSelecaoEMotoristaV2) return;
-  window.__rotaGBFixSelecaoEMotoristaV2 = true;
+  if (window.__rotaGBFixSelecaoEMotoristaV3) return;
+  window.__rotaGBFixSelecaoEMotoristaV3 = true;
 
   const ZONAS = [
     ["Cidade -> Mercado de Bandim", 225],
@@ -1527,7 +1527,6 @@ const voosDatasets = [
         });
       }
 
-      // Não força o valor enquanto o utilizador está a interagir ou logo após escolher
       if (Date.now() - ultimoCliqueManualMs < 2500) return;
 
       if (zonaEscolhidaTexto) {
@@ -1592,56 +1591,8 @@ const voosDatasets = [
 
   function run() {
     docs().forEach((d) => {
-      sincizarSelects(d);
+      sincronizarSelects(d);
       criarBotao(d);
-    });
-  }
-
-  function sincizarSelects(d) {
-    return sincronizarSelectsImpl(d);
-  }
-
-  function sincronizarSelectsImpl(d) {
-    d.querySelectorAll("select").forEach((s) => {
-      const t = (s.textContent || "").toLowerCase();
-      if (!t.includes("xof") && !t.includes("bandim") && !t.includes("quelelê")) return;
-
-      const existentes = new Set(Array.from(s.options).map((o) => o.textContent.trim()));
-      ZONAS.forEach(([nome, preco]) => {
-        const rotulo = `${nome} (${preco} XOF)`;
-        if (!existentes.has(rotulo)) {
-          const opt = d.createElement("option");
-          opt.value = String(preco);
-          opt.textContent = rotulo;
-          s.appendChild(opt);
-        }
-      });
-
-      if (!s.dataset.zonaFixBound) {
-        s.dataset.zonaFixBound = "1";
-        s.addEventListener("pointerdown", () => {
-          ultimoCliqueManualMs = Date.now();
-        });
-        s.addEventListener("change", () => {
-          ultimoCliqueManualMs = Date.now();
-          const optSelecionada = s.options[s.selectedIndex];
-          zonaEscolhidaTexto = optSelecionada ? optSelecionada.textContent.trim() : "";
-          atualizarPrecosVisiveis(d, s.value);
-          s.dispatchEvent(new Event("input", { bubbles: true }));
-        });
-      }
-
-      if (Date.now() - ultimoCliqueManualMs < 2500) return;
-
-      if (zonaEscolhidaTexto) {
-        const matchIdx = Array.from(s.options).findIndex(
-          (o) => o.textContent.trim() === zonaEscolhidaTexto
-        );
-        if (matchIdx >= 0 && s.selectedIndex !== matchIdx) {
-          s.selectedIndex = matchIdx;
-          atualizarPrecosVisiveis(d, s.value);
-        }
-      }
     });
   }
 
@@ -1649,5 +1600,6 @@ const voosDatasets = [
   setInterval(run, 1000);
 })();
 </script>
+
 </body>
 </html>
