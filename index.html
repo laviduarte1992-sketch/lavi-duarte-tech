@@ -1843,102 +1843,107 @@ const voosDatasets = [
 </script>
 <script>
 ;(function () {
-  if (window.__rotaGBTocaTocaSoAluguer) return;
-  window.__rotaGBTocaTocaSoAluguer = true;
+  if (window.__rotaGBIsolarModaisFinal) return;
+  window.__rotaGBIsolarModaisFinal = true;
 
-  var TEXTO_ALUGUER = "Aluguer Diário / Eventos — 35 000 XOF/dia";
-  var TITULO_ALUGUER = "Toca-toca · Aluguer Diário / Eventos";
-
-  function modalTocaTocaEstaAberto() {
-    var txt = document.body ? (document.body.innerText || "") : "";
-    return (
-      txt.indexOf("Toca-toca & Transportes do Interior") !== -1 ||
-      txt.indexOf("Terminal TUB") !== -1 ||
-      txt.indexOf("Tipo de serviço de Toca-toca") !== -1
-    );
+  function obterModalVisivel() {
+    var modais = document.querySelectorAll("[role='dialog'], .modal, [class*='modal']");
+    for (var i = 0; i < modais.length; i++) {
+      var m = modais[i];
+      var estilo = window.getComputedStyle(m);
+      if (estilo.display !== "none" && estilo.visibility !== "hidden" && m.offsetHeight > 50) {
+        return m;
+      }
+    }
+    return document.body;
   }
 
-  function aplicarSoAluguerTocaToca() {
-    if (!modalTocaTocaEstaAberto()) return;
-
-    // 1. Remover "Passagem na Linha" e deixar apenas Aluguer Diário no seletor de tipo de serviço
-    var selects = document.querySelectorAll("select");
-    for (var i = 0; i < selects.length; i++) {
-      var sel = selects[i];
-      if (sel.id === "routeSelect") continue;
-
-      var temPassagemOuAluguer = false;
-      for (var o = 0; o < sel.options.length; o++) {
-        var optTxt = sel.options[o].textContent || "";
-        if (optTxt.indexOf("Passagem na Linha") !== -1 || optTxt.indexOf("Aluguer Diário") !== -1) {
-          temPassagemOuAluguer = true;
-        }
-      }
-
-      if (temPassagemOuAluguer) {
-        for (var idx = sel.options.length - 1; idx >= 0; idx--) {
-          var tOp = sel.options[idx].textContent || "";
-          if (tOp.indexOf("Passagem na Linha") !== -1 || tOp.indexOf("350 XOF") !== -1) {
-            sel.remove(idx);
+  function limparDestinoDentroDoTocaToca(root) {
+    // Esconde apenas o contentor específico de "Escolher destino da viagem"
+    var nos = root.querySelectorAll("label, h1, h2, h3, h4, h5, p, div, span");
+    for (var i = 0; i < nos.length; i++) {
+      var el = nos[i];
+      var t = (el.textContent || "").trim();
+      if (t === "Escolher destino da viagem") {
+        var caixa = el.parentElement;
+        for (var p = 0; p < 4 && caixa && caixa !== root; p++) {
+          var txtCaixa = caixa.textContent || "";
+          // Garante que não apaga o contentor principal do modal nem o bloco amarelo/verde
+          if (
+            txtCaixa.indexOf("Tipo de serviço de Toca-toca") === -1 &&
+            txtCaixa.indexOf("Valor estimado:") === -1 &&
+            txtCaixa.indexOf("Toca-toca & Transportes do Interior") === -1 &&
+            txtCaixa.length < 400
+          ) {
+            caixa.style.display = "none";
+            break;
           }
-        }
-        if (sel.options.length === 0) {
-          var novaOpt = document.createElement("option");
-          novaOpt.value = "35000";
-          novaOpt.textContent = TEXTO_ALUGUER;
-          sel.appendChild(novaOpt);
-        }
-        sel.selectedIndex = 0;
-      }
-    }
-
-    // 2. Substituir "Toca-toca Linha Bissau -> Safim" em cima
-    var nos = document.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b");
-    for (var k = 0; k < nos.length; k++) {
-      var el = nos[k];
-      if (el.children.length > 0) continue;
-      var atual = (el.textContent || "").trim();
-      if (
-        atual.indexOf("Toca-toca Linha Bissau") !== -1 ||
-        (atual.indexOf("Safim") !== -1 && atual.indexOf("Toca-toca") !== -1)
-      ) {
-        if (el.textContent !== TITULO_ALUGUER) {
-          el.textContent = TITULO_ALUGUER;
+          caixa = caixa.parentElement;
         }
       }
     }
+  }
 
-    // 3. Limpar o campo de texto que mostra "Destino: Aeroporto Osvaldo Vieira (Bissau) | Modalidade: Alugue"
-    var inputs = document.querySelectorAll("input[type='text'], input:not([type])");
-    for (var r = 0; r < inputs.length; r++) {
-      var val = inputs[r].value || "";
-      if (
-        val.indexOf("Destino:") !== -1 ||
-        val.indexOf("Modalidade: Alugue") !== -1 ||
-        val.indexOf("Aeroporto") !== -1 ||
-        val.indexOf("Safim") !== -1
-      ) {
-        if (inputs[r].value !== TEXTO_ALUGUER) {
-          inputs[r].value = TEXTO_ALUGUER;
+  function aplicarRegrasPorModal() {
+    var root = obterModalVisivel();
+    if (!root) return;
+
+    var textoModal = root.innerText || "";
+
+    // 1. MODAL TOCA-TOCA
+    if (
+      textoModal.indexOf("Toca-toca & Transportes do Interior") !== -1 ||
+      textoModal.indexOf("Terminal TUB") !== -1 ||
+      textoModal.indexOf("Tipo de serviço de Toca-toca") !== -1
+    ) {
+      limparDestinoDentroDoTocaToca(root);
+      return;
+    }
+
+    // 2. MODAL TÁXI (não pode ficar com o texto de 35 000 XOF/dia do Toca-toca)
+    if (
+      textoModal.indexOf("Central Táxis Bissau") !== -1 ||
+      textoModal.indexOf("Táxi Oficial ROTA GB") !== -1 ||
+      textoModal.indexOf("Trip / Táxi & Moto ROTA GB") !== -1
+    ) {
+      var inputsTaxi = root.querySelectorAll("input[type='text'], input:not([type])");
+      for (var i = 0; i < inputsTaxi.length; i++) {
+        var vTaxi = inputsTaxi[i].value || "";
+        if (vTaxi.indexOf("35 000") !== -1 || vTaxi.indexOf("Toca-toca") !== -1) {
+          inputsTaxi[i].value = "Táxi Diária 1 Dia (24h) — 15.000 XOF";
+        }
+      }
+      return;
+    }
+
+    // 3. MODAL ALUGUER DE CARROS (não pode ficar com o texto de 35 000 XOF/dia do Toca-toca)
+    if (
+      textoModal.indexOf("Aluguer de Carros em Bissau") !== -1 ||
+      textoModal.indexOf("Carro Urbano Económico") !== -1
+    ) {
+      var inputsAluguer = root.querySelectorAll("input[type='text'], input:not([type])");
+      for (var j = 0; j < inputsAluguer.length; j++) {
+        var vAlug = inputsAluguer[j].value || "";
+        if (vAlug.indexOf("35 000") !== -1 || vAlug.indexOf("Toca-toca") !== -1) {
+          inputsAluguer[j].value = "Carro Urbano Económico (Sem Motorista) — 25.000 XOF/dia";
         }
       }
     }
   }
 
   document.addEventListener("click", function () {
-    setTimeout(aplicarSoAluguerTocaToca, 50);
-    setTimeout(aplicarSoAluguerTocaToca, 250);
-    setTimeout(aplicarSoAluguerTocaToca, 600);
+    setTimeout(aplicarRegrasPorModal, 50);
+    setTimeout(aplicarRegrasPorModal, 250);
   });
 
   document.addEventListener("change", function () {
-    setTimeout(aplicarSoAluguerTocaToca, 30);
-    setTimeout(aplicarSoAluguerTocaToca, 150);
+    setTimeout(aplicarRegrasPorModal, 30);
   });
 
-  setInterval(aplicarSoAluguerTocaToca, 450);
-  aplicarSoAluguerTocaToca();
+  setInterval(aplicarRegrasPorModal, 500);
+  aplicarRegrasPorModal();
 })();
 </script>
+
 </body>
 </html>
