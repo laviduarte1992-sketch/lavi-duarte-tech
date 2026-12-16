@@ -1841,6 +1841,100 @@ const voosDatasets = [
   forcarDiariasTaxi();
 })();
 </script>
+<script>
+;(function () {
+  if (window.__rotaGBEsconderDestinoTocaToca) return;
+  window.__rotaGBEsconderDestinoTocaToca = true;
 
+  function ehModalTocaToca() {
+    var txt = document.body ? (document.body.innerText || "") : "";
+    return (
+      txt.indexOf("Terminal TUB") !== -1 ||
+      txt.indexOf("Toca-toca & Transportes do Interior") !== -1 ||
+      txt.indexOf("Tipo de serviço de Toca-toca") !== -1
+    );
+  }
+
+  function limparDestinosTocaToca() {
+    if (!ehModalTocaToca()) return;
+
+    // 1. Esconde o bloco/caixa "Escolher destino da viagem" e respetivo select de destinos
+    var labels = document.querySelectorAll("label, h1, h2, h3, h4, h5, p, div, span");
+    for (var i = 0; i < labels.length; i++) {
+      var el = labels[i];
+      var t = (el.textContent || "").trim();
+      if (t === "Escolher destino da viagem" || t.indexOf("Escolher destino da viagem") === 0) {
+        var card = el.closest("div[class*='card'], div[class*='box'], div[class*='rounded'], div[class*='border'], form > div, section > div");
+        if (card && card.textContent && card.textContent.indexOf("Tipo de serviço de Toca-toca") === -1) {
+          card.style.display = "none";
+        } else {
+          el.style.display = "none";
+          if (el.nextElementSibling) {
+            el.nextElementSibling.style.display = "none";
+          }
+        }
+      }
+    }
+
+    // 2. Esconde selects antigos de destino que ainda tenham opções como "Aeroporto Osvaldo Vieira" ou "Bandim"
+    var selects = document.querySelectorAll("select");
+    for (var s = 0; s < selects.length; s++) {
+      var sel = selects[s];
+      if (sel.id === "routeSelect") continue;
+      var ops = "";
+      for (var o = 0; o < sel.options.length; o++) {
+        ops += " " + (sel.options[o].textContent || "");
+      }
+      var ehSelectDeAluguer =
+        ops.indexOf("35 000") !== -1 ||
+        ops.indexOf("Funeral") !== -1 ||
+        ops.indexOf("Casamento") !== -1 ||
+        ops.indexOf("Evento") !== -1;
+
+      if (!ehSelectDeAluguer && (ops.indexOf("Aeroporto") !== -1 || ops.indexOf("Bandim") !== -1)) {
+        var wrap = sel.closest("div[class*='card'], div[class*='box'], div[class*='rounded'], div[class*='border']");
+        if (wrap && wrap.textContent && wrap.textContent.indexOf("Tipo de serviço de Toca-toca") === -1) {
+          wrap.style.display = "none";
+        } else {
+          sel.style.display = "none";
+        }
+      }
+    }
+
+    // 3. Atualiza a linha "Toca-toca Linha Bissau -> Safim" para o modo de aluguer/diária
+    var textos = document.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b");
+    for (var k = 0; k < textos.length; k++) {
+      var node = textos[k];
+      if (node.children.length > 0) continue;
+      var txtNode = (node.textContent || "").trim();
+      if (txtNode.indexOf("Toca-toca Linha Bissau") !== -1) {
+        node.textContent = "Toca-toca · Aluguer Diário / Eventos";
+      }
+    }
+
+    // 4. Sincroniza o input que mostra "Destino: Aeroporto Osvaldo Vieira (Bissau) | Modalidade: Alugue"
+    var inputs = document.querySelectorAll("input[type='text'], input:not([type])");
+    for (var r = 0; r < inputs.length; r++) {
+      var val = inputs[r].value || "";
+      if (val.indexOf("Destino:") !== -1 || val.indexOf("Modalidade: Alugue") !== -1 || val.indexOf("Aeroporto") !== -1) {
+        inputs[r].value = "Aluguer Diário / Eventos — 35 000 XOF/dia";
+      }
+    }
+  }
+
+  document.addEventListener("click", function () {
+    setTimeout(limparDestinosTocaToca, 50);
+    setTimeout(limparDestinosTocaToca, 250);
+    setTimeout(limparDestinosTocaToca, 600);
+  });
+
+  document.addEventListener("change", function () {
+    setTimeout(limparDestinosTocaToca, 30);
+  });
+
+  setInterval(limparDestinosTocaToca, 450);
+  limparDestinosTocaToca();
+})();
+</script>
 </body>
 </html>
