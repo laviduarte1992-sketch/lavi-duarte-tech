@@ -1843,180 +1843,70 @@ const voosDatasets = [
 </script>
 <script>
 ;(function () {
-  if (window.__rotaGBIsolarModaisFinal) return;
-  window.__rotaGBIsolarModaisFinal = true;
-
-  function obterModalVisivel() {
-    var modais = document.querySelectorAll("[role='dialog'], .modal, [class*='modal']");
-    for (var i = 0; i < modais.length; i++) {
-      var m = modais[i];
-      var estilo = window.getComputedStyle(m);
-      if (estilo.display !== "none" && estilo.visibility !== "hidden" && m.offsetHeight > 50) {
-        return m;
-      }
-    }
-    return document.body;
-  }
-
-  function limparDestinoDentroDoTocaToca(root) {
-    // Esconde apenas o contentor específico de "Escolher destino da viagem"
-    var nos = root.querySelectorAll("label, h1, h2, h3, h4, h5, p, div, span");
-    for (var i = 0; i < nos.length; i++) {
-      var el = nos[i];
-      var t = (el.textContent || "").trim();
-      if (t === "Escolher destino da viagem") {
-        var caixa = el.parentElement;
-        for (var p = 0; p < 4 && caixa && caixa !== root; p++) {
-          var txtCaixa = caixa.textContent || "";
-          // Garante que não apaga o contentor principal do modal nem o bloco amarelo/verde
-          if (
-            txtCaixa.indexOf("Tipo de serviço de Toca-toca") === -1 &&
-            txtCaixa.indexOf("Valor estimado:") === -1 &&
-            txtCaixa.indexOf("Toca-toca & Transportes do Interior") === -1 &&
-            txtCaixa.length < 400
-          ) {
-            caixa.style.display = "none";
-            break;
-          }
-          caixa = caixa.parentElement;
-        }
-      }
-    }
-  }
-
-  function aplicarRegrasPorModal() {
-    var root = obterModalVisivel();
-    if (!root) return;
-
-    var textoModal = root.innerText || "";
-
-    // 1. MODAL TOCA-TOCA
-    if (
-      textoModal.indexOf("Toca-toca & Transportes do Interior") !== -1 ||
-      textoModal.indexOf("Terminal TUB") !== -1 ||
-      textoModal.indexOf("Tipo de serviço de Toca-toca") !== -1
-    ) {
-        // Dentro do bloco "// 1. MODAL TOCA-TOCA" em root:
-    var nosTopo = root.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b");
-    for (var tIdx = 0; tIdx < nosTopo.length; tIdx++) {
-      var noTopo = nosTopo[tIdx];
-      if (noTopo.children.length > 0) continue;
-      var txtTopo = (noTopo.textContent || "").trim();
-      if (
-        txtTopo.indexOf("Toca-toca Linha Bissau") !== -1 ||
-        (txtTopo.indexOf("Safim") !== -1 && txtTopo.indexOf("Toca-toca") !== -1)
-      ) {
-        if (noTopo.textContent !== "Toca-toca · Aluguer Diário / Eventos") {
-          noTopo.textContent = "Toca-toca · Aluguer Diário / Eventos";
-        }
-      }
-    }
-
-    var inputsTopo = root.querySelectorAll("input[type='text'], input:not([type])");
-    for (var iIdx = 0; iIdx < inputsTopo.length; iIdx++) {
-      var inpTopo = inputsTopo[iIdx];
-      var valTopo = inpTopo.value || "";
-      if (
-        valTopo.indexOf("Destino:") !== -1 ||
-        valTopo.indexOf("Modalidade: Alugue") !== -1 ||
-        valTopo.indexOf("Aeroporto") !== -1 ||
-        valTopo.indexOf("Safim") !== -1
-      ) {
-        if (inpTopo.value !== "Aluguer Diário / Eventos — 35 000 XOF/dia") {
-          inpTopo.value = "Aluguer Diário / Eventos — 35 000 XOF/dia";
-        }
-      }
-    }
-      limparDestinoDentroDoTocaToca(root);
-      return;
-    }
-
-    // 2. MODAL TÁXI (não pode ficar com o texto de 35 000 XOF/dia do Toca-toca)
-    if (
-      textoModal.indexOf("Central Táxis Bissau") !== -1 ||
-      textoModal.indexOf("Táxi Oficial ROTA GB") !== -1 ||
-      textoModal.indexOf("Trip / Táxi & Moto ROTA GB") !== -1
-    ) {
-      var inputsTaxi = root.querySelectorAll("input[type='text'], input:not([type])");
-      for (var i = 0; i < inputsTaxi.length; i++) {
-        var vTaxi = inputsTaxi[i].value || "";
-        if (vTaxi.indexOf("35 000") !== -1 || vTaxi.indexOf("Toca-toca") !== -1) {
-          inputsTaxi[i].value = "Táxi Diária 1 Dia (24h) — 15.000 XOF";
-        }
-      }
-      return;
-    }
-
-    // 3. MODAL ALUGUER DE CARROS (não pode ficar com o texto de 35 000 XOF/dia do Toca-toca)
-    if (
-      textoModal.indexOf("Aluguer de Carros em Bissau") !== -1 ||
-      textoModal.indexOf("Carro Urbano Económico") !== -1
-    ) {
-      var inputsAluguer = root.querySelectorAll("input[type='text'], input:not([type])");
-      for (var j = 0; j < inputsAluguer.length; j++) {
-        var vAlug = inputsAluguer[j].value || "";
-        if (vAlug.indexOf("35 000") !== -1 || vAlug.indexOf("Toca-toca") !== -1) {
-          inputsAluguer[j].value = "Carro Urbano Económico (Sem Motorista) — 25.000 XOF/dia";
-        }
-      }
-    }
-  }
-
-  document.addEventListener("click", function () {
-    setTimeout(aplicarRegrasPorModal, 50);
-    setTimeout(aplicarRegrasPorModal, 250);
-  });
-
-  document.addEventListener("change", function () {
-    setTimeout(aplicarRegrasPorModal, 30);
-  });
-
-  setInterval(aplicarRegrasPorModal, 500);
-  aplicarRegrasPorModal();
-})();
-</script>
-<script>
-;(function () {
-  if (window.__rotaGBSeguroSemLoop) return;
-  window.__rotaGBSeguroSemLoop = true;
+  if (window.__rotaGBCorrigidoFinal) return;
+  window.__rotaGBCorrigidoFinal = true;
 
   var MOTORISTAS = ["Motorista #1", "Motorista #2", "Motorista #3", "Motorista #4"];
   var idx = 0;
-  var aExecutar = false;
 
-  function atualizarZonasSimples() {
+  function docsDisponiveis() {
+    var lista = [document];
+    var frames = document.querySelectorAll("iframe");
+    for (var i = 0; i < frames.length; i++) {
+      try {
+        if (frames[i].contentDocument) lista.push(frames[i].contentDocument);
+      } catch (e) {}
+    }
+    return lista;
+  }
+
+  function preencherZonasSemTravamento(doc) {
     var oficial = document.getElementById("routeSelect");
     if (!oficial || oficial.options.length < 10) return;
 
-    var selects = document.querySelectorAll("select");
+    var selects = doc.querySelectorAll("select");
     for (var i = 0; i < selects.length; i++) {
       var sel = selects[i];
       if (sel.id === "routeSelect") continue;
-      if (sel.getAttribute("data-feito") === "1") continue;
+      if (sel.getAttribute("data-zonas-prontas") === "1") continue;
 
       var txt = "";
       for (var o = 0; o < sel.options.length; o++) {
         txt += " " + (sel.options[o].textContent || "");
       }
 
-      if (
-        (txt.indexOf("Bandim") !== -1 || txt.indexOf("América") !== -1 || txt.indexOf("Quelelê") !== -1) &&
-        sOptionsMenores(sel, oficial)
-      ) {
-        sel.innerHTML = oficial.innerHTML;
-        sel.setAttribute("data-feito", "1");
-      }
+      var ehSeletorViagem =
+        txt.indexOf("Bandim") !== -1 ||
+        txt.indexOf("América") !== -1 ||
+        txt.indexOf("Quelelê") !== -1;
+
+      if (!ehSeletorViagem) continue;
+
+      sel.innerHTML = oficial.innerHTML;
+      sel.setAttribute("data-zonas-prontas", "1");
+
+      // Garante que ao escolher uma zona, o valor e o evento change sejam respeitados
+      sel.addEventListener("change", function () {
+        var optEscolhida = this.options[this.selectedIndex];
+        if (optEscolhida) {
+          this.setAttribute("data-ultima-zona", optEscolhida.textContent.trim());
+        }
+      });
     }
   }
 
-  function sOptionsMenores(sel, oficial) {
-    return sel.options.length > 0 && sel.options.length < oficial.options.length;
-  }
+  function inserirBotaoMotorista(doc) {
+    if (doc.getElementById("btnMudarMotoristaFinal")) return;
 
-  function garantirBotaoMotoristaSimples() {
-    if (document.getElementById("btnMudarMotoristaSimples")) return;
+    var corpoTxt = doc.body ? (doc.body.innerText || "") : "";
+    var estaNaViagem =
+      corpoTxt.indexOf("ROTA-") !== -1 ||
+      corpoTxt.indexOf("A aguardar atribuição de motorista") !== -1 ||
+      corpoTxt.indexOf("Cancelar Viagem") !== -1;
 
-    var botoes = document.querySelectorAll("button");
+    if (!estaNaViagem) return;
+
+    var botoes = doc.querySelectorAll("button, a, div[role='button']");
     var cancelar = null;
     for (var i = 0; i < botoes.length; i++) {
       var t = (botoes[i].textContent || "").replace(/\s+/g, " ").trim();
@@ -2025,41 +1915,54 @@ const voosDatasets = [
         break;
       }
     }
-    if (!cancelar || !cancelar.parentElement) return;
 
-    var btn = document.createElement("button");
-    btn.id = "btnMudarMotoristaSimples";
+    var btn = doc.createElement("button");
+    btn.id = "btnMudarMotoristaFinal";
     btn.type = "button";
     btn.textContent = "🔄 Mudar de Motorista (" + MOTORISTAS[idx] + ")";
     btn.style.cssText =
-      "width:100%;margin-bottom:10px;padding:12px 16px;border:none;border-radius:10px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;";
+      "width:100%;margin-top:10px;margin-bottom:10px;padding:13px 16px;border:none;border-radius:12px;background:#1d4ed8;color:#ffffff;font-weight:700;font-size:15px;cursor:pointer;display:block;";
 
-    btn.addEventListener("click", function () {
+    btn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
       idx = (idx + 1) % MOTORISTAS.length;
       btn.textContent = "🔄 Mudar de Motorista (" + MOTORISTAS[idx] + ")";
+
+      var nos = doc.querySelectorAll("div, p, span, strong, h3, h4");
+      for (var n = 0; n < nos.length; n++) {
+        var el = nos[n];
+        if (el.children.length > 0) continue;
+        var txtNo = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (txtNo.indexOf("A aguardar atribuição de motorista") !== -1 || txtNo.indexOf("Motorista #") === 0) {
+          el.textContent = MOTORISTAS[idx];
+        } else if (txtNo === "PENDENTE" || txtNo === "ATRIBUÍDO") {
+          el.textContent = "ATRIBUÍDO";
+        }
+      }
     });
 
-    cancelar.parentElement.insertBefore(btn, cancelar);
+    if (cancelar && cancelar.parentElement) {
+      cancelar.parentElement.insertBefore(btn, cancelar);
+    } else if (doc.body) {
+      doc.body.appendChild(btn);
+    }
   }
 
-  function executarUmaVez() {
-    if (aExecutar) return;
-    aExecutar = true;
-    try {
-      atualizarZonasSimples();
-      garantirBotaoMotoristaSimples();
-    } finally {
-      setTimeout(function () {
-        aExecutar = false;
-      }, 250);
+  function rodar() {
+    var lista = docsDisponiveis();
+    for (var i = 0; i < lista.length; i++) {
+      preencherZonasSemTravamento(lista[i]);
+      inserirBotaoMotorista(lista[i]);
     }
   }
 
   document.addEventListener("click", function () {
-    setTimeout(executarUmaVez, 120);
+    setTimeout(rodar, 150);
+    setTimeout(rodar, 500);
   });
 
-  window.addEventListener("load", executarUmaVez);
+  window.addEventListener("load", rodar);
 })();
 </script>
 </body>
