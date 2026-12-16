@@ -1975,6 +1975,152 @@ const voosDatasets = [
   aplicarRegrasPorModal();
 })();
 </script>
+<script>
+;(function () {
+  if (window.__rotaGBPedirViagemDGVTT) return;
+  window.__rotaGBPedirViagemDGVTT = true;
 
+  var OPCOES_MOTORISTA_TESTE = [
+    { rotulo: "Motorista #1", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Rota ativa" },
+    { rotulo: "Motorista #2", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Alternativa 1" },
+    { rotulo: "Motorista #3", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Alternativa 2" },
+    { rotulo: "Motorista #4", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Alternativa 3" }
+  ];
+
+  var indiceMotorista = 0;
+
+  function sincronizarTodasZonasDGVTT() {
+    var oficial = document.getElementById("routeSelect");
+    if (!oficial || oficial.options.length < 10) return;
+
+    var selects = document.querySelectorAll("select");
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      if (sel.id === "routeSelect") continue;
+
+      var opsTxt = "";
+      for (var o = 0; o < sel.options.length; o++) {
+        opsTxt += " " + (sel.options[o].textContent || "");
+      }
+
+      var ehSelectViagem =
+        opsTxt.indexOf("Bandim") !== -1 ||
+        opsTxt.indexOf("América") !== -1 ||
+        opsTxt.indexOf("Quelelê") !== -1 ||
+        opsTxt.indexOf("XOF") !== -1;
+
+      if (!ehSelectViagem) continue;
+      if (sel.getAttribute("data-dgvtt-ok") === "1" && sel.options.length >= oficial.options.length) {
+        continue;
+      }
+
+      var textoAnterior = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
+
+      sel.innerHTML = oficial.innerHTML;
+
+      if (sel.firstElementChild && sel.firstElementChild.tagName === "OPTION") {
+        var grupoCidade = document.createElement("optgroup");
+        grupoCidade.label = "📍 Partidas: Cidade";
+        while (sel.firstElementChild && sel.firstElementChild.tagName === "OPTION") {
+          grupoCidade.appendChild(sel.firstElementChild);
+        }
+        sel.insertBefore(grupoCidade, sel.firstChild);
+      }
+
+      if (textoAnterior) {
+        for (var k = 0; k < sel.options.length; k++) {
+          if (sel.options[k].textContent.trim() === textoAnterior.trim()) {
+            sel.selectedIndex = k;
+            break;
+          }
+        }
+      }
+
+      sel.setAttribute("data-dgvtt-ok", "1");
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  function aplicarMotoristaTeste(area, item) {
+    var nos = area.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b");
+    for (var i = 0; i < nos.length; i++) {
+      var el = nos[i];
+      if (el.children.length > 0) continue;
+      var t = (el.textContent || "").trim();
+
+      if (t.indexOf("A aguardar atribuição de motorista") !== -1 || t.indexOf("Motorista #") === 0) {
+        el.textContent = item.rotulo;
+      } else if (t.indexOf("Aguardando aceitação") !== -1 || t.indexOf("Disponível para teste") !== -1) {
+        el.textContent = item.detalhe;
+      } else if (t === "PENDENTE" || t === "ATRIBUÍDO") {
+        el.textContent = item.estado;
+      }
+    }
+  }
+
+  function adicionarBotaoMudarMotorista() {
+    var txt = document.body ? (document.body.innerText || "") : "";
+    if (
+      txt.indexOf("A aguardar atribuição de motorista") === -1 &&
+      txt.indexOf("Cancelar Viagem & Reembolso Imediato") === -1 &&
+      txt.indexOf("ROTA-") === -1
+    ) {
+      return;
+    }
+
+    if (document.getElementById("btnMudarMotoristaDGVTT")) return;
+
+    var botoes = document.querySelectorAll("button");
+    var btnCancelar = null;
+    for (var i = 0; i < botoes.length; i++) {
+      var bTxt = (botoes[i].textContent || "").trim();
+      if (bTxt.indexOf("Cancelar Viagem") !== -1) {
+        btnCancelar = botoes[i];
+        break;
+      }
+    }
+
+    if (!btnCancelar || !btnCancelar.parentElement) return;
+
+    var btnTrocar = document.createElement("button");
+    btnTrocar.id = "btnMudarMotoristaDGVTT";
+    btnTrocar.type = "button";
+    btnTrocar.textContent = "🔄 Mudar de Motorista";
+    btnTrocar.style.cssText =
+      "width:100%;margin-bottom:10px;padding:13px 16px;border:none;border-radius:12px;background:#1d4ed8;color:#ffffff;font-weight:700;font-size:15px;cursor:pointer;display:block;";
+
+    btnTrocar.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      indiceMotorista = (indiceMotorista + 1) % OPCOES_MOTORISTA_TESTE.length;
+      var escolhido = OPCOES_MOTORISTA_TESTE[indiceMotorista];
+
+      var area = btnTrocar.closest("div[class*='modal'], [role='dialog']") || document.body;
+      aplicarMotoristaTeste(area, escolhido);
+      btnTrocar.textContent = "🔄 Mudar de Motorista (" + escolhido.rotulo + ")";
+    });
+
+    btnCancelar.parentElement.insertBefore(btnTrocar, btnCancelar);
+  }
+
+  function executarSincronizacao() {
+    sincronizarTodasZonasDGVTT();
+    adicionarBotaoMudarMotorista();
+  }
+
+  document.addEventListener("click", function () {
+    setTimeout(executarSincronizacao, 50);
+    setTimeout(executarSincronizacao, 250);
+    setTimeout(executarSincronizacao, 600);
+  });
+
+  document.addEventListener("change", function () {
+    setTimeout(executarSincronizacao, 30);
+  });
+
+  setInterval(executarSincronizacao, 500);
+  executarSincronizacao();
+})();
+</script>
 </body>
 </html>
