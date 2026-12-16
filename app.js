@@ -10042,3 +10042,57 @@ function criarElementoImagemFarmacia(farmacia) {
   }
 })
    
+(function () {
+  if (typeof GRUPOS_ROTAS_DGVTT === "undefined" || !Array.isArray(GRUPOS_ROTAS_DGVTT)) {
+    console.warn("[ROTA GB] GRUPOS_ROTAS_DGVTT não encontrado neste escopo.");
+    return;
+  }
+
+  const rotasCompletas = GRUPOS_ROTAS_DGVTT.flatMap((g) =>
+    Array.isArray(g.rotas)
+      ? g.rotas.map((r) => ({
+          ...r,
+          grupo: g.grupo || ""
+        }))
+      : []
+  );
+
+  window.TODAS_ROTAS = rotasCompletas;
+
+  function preencherSelectsDeZonas() {
+    if (!rotasCompletas.length) return;
+
+    const selects = Array.from(document.querySelectorAll("select")).filter((sel) => {
+      const idClass = `${sel.id || ""} ${sel.className || ""}`.toLowerCase();
+      const temOpcaoRota = Array.from(sel.options).some((opt) =>
+        /xof|bandim|cristo redentor|quelel[eê]|rota/i.test(opt.textContent || "")
+      );
+      return temOpcaoRota || /rota|zona|destino|trajeto/i.test(idClass);
+    });
+
+    selects.forEach((sel) => {
+      const valorAnterior = sel.value;
+      sel.innerHTML = "";
+
+      rotasCompletas.forEach((rota, idx) => {
+        const opt = document.createElement("option");
+        opt.value = rota.nome;
+        opt.dataset.baseXof = rota.baseXOF;
+        opt.textContent = `${rota.nome} (${rota.baseXOF} XOF)`;
+        if (idx === 0 || rota.nome === valorAnterior) {
+          opt.selected = rota.nome === valorAnterior;
+        }
+        sel.appendChild(opt);
+      });
+
+      if (!sel.value && sel.options.length > 0) {
+        sel.selectedIndex = 0;
+      }
+
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  preencherSelectsDeZonas();
+  setTimeout(preencherSelectsDeZonas, 400);
+})();
