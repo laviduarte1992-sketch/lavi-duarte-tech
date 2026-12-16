@@ -1977,77 +1977,76 @@ const voosDatasets = [
 </script>
 <script>
 ;(function () {
-  if (window.__rotaGBPedirViagemDGVTT) return;
-  window.__rotaGBPedirViagemDGVTT = true;
+  if (window.__rotaGBResolverHoje) return;
+  window.__rotaGBResolverHoje = true;
 
-  var OPCOES_MOTORISTA_TESTE = [
+  var OPCOES_MOTORISTA = [
     { rotulo: "Motorista #1", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Rota ativa" },
     { rotulo: "Motorista #2", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Alternativa 1" },
     { rotulo: "Motorista #3", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Alternativa 2" },
     { rotulo: "Motorista #4", estado: "ATRIBUÍDO", detalhe: "Disponível para teste · Alternativa 3" }
   ];
 
-  var indiceMotorista = 0;
+  var idxMotorista = 0;
+  var backupZonas = (function () {
+    var r = document.getElementById("routeSelect");
+    return r ? r.innerHTML : "";
+  })();
 
-  function sincronizarTodasZonasDGVTT() {
-    var oficial = document.getElementById("routeSelect");
-    if (!oficial || oficial.options.length < 10) return;
+  function docsAtivos() {
+    var lista = [document];
+    var frames = document.querySelectorAll("iframe");
+    for (var i = 0; i < frames.length; i++) {
+      try {
+        if (frames[i].contentDocument) lista.push(frames[i].contentDocument);
+      } catch (e) {}
+    }
+    return lista;
+  }
 
-    var selects = document.querySelectorAll("select");
+  function preencherZonas(doc, html) {
+    if (!html) return;
+    var selects = doc.querySelectorAll("select");
     for (var i = 0; i < selects.length; i++) {
-      var sel = selects[i];
-      if (sel.id === "routeSelect") continue;
-
-      var opsTxt = "";
-      for (var o = 0; o < sel.options.length; o++) {
-        opsTxt += " " + (sel.options[o].textContent || "");
+      var s = selects[i];
+      if (s.id === "routeSelect") continue;
+      var txt = "";
+      for (var o = 0; o < s.options.length; o++) {
+        txt += " " + (s.options[o].textContent || "");
       }
-
-      var ehSelectViagem =
-        opsTxt.indexOf("Bandim") !== -1 ||
-        opsTxt.indexOf("América") !== -1 ||
-        opsTxt.indexOf("Quelelê") !== -1 ||
-        opsTxt.indexOf("XOF") !== -1;
-
-      if (!ehSelectViagem) continue;
-      if (sel.getAttribute("data-dgvtt-ok") === "1" && sel.options.length >= oficial.options.length) {
-        continue;
-      }
-
-      var textoAnterior = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
-
-      sel.innerHTML = oficial.innerHTML;
-
-      if (sel.firstElementChild && sel.firstElementChild.tagName === "OPTION") {
-        var grupoCidade = document.createElement("optgroup");
-        grupoCidade.label = "📍 Partidas: Cidade";
-        while (sel.firstElementChild && sel.firstElementChild.tagName === "OPTION") {
-          grupoCidade.appendChild(sel.firstElementChild);
+      if (
+        (txt.indexOf("Bandim") !== -1 || txt.indexOf("América") !== -1 || txt.indexOf("Quelelê") !== -1) &&
+        s.options.length <= 15
+      ) {
+        var atual = s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent.trim() : "";
+        s.innerHTML = html;
+        if (s.firstElementChild && s.firstElementChild.tagName === "OPTION") {
+          var grp = doc.createElement("optgroup");
+          grp.label = "📍 Partidas: Cidade";
+          while (s.firstElementChild && s.firstElementChild.tagName === "OPTION") {
+            grp.appendChild(s.firstElementChild);
+          }
+          s.insertBefore(grp, s.firstChild);
         }
-        sel.insertBefore(grupoCidade, sel.firstChild);
-      }
-
-      if (textoAnterior) {
-        for (var k = 0; k < sel.options.length; k++) {
-          if (sel.options[k].textContent.trim() === textoAnterior.trim()) {
-            sel.selectedIndex = k;
-            break;
+        if (atual) {
+          for (var k = 0; k < s.options.length; k++) {
+            if (s.options[k].textContent.trim() === atual) {
+              s.selectedIndex = k;
+              break;
+            }
           }
         }
+        s.dispatchEvent(new Event("change", { bubbles: true }));
       }
-
-      sel.setAttribute("data-dgvtt-ok", "1");
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
 
-  function aplicarMotoristaTeste(area, item) {
-    var nos = area.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b");
+  function atualizarMotorista(doc, item) {
+    var nos = doc.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b");
     for (var i = 0; i < nos.length; i++) {
       var el = nos[i];
       if (el.children.length > 0) continue;
-      var t = (el.textContent || "").trim();
-
+      var t = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (t.indexOf("A aguardar atribuição de motorista") !== -1 || t.indexOf("Motorista #") === 0) {
         el.textContent = item.rotulo;
       } else if (t.indexOf("Aguardando aceitação") !== -1 || t.indexOf("Disponível para teste") !== -1) {
@@ -2058,68 +2057,61 @@ const voosDatasets = [
     }
   }
 
-  function adicionarBotaoMudarMotorista() {
-    var txt = document.body ? (document.body.innerText || "") : "";
-    if (
-      txt.indexOf("A aguardar atribuição de motorista") === -1 &&
-      txt.indexOf("Cancelar Viagem & Reembolso Imediato") === -1 &&
-      txt.indexOf("ROTA-") === -1
-    ) {
-      return;
-    }
+  function garantirBotaoMotorista(doc) {
+    if (doc.getElementById("btnMudarMotoristaHoje")) return;
 
-    if (document.getElementById("btnMudarMotoristaDGVTT")) return;
+    var nos = doc.querySelectorAll("div, p, span, strong, h3, h4");
+    var ancoragem = null;
 
-    var botoes = document.querySelectorAll("button");
-    var btnCancelar = null;
-    for (var i = 0; i < botoes.length; i++) {
-      var bTxt = (botoes[i].textContent || "").trim();
-      if (bTxt.indexOf("Cancelar Viagem") !== -1) {
-        btnCancelar = botoes[i];
-        break;
+    for (var i = 0; i < nos.length; i++) {
+      var t = (nos[i].textContent || "").replace(/\s+/g, " ").trim();
+      if (
+        (t.indexOf("ROTA-") !== -1 || t.indexOf("A aguardar atribuição de motorista") !== -1 || t === "PENDENTE") &&
+        nos[i].offsetHeight > 0
+      ) {
+        ancoragem = nos[i];
       }
     }
 
-    if (!btnCancelar || !btnCancelar.parentElement) return;
+    if (!ancoragem) return;
 
-    var btnTrocar = document.createElement("button");
-    btnTrocar.id = "btnMudarMotoristaDGVTT";
-    btnTrocar.type = "button";
-    btnTrocar.textContent = "🔄 Mudar de Motorista";
-    btnTrocar.style.cssText =
-      "width:100%;margin-bottom:10px;padding:13px 16px;border:none;border-radius:12px;background:#1d4ed8;color:#ffffff;font-weight:700;font-size:15px;cursor:pointer;display:block;";
+    var cartao = ancoragem.closest("div[class*='rounded'], div[class*='card'], div[class*='border'], section") || ancoragem.parentElement;
+    if (!cartao) return;
 
-    btnTrocar.addEventListener("click", function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      indiceMotorista = (indiceMotorista + 1) % OPCOES_MOTORISTA_TESTE.length;
-      var escolhido = OPCOES_MOTORISTA_TESTE[indiceMotorista];
+    var btn = doc.createElement("button");
+    btn.id = "btnMudarMotoristaHoje";
+    btn.type = "button";
+    btn.textContent = "🔄 Mudar de Motorista";
+    btn.style.cssText =
+      "width:100%;margin-top:12px;margin-bottom:10px;padding:13px 16px;border:none;border-radius:12px;background:#1d4ed8;color:#ffffff;font-weight:700;font-size:15px;cursor:pointer;display:block;";
 
-      var area = btnTrocar.closest("div[class*='modal'], [role='dialog']") || document.body;
-      aplicarMotoristaTeste(area, escolhido);
-      btnTrocar.textContent = "🔄 Mudar de Motorista (" + escolhido.rotulo + ")";
+    btn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      idxMotorista = (idxMotorista + 1) % OPCOES_MOTORISTA.length;
+      var escolhido = OPCOES_MOTORISTA[idxMotorista];
+      atualizarMotorista(doc, escolhido);
+      btn.textContent = "🔄 Mudar de Motorista (" + escolhido.rotulo + ")";
     });
 
-    btnCancelar.parentElement.insertBefore(btnTrocar, btnCancelar);
+    cartao.appendChild(btn);
   }
 
-  function executarSincronizacao() {
-    sincronizarTodasZonasDGVTT();
-    adicionarBotaoMudarMotorista();
+  function correr() {
+    var ref = document.getElementById("routeSelect");
+    var html = (ref && ref.options.length > 10) ? ref.innerHTML : backupZonas;
+    var lista = docsAtivos();
+    for (var i = 0; i < lista.length; i++) {
+      preencherZonas(lista[i], html);
+      garantirBotaoMotorista(lista[i]);
+    }
   }
 
-  document.addEventListener("click", function () {
-    setTimeout(executarSincronizacao, 50);
-    setTimeout(executarSincronizacao, 250);
-    setTimeout(executarSincronizacao, 600);
-  });
-
-  document.addEventListener("change", function () {
-    setTimeout(executarSincronizacao, 30);
-  });
-
-  setInterval(executarSincronizacao, 500);
-  executarSincronizacao();
+  if (typeof MutationObserver !== "undefined" && document.body) {
+    new MutationObserver(correr).observe(document.body, { childList: true, subtree: true });
+  }
+  setInterval(correr, 400);
+  correr();
 })();
 </script>
 </body>
