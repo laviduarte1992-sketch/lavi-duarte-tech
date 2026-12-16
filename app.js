@@ -10043,10 +10043,9 @@ function criarElementoImagemFarmacia(farmacia) {
 })
    
 // =========================================================
-// ROTA GB — GESTÃO DE ZONAS, PREÇOS E ESCOLHA DE MOTORISTA
+// ROTA GB — CORREÇÃO COMPLETA DE ZONAS, PREÇOS E MOTORISTA
 // =========================================================
 ;(() => {
-  // 1. LISTA COMPLETA DE ZONAS / ROTAS DE BISSAU
   const ROTAS_BISSAU = [
     { nome: "Cidade → Mercado de Bandim", preco: 225 },
     { nome: "Cidade → Cristo Redentor", preco: 250 },
@@ -10064,148 +10063,55 @@ function criarElementoImagemFarmacia(farmacia) {
     { nome: "Caracol → C. Quelelê", preco: 300 }
   ];
 
-  // 2. LISTA DE MOTORISTAS (EXEMPLO BASE — PODE SER LIGADA AO SUPABASE)
-  const MOTORISTAS_DISPONIVEIS = [
-    { id: "auto", nome: "Atribuição Automática (Mais próximo)", veiculo: "Qualquer", telefone: "" },
-    { id: "m1", nome: "Carlos Mendes", veiculo: "Táxi Oficial", telefone: "+245955000111" },
-    { id: "m2", nome: "Amadu Baldé", veiculo: "Moto-Táxi", telefone: "+245955000222" },
-    { id: "m3", nome: "Ibraima Djaló", veiculo: "Carro Privado", telefone: "+245955000333" }
+  const MOTORISTAS_FIXOS = [
+    { id: "auto", nome: "Atribuição Automática (Mais próximo)", veiculo: "Qualquer" },
+    { id: "m1", nome: "Carlos Mendes", veiculo: "Táxi Oficial" },
+    { id: "m2", nome: "Amadu Baldé", veiculo: "Moto-Táxi" },
+    { id: "m3", nome: "Ibraima Djaló", veiculo: "Carro Privado" }
   ];
 
-  // 3. ESTADO ATUAL (SEM RESETAR PARA A PRIMEIRA OPÇÃO)
+  let escolhaManualUtilizador = false;
   window.rotaSelecionada = window.rotaSelecionada || ROTAS_BISSAU[0];
-  window.motoristaSelecionado = window.motoristaSelecionado || MOTORISTAS_DISPONIVEIS[0];
+  window.motoristaSelecionado = window.motoristaSelecionado || MOTORISTAS_FIXOS[0];
 
-  // Encontra o <select> de zonas sem depender de um único ID rígido
-  function obterSelectZonas() {
-    return (
-      document.getElementById("selectZona") ||
-      document.getElementById("rota-select") ||
-      document.getElementById("destino") ||
-      document.querySelector("select")
+  function visivel(el) {
+    if (!el) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden" && el.offsetParent !== null;
+  }
+
+  // Encontra o <select> visível que contém opções de rotas
+  function encontrarSelectDeRotas() {
+    const selects = [...document.querySelectorAll("select")];
+    const comRota = selects.filter((s) =>
+      [...s.options].some((o) =>
+        (o.textContent || "").includes("Mercado de Bandim") ||
+        (o.textContent || "").includes("Cristo Redentor") ||
+        (o.textContent || "").includes("Cidade →")
+      )
     );
+    return comRota.find(visivel) || comRota[0] || selects.find(visivel) || null;
   }
 
-  // Encontra ou cria o <select> de escolha/troca de motorista
-  function obterOuCriarSelectMotorista(selectZonas) {
-    let selMotorista =
-      document.getElementById("selectMotorista") ||
-      document.getElementById("motorista-select");
+  function atualizarTextosEResumo(rota) {
+    window.rotaSelecionada = rota;
 
-    if (!selMotorista && selectZonas && selectZonas.parentElement) {
-      const wrapper = document.createElement("div");
-      wrapper.style.marginTop = "12px";
-
-      const label = document.createElement("label");
-      label.setAttribute("for", "selectMotorista");
-      label.textContent = "Motorista (opcional — pode mudar quando quiser):";
-      label.style.display = "block";
-      label.style.fontWeight = "600";
-      label.style.marginBottom = "6px";
-
-      selMotorista = document.createElement("select");
-      selMotorista.id = "selectMotorista";
-      selMotorista.className = selectZonas.className || "";
-      selMotorista.style.width = "100%";
-      selMotorista.style.padding = "10px";
-      selMotorista.style.borderRadius = "10px";
-      selMotorista.style.border = "1px solid #d1d5db";
-
-      wrapper.appendChild(label);
-      wrapper.appendChild(selMotorista);
-      selectZonas.parentElement.appendChild(wrapper);
-    }
-
-    return selMotorista;
-  }
-
-  // Preenche o seletor de zonas preservando sempre a escolha do utilizador
-  function preencherZonas() {
-    const sel = obterSelectZonas();
-    if (!sel) return;
-
-    const valorAtual = sel.value || window.rotaSelecionada.nome;
-    sel.innerHTML = "";
-
-    ROTAS_BISSAU.forEach((rota) => {
-      const opt = document.createElement("option");
-      opt.value = rota.nome;
-      opt.textContent = `${rota.nome} (${rota.preco} XOF)`;
-      opt.dataset.preco = String(rota.preco);
-      sel.appendChild(opt);
-    });
-
-    // Mantém a rota já escolhida se existir; caso contrário usa a primeira
-    const existe = ROTAS_BISSAU.some((r) => r.nome === valorAtual);
-    sel.value = existe ? valorAtual : ROTAS_BISSAU[0].nome;
-    sel.disabled = false;
-
-    // Liga o evento de mudança apenas uma vez
-    if (!sel.dataset.rotaGbLigado) {
-      sel.dataset.rotaGbLigado = "true";
-      sel.addEventListener("change", (e) => {
-        const nomeEscolhido = e.target.value;
-        const rota = ROTAS_BISSAU.find((r) => r.nome === nomeEscolhido);
-        if (!rota) return;
-
-        window.rotaSelecionada = rota;
-        atualizarInterfaceComRota(rota);
-      });
-    }
-
-    const rotaInicial = ROTAS_BISSAU.find((r) => r.nome === sel.value) || ROTAS_BISSAU[0];
-    window.rotaSelecionada = rotaInicial;
-    atualizarInterfaceComRota(rotaInicial);
-  }
-
-  // Preenche o seletor de motorista
-  function preencherMotoristas() {
-    const selZonas = obterSelectZonas();
-    const selMot = obterOuCriarSelectMotorista(selZonas);
-    if (!selMot) return;
-
-    const idAtual = selMot.value || window.motoristaSelecionado.id;
-    selMot.innerHTML = "";
-
-    MOTORISTAS_DISPONIVEIS.forEach((m) => {
-      const opt = document.createElement("option");
-      opt.value = m.id;
-      opt.textContent = m.id === "auto" ? m.nome : `${m.nome} · ${m.veiculo}`;
-      selMot.appendChild(opt);
-    });
-
-    const existe = MOTORISTAS_DISPONIVEIS.some((m) => m.id === idAtual);
-    selMot.value = existe ? idAtual : "auto";
-    selMot.disabled = false;
-
-    if (!selMot.dataset.rotaGbLigado) {
-      selMot.dataset.rotaGbLigado = "true";
-      selMot.addEventListener("change", (e) => {
-        const motorista = MOTORISTAS_DISPONIVEIS.find((m) => m.id === e.target.value);
-        if (motorista) {
-          window.motoristaSelecionado = motorista;
-          atualizarInterfaceMotorista(motorista);
+    // Atualiza elementos de texto da rota visível se não forem o próprio <select>
+    const candidatos = [...document.querySelectorAll("div, span, p, strong, h1, h2, h3, h4")];
+    candidatos.forEach((el) => {
+      if (el.children.length === 0) {
+        const txt = (el.textContent || "").trim();
+        if (txt.startsWith("Cidade →") || txt.startsWith("Caracol →")) {
+          if (txt.includes("XOF")) {
+            el.textContent = `${rota.nome} (${rota.preco} XOF)`;
+          } else {
+            el.textContent = rota.nome;
+          }
         }
-      });
-    }
+      }
+    });
 
-    atualizarInterfaceMotorista(
-      MOTORISTAS_DISPONIVEIS.find((m) => m.id === selMot.value) || MOTORISTAS_DISPONIVEIS[0]
-    );
-  }
-
-  // Atualiza textos da rota e preços dos veículos no ecrã (se os elementos existirem)
-  function atualizarInterfaceComRota(rota) {
-    // Atualiza resumo da rota se existir elemento com id ou data-attribute
-    const resumoEl =
-      document.getElementById("resumoRota") ||
-      document.querySelector("[data-resumo-rota]");
-    if (resumoEl) {
-      resumoEl.textContent = rota.nome;
-    }
-
-    // Cálculo proporcional baseado nos preços que tinhas para Bandim (225 base):
-    // Táxi Oficial ~2x, Carro Privado ~2.6x, Moto-Táxi ~1.4x
+    // Atualiza valores base nos cartões de veículos se existirem
     const precoTaxi = Math.round((rota.preco * 2) / 5) * 5;
     const precoCarro = Math.round((rota.preco * 2.6) / 5) * 5;
     const precoMoto = Math.round((rota.preco * 1.4) / 5) * 5;
@@ -10213,31 +10119,120 @@ function criarElementoImagemFarmacia(farmacia) {
     const elTaxi = document.getElementById("precoTaxi");
     const elCarro = document.getElementById("precoCarro");
     const elMoto = document.getElementById("precoMoto");
-
     if (elTaxi) elTaxi.textContent = `${precoTaxi} XOF`;
     if (elCarro) elCarro.textContent = `${precoCarro} XOF`;
     if (elMoto) elMoto.textContent = `${precoMoto} XOF`;
   }
 
-  function atualizarInterfaceMotorista(motorista) {
-    const elNome = document.getElementById("nomeMotoristaAtribuido");
-    if (elNome) {
-      elNome.textContent =
-        motorista.id === "auto"
-          ? "A aguardar atribuição de motorista"
-          : `${motorista.nome} (${motorista.veiculo})`;
+  function configurarSelectRotas() {
+    const sel = encontrarSelectDeRotas();
+    if (!sel) return;
+
+    const valorDesejado = escolhaManualUtilizador
+      ? window.rotaSelecionada.nome
+      : (sel.value || window.rotaSelecionada.nome);
+
+    // Só repovoa se faltar alguma zona
+    const textosAtuais = [...sel.options].map((o) => o.textContent || "");
+    const precisaPreencher = ROTAS_BISSAU.some(
+      (r) => !textosAtuais.some((t) => t.includes(r.nome))
+    );
+
+    if (precisaPreencher) {
+      sel.innerHTML = "";
+      ROTAS_BISSAU.forEach((rota) => {
+        const opt = document.createElement("option");
+        opt.value = rota.nome;
+        opt.textContent = `${rota.nome} (${rota.preco} XOF)`;
+        opt.dataset.preco = String(rota.preco);
+        sel.appendChild(opt);
+      });
+    }
+
+    sel.disabled = false;
+
+    const match = ROTAS_BISSAU.find(
+      (r) => r.nome === valorDesejado || valorDesejado.includes(r.nome)
+    );
+    const rotaAtiva = match || ROTAS_BISSAU[0];
+    sel.value = rotaAtiva.nome;
+    atualizarTextosEResumo(rotaAtiva);
+
+    if (!sel.dataset.rotaGbFix) {
+      sel.dataset.rotaGbFix = "true";
+      const aoAlterar = () => {
+        escolhaManualUtilizador = true;
+        const escolhida =
+          ROTAS_BISSAU.find((r) => r.nome === sel.value || sel.value.includes(r.nome)) ||
+          ROTAS_BISSAU[0];
+        sel.value = escolhida.nome;
+        atualizarTextosEResumo(escolhida);
+      };
+      sel.addEventListener("change", aoAlterar);
+      sel.addEventListener("input", aoAlterar);
     }
   }
 
-  // Inicializa com segurança apenas quando o DOM estiver pronto
-  function iniciar() {
-    preencherZonas();
-    preencherMotoristas();
+  function configurarSelectMotorista() {
+    const selZonas = encontrarSelectDeRotas();
+    if (!selZonas || !selZonas.parentElement) return;
+
+    let selMot = document.getElementById("selectMotoristaFixo");
+    if (!selMot) {
+      const box = document.createElement("div");
+      box.id = "boxMotoristaFixo";
+      box.style.marginTop = "12px";
+
+      const lbl = document.createElement("label");
+      lbl.setAttribute("for", "selectMotoristaFixo");
+      lbl.textContent = "Motorista (pode alterar a qualquer momento):";
+      lbl.style.display = "block";
+      lbl.style.fontWeight = "600";
+      lbl.style.marginBottom = "6px";
+
+      selMot = document.createElement("select");
+      selMot.id = "selectMotoristaFixo";
+      selMot.className = selZonas.className || "";
+      selMot.style.width = "100%";
+      selMot.style.padding = "10px";
+      selMot.style.borderRadius = "10px";
+      selMot.style.border = "1px solid #cbd5e1";
+
+      MOTORISTAS_FIXOS.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.id === "auto" ? m.nome : `${m.nome} · ${m.veiculo}`;
+        selMot.appendChild(opt);
+      });
+
+      selMot.value = window.motoristaSelecionado.id || "auto";
+      selMot.addEventListener("change", () => {
+        const m = MOTORISTAS_FIXOS.find((item) => item.id === selMot.value) || MOTORISTAS_FIXOS[0];
+        window.motoristaSelecionado = m;
+        const destinoMot = document.getElementById("nomeMotoristaAtribuido");
+        if (destinoMot) {
+          destinoMot.textContent =
+            m.id === "auto" ? "A aguardar atribuição de motorista" : `${m.nome} (${m.veiculo})`;
+        }
+      });
+
+      box.appendChild(lbl);
+      box.appendChild(selMot);
+      selZonas.parentElement.insertAdjacentElement("afterend", box);
+    }
+  }
+
+  function iniciarTudo() {
+    configurarSelectRotas();
+    configurarSelectMotorista();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    document.addEventListener("DOMContentLoaded", iniciarTudo, { once: true });
   } else {
-    iniciar();
+    iniciarTudo();
   }
+
+  // Garante que se o DOM mudar após carregar, o seletor continua funcional sem apagar a escolha manual
+  setTimeout(iniciarTudo, 600);
 })();
