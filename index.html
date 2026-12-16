@@ -1896,6 +1896,37 @@ const voosDatasets = [
       textoModal.indexOf("Terminal TUB") !== -1 ||
       textoModal.indexOf("Tipo de serviço de Toca-toca") !== -1
     ) {
+        // Dentro do bloco "// 1. MODAL TOCA-TOCA" em root:
+    var nosTopo = root.querySelectorAll("h1, h2, h3, h4, h5, p, div, span, strong, b");
+    for (var tIdx = 0; tIdx < nosTopo.length; tIdx++) {
+      var noTopo = nosTopo[tIdx];
+      if (noTopo.children.length > 0) continue;
+      var txtTopo = (noTopo.textContent || "").trim();
+      if (
+        txtTopo.indexOf("Toca-toca Linha Bissau") !== -1 ||
+        (txtTopo.indexOf("Safim") !== -1 && txtTopo.indexOf("Toca-toca") !== -1)
+      ) {
+        if (noTopo.textContent !== "Toca-toca · Aluguer Diário / Eventos") {
+          noTopo.textContent = "Toca-toca · Aluguer Diário / Eventos";
+        }
+      }
+    }
+
+    var inputsTopo = root.querySelectorAll("input[type='text'], input:not([type])");
+    for (var iIdx = 0; iIdx < inputsTopo.length; iIdx++) {
+      var inpTopo = inputsTopo[iIdx];
+      var valTopo = inpTopo.value || "";
+      if (
+        valTopo.indexOf("Destino:") !== -1 ||
+        valTopo.indexOf("Modalidade: Alugue") !== -1 ||
+        valTopo.indexOf("Aeroporto") !== -1 ||
+        valTopo.indexOf("Safim") !== -1
+      ) {
+        if (inpTopo.value !== "Aluguer Diário / Eventos — 35 000 XOF/dia") {
+          inpTopo.value = "Aluguer Diário / Eventos — 35 000 XOF/dia";
+        }
+      }
+    }
       limparDestinoDentroDoTocaToca(root);
       return;
     }
