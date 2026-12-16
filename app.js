@@ -1511,12 +1511,8 @@ function limparPaineisDemo(painelReal) {
     { id: "MOTO", rotulo: "MOTO-TAXI", nome: "Moto-Táxi", emoji: "🏍️", mult: 1.4 }
   ];
 
-  const ROTAS_PADRAO = [
-    { nome: "Cidade -> Mercado de Bandim", baseXOF: 225 },
-    { nome: "Cidade -> Hotel Emb. América", baseXOF: 200 },
-    { nome: "Caracol -> C. Quelelê", baseXOF: 250 }
-  ];
-
+  const ROTAS_PADRAO = TODAS_ROTAS;
+    
   const rotas =
     Array.isArray(window.TODAS_ROTAS) && window.TODAS_ROTAS.length > 0
       ? window.TODAS_ROTAS
