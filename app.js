@@ -10094,5 +10094,4 @@ function criarElementoImagemFarmacia(farmacia) {
   }
 
   preencherSelectsDeZonas();
-  setTimeout(preencherSelectsDeZonas, 400);
 })();
