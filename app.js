@@ -10042,7 +10042,7 @@ function criarElementoImagemFarmacia(farmacia) {
   }
 })
 // =========================================================
-// ROTA GB — BLOCO FINAL V4 (LAYOUT + ROTA PEDIDO + MOTORISTA)
+// ROTA GB — BLOCO FINAL V5 (SEM PISCAR + RASTREIO + PIN 2026)
 // =========================================================
 ;(() => {
   const MOTORISTAS_GB = [
@@ -10054,15 +10054,17 @@ function criarElementoImagemFarmacia(farmacia) {
 
   const PIN_ADMIN_GB = "2026";
   const r5 = (n) => Math.round(n / 5) * 5;
-  let timer = null;
+  const STORAGE_KEY = "rotagb_estado_v5";
+
+  let pedidoAtivo = null; // { rota, precos, motorista, ts }
 
   function lerEstado() {
-    try { return JSON.parse(localStorage.getItem("rotagb_estado_v4") || "{}"); }
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
     catch { return {}; }
   }
 
   function guardarEstado(patch) {
-    try { localStorage.setItem("rotagb_estado_v4", JSON.stringify({ ...lerEstado(), ...patch })); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...lerEstado(), ...patch })); }
     catch {}
   }
 
@@ -10074,106 +10076,121 @@ function criarElementoImagemFarmacia(farmacia) {
     return { value: String(opt?.value ?? sel.value), nome, base };
   }
 
-  function acharContentorApp(sel) {
-    // Procura o cartão/moldura principal da app para nunca sair para fora à esquerda
-    return (
-      sel.closest(".app-shell, .phone-frame, .mobile-card, main, #app") ||
-      sel.parentElement?.parentElement ||
-      document.body
-    );
+  function calcularPrecos(base) {
+    return {
+      taxi: r5(base * 2),
+      carro: r5(base * 2.6),
+      moto: r5(base * 1.4)
+    };
   }
 
-  function atualizarPrecosEVeiculos(rota) {
-    const taxi = r5(rota.base * 2);
-    const carro = r5(rota.base * 2.6);
-    const moto = r5(rota.base * 1.4);
+  function abrirModalPinAdmin() {
+    const pin = prompt("Área Restrita · Introduza o PIN de Admin:");
+    if (pin === null) return;
+    if (String(pin).trim() === PIN_ADMIN_GB) {
+      window.adminDesbloqueadoGB = true;
+      sessionStorage.setItem("rotagb_admin_ok", "1");
+      alert("Acesso Admin autorizado.");
+      const painel = document.getElementById("painelAdminGB");
+      if (painel) painel.style.display = "block";
+    } else {
+      alert("PIN inválido.");
+    }
+  }
 
-    const ids = { precoTaxi: `${taxi} XOF`, precoCarro: `${carro} XOF`, precoMoto: `${moto} XOF` };
-    Object.entries(ids).forEach(([id, v]) => {
+  function aplicarPrecos(rota) {
+    const p = calcularPrecos(rota.base);
+    const mapIds = { precoTaxi: `${p.taxi} XOF`, precoCarro: `${p.carro} XOF`, precoMoto: `${p.moto} XOF` };
+    Object.entries(mapIds).forEach(([id, txt]) => {
       const el = document.getElementById(id);
-      if (el && el.textContent.trim() !== v) el.textContent = v;
+      if (el && el.textContent.trim() !== txt) el.textContent = txt;
     });
 
     document.querySelectorAll("button").forEach((btn) => {
       const t = (btn.textContent || "").trim();
-      if (/^Pedir Táxi Oficial/i.test(t)) btn.textContent = `Pedir Táxi Oficial · ${taxi} XOF`;
-      if (/^Pedir Carro Privado/i.test(t)) btn.textContent = `Pedir Carro Privado · ${carro} XOF`;
-      if (/^Pedir Moto-Táxi/i.test(t)) btn.textContent = `Pedir Moto-Táxi · ${moto} XOF`;
-    });
-
-    return { taxi, carro, moto };
-  }
-
-  function atualizarResumoPedido(rota, precos, motorista) {
-    const valorAtivo = precos.taxi;
-    document.querySelectorAll("p, div, span").forEach((el) => {
-      if (el.children.length === 0) {
-        const t = (el.textContent || "").trim();
-        if (/^Valor:\s*\d+\s*XOF\s*·\s*Rota:/i.test(t)) {
-          const novo = t
-            .replace(/Valor:\s*\d+\s*XOF/i, `Valor: ${valorAtivo} XOF`)
-            .replace(/Rota:\s*.+$/i, `Rota: ${rota.nome}`);
-          if (el.textContent !== novo) el.textContent = novo;
-        } else if (/^(Cidade|Caracol)\s*→\s*Mercado de Bandim$/i.test(t) && t !== rota.nome) {
-          el.textContent = rota.nome;
-        }
+      if (/^Pedir Táxi Oficial/i.test(t) && t !== `Pedir Táxi Oficial · ${p.taxi} XOF`) {
+        btn.textContent = `Pedir Táxi Oficial · ${p.taxi} XOF`;
+      } else if (/^Pedir Carro Privado/i.test(t) && t !== `Pedir Carro Privado · ${p.carro} XOF`) {
+        btn.textContent = `Pedir Carro Privado · ${p.carro} XOF`;
+      } else if (/^Pedir Moto-Táxi/i.test(t) && t !== `Pedir Moto-Táxi · ${p.moto} XOF`) {
+        btn.textContent = `Pedir Moto-Táxi · ${p.moto} XOF`;
       }
     });
-
-    if (motorista && motorista.id !== "auto") {
-      document.querySelectorAll("div, strong, p, span").forEach((el) => {
-        if (el.children.length === 0) {
-          const t = (el.textContent || "").trim();
-          if (/^A aguardar atribuição de motorista$/i.test(t)) {
-            el.textContent = `${motorista.nome} (${motorista.veiculo})`;
-          } else if (/^Telefone:\s*Aguardando aceitação$/i.test(t)) {
-            el.textContent = `Telefone: ${motorista.tel}`;
-          }
-        }
-      });
-    }
+    return p;
   }
 
-  function montarSecoesEmBaixo(container, sel) {
-    // Limpa versões antigas que possam ter ficado fora do fluxo
-    document.querySelectorAll("#barraAcoesGB").forEach((e) => e.remove());
+  function garantirMotoristaFixo(selZona) {
+    const estado = lerEstado();
+    let wrap = document.getElementById("wrapMotoristaRotaGB");
 
-    // 1) Seletor de motorista estável dentro do contentor
-    let wrapMot = document.getElementById("wrapMotoristaRotaGB");
-    if (!wrapMot) {
-      wrapMot = document.createElement("div");
-      wrapMot.id = "wrapMotoristaRotaGB";
-      wrapMot.style.cssText =
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "wrapMotoristaRotaGB";
+      wrap.style.cssText =
         "display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;position:static;";
-      wrapMot.innerHTML = `
+      wrap.innerHTML = `
         <label for="selectMotoristaRotaGB" style="display:block;font-weight:600;margin-bottom:6px;">Motorista</label>
         <select id="selectMotoristaRotaGB" style="width:100%;padding:8px;border-radius:8px;border:1px solid #94a3b8;">
           ${MOTORISTAS_GB.map((m) => `<option value="${m.id}">${m.nome} (${m.veiculo})</option>`).join("")}
         </select>
         <div id="infoMotoristaGB" style="margin-top:6px;font-size:13px;color:#334155;"></div>
       `;
-      const btnCancelar = [...container.querySelectorAll("button")].find((b) =>
-        /Cancelar Viagem/i.test(b.textContent || "")
-      );
-      if (btnCancelar && btnCancelar.parentElement) {
-        btnCancelar.parentElement.insertAdjacentElement("afterend", wrapMot);
-      } else {
-        sel.parentElement.insertAdjacentElement("afterend", wrapMot);
-      }
+      const btnCancelar = [...document.querySelectorAll("button")].find((b) => /Cancelar Viagem/i.test(b.textContent || ""));
+      if (btnCancelar?.parentElement) btnCancelar.parentElement.insertAdjacentElement("afterend", wrap);
+      else selZona.parentElement.insertAdjacentElement("afterend", wrap);
     }
 
-    // 2) Área Cliente em baixo
+    const selMot = document.getElementById("selectMotoristaRotaGB");
+    if (selMot && !selMot.dataset.gbBound) {
+      selMot.dataset.gbBound = "1";
+      selMot.addEventListener("change", () => {
+        guardarEstado({ motoristaId: selMot.value });
+        const mot = MOTORISTAS_GB.find((m) => m.id === selMot.value) || MOTORISTAS_GB[0];
+        window.motoristaAtivoGB = mot;
+        if (pedidoAtivo) pedidoAtivo.motorista = mot;
+        sincronizarTextos(true);
+      });
+    }
+
+    const desejado = estado.motoristaId || "auto";
+    if (selMot && document.activeElement !== selMot && selMot.value !== desejado) {
+      selMot.value = desejado;
+    }
+
+    const mot = MOTORISTAS_GB.find((m) => m.id === (selMot?.value || desejado)) || MOTORISTAS_GB[0];
+    window.motoristaAtivoGB = mot;
+
+    const info = document.getElementById("infoMotoristaGB");
+    const txtInfo = `${mot.nome} · ${mot.veiculo} · ${mot.tel}`;
+    if (info && info.textContent !== txtInfo) info.textContent = txtInfo;
+    return mot;
+  }
+
+  function garantirAreasNoFim(anchor) {
+    // Remove barras/áreas antigas fora do sítio
+    document.querySelectorAll("#barraAcoesGB").forEach((el) => el.remove());
+
+    const footerRef = [...document.querySelectorAll("a, button, div, p")].find((el) =>
+      /Acesso Restrito\s*·\s*Admin/i.test((el.textContent || "").trim())
+    );
+
+    if (footerRef && !footerRef.dataset.gbPinBound) {
+      footerRef.dataset.gbPinBound = "1";
+      footerRef.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        abrirModalPinAdmin();
+      }, true);
+    }
+
     let areaCliente = document.getElementById("areaClienteGB");
     if (!areaCliente) {
       areaCliente = document.createElement("div");
       areaCliente.id = "areaClienteGB";
-      areaCliente.style.cssText =
-        "display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;position:static;";
       areaCliente.innerHTML = `
         <div style="font-size:12px;font-weight:700;color:#0f766e;margin-bottom:6px;">Área do Cliente</div>
         <button id="btnRegistoClienteGB" type="button" style="width:100%;padding:10px;border-radius:8px;border:0;background:#0f766e;color:#fff;font-weight:600;cursor:pointer;">Registo Cliente</button>
       `;
-      wrapMot.insertAdjacentElement("afterend", areaCliente);
       areaCliente.querySelector("#btnRegistoClienteGB").onclick = () => {
         const nome = prompt("Nome do cliente:");
         const tel = prompt("Telefone (+245...):");
@@ -10184,8 +10201,9 @@ function criarElementoImagemFarmacia(farmacia) {
         alert(`Cliente registado: ${nome} (${tel})`);
       };
     }
+    areaCliente.style.cssText =
+      "display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;position:static;clear:both;";
 
-    // 3) Área Restrita Admin sempre em baixo, dentro do contentor (nunca à esquerda)
     let areaAdmin = document.getElementById("areaRestritaAdminGB");
     if (!areaAdmin) {
       areaAdmin = document.createElement("div");
@@ -10193,109 +10211,255 @@ function criarElementoImagemFarmacia(farmacia) {
       areaAdmin.innerHTML = `
         <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">Área Restrita · Administração</div>
         <button id="btnPinAdminGB" type="button" style="width:100%;padding:10px;border-radius:8px;border:0;background:#1e293b;color:#fff;font-weight:600;cursor:pointer;">PIN Admin</button>
+        <div id="painelAdminGB" style="display:none;margin-top:8px;font-size:12px;color:#0f172a;">Admin ativo (PIN 2026 validado).</div>
       `;
-      areaAdmin.querySelector("#btnPinAdminGB").onclick = () => {
-        const pin = prompt("Introduza o PIN de Admin:");
-        if (pin === PIN_ADMIN_GB) {
-          window.adminDesbloqueadoGB = true;
-          alert("Acesso Admin autorizado.");
-        } else {
-          alert("PIN inválido.");
-        }
-      };
+      areaAdmin.querySelector("#btnPinAdminGB").onclick = abrirModalPinAdmin;
     }
     areaAdmin.style.cssText =
-      "display:block;width:100%;box-sizing:border-box;margin:14px 0 8px;padding:10px;border:1px dashed #64748b;border-radius:10px;background:#f1f5f9;position:static;clear:both;";
-    if (areaAdmin.parentElement !== container || areaAdmin.previousElementSibling !== areaCliente) {
-      areaCliente.insertAdjacentElement("afterend", areaAdmin);
-    }
+      "display:block;width:100%;box-sizing:border-box;margin:12px 0 8px;padding:10px;border:1px dashed #64748b;border-radius:10px;background:#f1f5f9;position:static;clear:both;";
 
-    return wrapMot;
+    const destino = footerRef?.parentElement || anchor.parentElement;
+    if (destino) {
+      if (footerRef) {
+        destino.insertBefore(areaCliente, footerRef);
+        destino.insertBefore(areaAdmin, footerRef);
+      } else {
+        anchor.insertAdjacentElement("afterend", areaCliente);
+        areaCliente.insertAdjacentElement("afterend", areaAdmin);
+      }
+    }
   }
 
-  function sincronizar() {
+  function sincronizarTextos(forcarPedido = false) {
     const sel = document.getElementById("rotagb-rota-real");
     if (!sel || !sel.parentElement) return;
     sel.disabled = false;
 
-    const container = acharContentorApp(sel);
-    const estado = lerEstado();
+    const rotaAtual = lerRota(sel);
+    const precosAtual = aplicarPrecos(rotaAtual);
+    const motAtual = garantirMotoristaFixo(sel);
 
     if (!sel.dataset.gbBound) {
       sel.dataset.gbBound = "1";
-      const onZone = () => {
-        const rota = lerRota(sel);
-        guardarEstado({ rotaValue: rota.value, rotaNome: rota.nome, rotaBase: rota.base });
-        const precos = atualizarPrecosEVeiculos(rota);
-        atualizarResumoPedido(rota, precos, window.motoristaAtivoGB);
+      const onZoneChange = () => {
+        const r = lerRota(sel);
+        const p = aplicarPrecos(r);
+        guardarEstado({ rotaValue: r.value, rotaNome: r.nome, rotaBase: r.base });
+        if (pedidoAtivo) {
+          pedidoAtivo.rota = r;
+          pedidoAtivo.precos = p;
+        }
+        sincronizarTextos(true);
       };
-      sel.addEventListener("change", onZone);
-      sel.addEventListener("input", onZone);
+      sel.addEventListener("change", onZoneChange);
+      sel.addEventListener("input", onZoneChange);
     }
-
-    const rota = lerRota(sel);
-    const precos = atualizarPrecosEVeiculos(rota);
-    const wrapMot = montarSecoesEmBaixo(container, sel);
-
-    const selMot = document.getElementById("selectMotoristaRotaGB");
-    if (selMot && document.activeElement !== selMot) {
-      const desejado = estado.motoristaId || "auto";
-      if (selMot.value !== desejado) selMot.value = desejado;
-    }
-
-    if (selMot && !selMot.dataset.gbBound) {
-      selMot.dataset.gbBound = "1";
-      selMot.addEventListener("change", () => {
-        guardarEstado({ motoristaId: selMot.value });
-        sincronizar();
-      });
-    }
-
-    const mot = MOTORISTAS_GB.find((m) => m.id === (selMot?.value || estado.motoristaId || "auto")) || MOTORISTAS_GB[0];
-    window.motoristaAtivoGB = mot;
-
-    const info = document.getElementById("infoMotoristaGB");
-    const txtInfo = `${mot.nome} · ${mot.veiculo} · ${mot.tel}`;
-    if (info && info.textContent !== txtInfo) info.textContent = txtInfo;
 
     document.querySelectorAll("button").forEach((btn) => {
-      if (/^Pedir (Táxi Oficial|Carro Privado|Moto-Táxi)/i.test((btn.textContent || "").trim()) && !btn.dataset.gbBound) {
-        btn.dataset.gbBound = "1";
+      if (/^Pedir (Táxi Oficial|Carro Privado|Moto-Táxi)/i.test((btn.textContent || "").trim()) && !btn.dataset.gbOrder) {
+        btn.dataset.gbOrder = "1";
         btn.addEventListener("click", () => {
-          const rNow = lerRota(sel);
-          const pNow = atualizarPrecosEVeiculos(rNow);
-          guardarEstado({ rotaValue: rNow.value, rotaNome: rNow.nome, rotaBase: rNow.base });
-          [150, 500, 1200].forEach((ms) =>
-            setTimeout(() => atualizarResumoPedido(rNow, pNow, window.motoristaAtivoGB), ms)
-          );
+          const r = lerRota(sel);
+          const p = calcularPrecos(r.base);
+          pedidoAtivo = { rota: r, precos: p, motorista: window.motoristaAtivoGB || motAtual, ts: Date.now() };
+          guardarEstado({ rotaValue: r.value, rotaNome: r.nome, rotaBase: r.base });
+          [120, 350, 900].forEach((ms) => setTimeout(() => sincronizarTextos(true), ms));
         });
       }
     });
 
-    atualizarResumoPedido(rota, precos, mot);
-    wrapMot.style.display = "block";
+    const alvo = pedidoAtivo && (Date.now() - pedidoAtivo.ts < 10 * 60 * 1000)
+      ? pedidoAtivo
+      : { rota: rotaAtual, precos: precosAtual, motorista: motAtual };
+
+    if (forcarPedido || pedidoAtivo) {
+      document.querySelectorAll("p, div, span, strong").forEach((el) => {
+        if (el.children.length === 0) {
+          const t = (el.textContent || "").trim();
+          if (/^Valor:\s*\d+\s*XOF\s*·\s*Rota:/i.test(t)) {
+            const novo = t
+              .replace(/Valor:\s*\d+\s*XOF/i, `Valor: ${alvo.precos.taxi} XOF`)
+              .replace(/Rota:\s*.+$/i, `Rota: ${alvo.rota.nome}`);
+            if (el.textContent !== novo) el.textContent = novo;
+          } else if (/^(Cidade|Caracol)\s*→\s*Mercado de Bandim$/i.test(t) && t !== alvo.rota.nome) {
+            el.textContent = alvo.rota.nome;
+          } else if (alvo.motorista && alvo.motorista.id !== "auto") {
+            if (/^A aguardar atribuição de motorista$/i.test(t)) {
+              el.textContent = `${alvo.motorista.nome} (${alvo.motorista.veiculo})`;
+            } else if (/^Telefone:\s*Aguardando aceitação$/i.test(t)) {
+              el.textContent = `Telefone: ${alvo.motorista.tel}`;
+            }
+          }
+        }
+      });
+    }
+
+    garantirAreasNoFim(document.getElementById("wrapMotoristaRotaGB") || sel.parentElement);
   }
 
-  const agendar = () => {
-    clearTimeout(timer);
-    timer = setTimeout(sincronizar, 400);
+  const arrancar = () => {
+    sincronizarTextos(false);
+    clearInterval(window.__rotagbSyncV5);
+    window.__rotagbSyncV5 = setInterval(() => sincronizarTextos(false), 900);
   };
 
-  const obs = new MutationObserver((muts) => {
-    const irrelevante = muts.every((m) => {
-      const t = m.target;
-      return t && (t.id === "wrapMotoristaRotaGB" || t.id === "areaClienteGB" || t.id === "areaRestritaAdminGB");
-    });
-    if (!irrelevante) agendar();
-  });
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      sincronizar();
-      obs.observe(document.body, { childList: true, subtree: true });
-    }, { once: true });
+    document.addEventListener("DOMContentLoaded", arrancar, { once: true });
   } else {
-    sincronizar();
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    arrancar();
   }
+})();
+// =========================================================
+// ROTA GB — CADASTRO DE CLIENTE IGUAL AO ECRÃ ORIGINAL
+// =========================================================
+;(() => {
+  const CHAVE_CLIENTES = "rotagb_clientes_v1";
+  const CHAVE_PERFIL = "rotagb_cliente_ativo_v1";
+
+  function criarSecaoRegistoCliente() {
+    if (document.getElementById("painelCadastroClienteGB")) {
+      return document.getElementById("painelCadastroClienteGB");
+    }
+
+    const sec = document.createElement("section");
+    sec.id = "painelCadastroClienteGB";
+    sec.style.cssText =
+      "display:none;margin:14px 0;padding:14px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;box-sizing:border-box;";
+
+    sec.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button id="abaPedirViagemGB" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;">Pedir Viagem</button>
+        <button id="abaRegistoClienteGB" type="button" style="flex:1;padding:10px;border-radius:10px;border:0;background:#0f172a;color:#22c55e;font-weight:700;cursor:pointer;">Registo / Conta Cliente</button>
+      </div>
+
+      <h3 style="margin:0 0 10px;font-size:16px;color:#0f172a;">Registo de Conta &amp; Pagamento do Cliente</h3>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <input id="cliNomeGB" type="text" placeholder="Nome Completo do Cliente" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+        <input id="cliEmailGB" type="email" placeholder="E-mail" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+        <input id="cliTelGB" type="tel" placeholder="Telefone de Contacto (+245)" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+
+        <div style="font-size:11px;font-weight:700;color:#475569;margin-top:4px;letter-spacing:.03em;">
+          MÉTODO DE PAGAMENTO / COMISSÃO ROTA GB
+        </div>
+        <select id="cliMetodoGB" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;">
+          <option value="Orange Money (+245)">Orange Money (+245)</option>
+          <option value="Telecel (+245)">Telecel (+245)</option>
+          <option value="Dinheiro Vivo">Dinheiro Vivo</option>
+        </select>
+        <input id="cliCarteiraGB" type="tel" placeholder="Número da Carteira Orange / Telecel (+245...)" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;margin-top:2px;">
+          <input id="cliTermosGB" type="checkbox">
+          <span>Li e aceito os termos e condições da ROTA GB.</span>
+        </label>
+
+        <button id="btnGuardarContaClienteGB" type="button" style="margin-top:6px;padding:12px;border-radius:10px;border:0;background:#10b981;color:#052e16;font-weight:800;font-size:15px;cursor:pointer;">
+          Registar Conta de Cliente
+        </button>
+        <div id="msgContaClienteGB" style="font-size:13px;color:#0f766e;min-height:18px;"></div>
+      </div>
+    `;
+
+    const ancora =
+      document.getElementById("areaClienteGB") ||
+      document.getElementById("rotagb-rota-real")?.closest("section,div") ||
+      document.body.lastElementChild;
+
+    if (ancora && ancora.parentElement) {
+      ancora.insertAdjacentElement("beforebegin", sec);
+    } else {
+      document.body.appendChild(sec);
+    }
+
+    // Pré-preencher se já existir conta guardada
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || "null");
+      if (salvo) {
+        sec.querySelector("#cliNomeGB").value = salvo.nome || "";
+        sec.querySelector("#cliEmailGB").value = salvo.email || "";
+        sec.querySelector("#cliTelGB").value = salvo.telefone || "";
+        sec.querySelector("#cliMetodoGB").value = salvo.metodo || "Orange Money (+245)";
+        sec.querySelector("#cliCarteiraGB").value = salvo.carteira || "";
+        sec.querySelector("#cliTermosGB").checked = Boolean(salvo.termos);
+      }
+    } catch {}
+
+    sec.querySelector("#abaPedirViagemGB").onclick = () => {
+      sec.style.display = "none";
+      document.getElementById("rotagb-rota-real")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    sec.querySelector("#btnGuardarContaClienteGB").onclick = () => {
+      const nome = sec.querySelector("#cliNomeGB").value.trim();
+      const email = sec.querySelector("#cliEmailGB").value.trim();
+      const telefone = sec.querySelector("#cliTelGB").value.trim();
+      const metodo = sec.querySelector("#cliMetodoGB").value;
+      const carteira = sec.querySelector("#cliCarteiraGB").value.trim();
+      const termos = sec.querySelector("#cliTermosGB").checked;
+      const msg = sec.querySelector("#msgContaClienteGB");
+
+      if (!nome || !telefone) {
+        msg.style.color = "#b91c1c";
+        msg.textContent = "Preencha pelo menos o nome e o telefone (+245).";
+        return;
+      }
+      if (!termos) {
+        msg.style.color = "#b91c1c";
+        msg.textContent = "Aceite os termos e condições da ROTA GB para continuar.";
+        return;
+      }
+
+      const conta = { nome, email, telefone, metodo, carteira, termos, atualizadoEm: new Date().toISOString() };
+      localStorage.setItem(CHAVE_PERFIL, JSON.stringify(conta));
+      window.clienteAtivoGB = conta;
+
+      try {
+        const lista = JSON.parse(localStorage.getItem(CHAVE_CLIENTES) || "[]");
+        lista.push(conta);
+        localStorage.setItem(CHAVE_CLIENTES, JSON.stringify(lista));
+      } catch {}
+
+      // Sincroniza telefone no formulário de viagem se existir
+      const inpViagem = [...document.querySelectorAll("input")].find((i) =>
+        /Seu telefone em Bissau/i.test(i.placeholder || "")
+      );
+      if (inpViagem && !inpViagem.value) inpViagem.value = telefone;
+
+      msg.style.color = "#0f766e";
+      msg.textContent = `Conta guardada para ${nome}.`;
+    };
+
+    return sec;
+  }
+
+  function abrirCadastroCliente() {
+    const sec = criarSecaoRegistoCliente();
+    sec.style.display = "block";
+    sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function ligarBotoesCliente() {
+    const alvos = [...document.querySelectorAll("button, a")].filter((el) => {
+      const t = (el.textContent || "").trim();
+      return /^(Cliente|Registo Cliente|Registo \/ Conta Cliente)$/i.test(t);
+    });
+
+    alvos.forEach((el) => {
+      if (el.id === "abaRegistoClienteGB" || el.dataset.gbCliBound) return;
+      el.dataset.gbCliBound = "1";
+      el.addEventListener(
+        "click",
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          abrirCadastroCliente();
+        },
+        true
+      );
+    });
+  }
+
+  ligarBotoesCliente();
+  setInterval(ligarBotoesCliente, 1200);
 })();
