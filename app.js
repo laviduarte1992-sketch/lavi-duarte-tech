@@ -10310,94 +10310,100 @@ function criarElementoImagemFarmacia(farmacia) {
   }
 })();
 // =========================================================
-// ROTA GB — CADASTRO DE CLIENTE IGUAL AO ECRÃ ORIGINAL
+// ROTA GB — CADASTRO DE CLIENTE (FIX LAYOUT + PIN 2026)
 // =========================================================
 ;(() => {
   const CHAVE_CLIENTES = "rotagb_clientes_v1";
   const CHAVE_PERFIL = "rotagb_cliente_ativo_v1";
+  const PIN_ADMIN = "2026";
 
-  function criarSecaoRegistoCliente() {
-    if (document.getElementById("painelCadastroClienteGB")) {
-      return document.getElementById("painelCadastroClienteGB");
-    }
+  function limparCaixasForaDoFluxo() {
+    ["areaClienteGB", "areaRestritaAdminGB", "barraAcoesGB"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      // Se ficou fora da largura visível da janela ou colado à esquerda fora do telemóvel, esconde/ancora
+      if (rect.left < 0 || rect.width > window.innerWidth * 0.85) {
+        el.style.display = "none";
+      }
+    });
+  }
 
-    const sec = document.createElement("section");
-    sec.id = "painelCadastroClienteGB";
-    sec.style.cssText =
-      "display:none;margin:14px 0;padding:14px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;box-sizing:border-box;";
+  function garantirModalCliente() {
+    let modal = document.getElementById("modalCadastroClienteGB");
+    if (modal) return modal;
 
-    sec.innerHTML = `
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button id="abaPedirViagemGB" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;">Pedir Viagem</button>
-        <button id="abaRegistoClienteGB" type="button" style="flex:1;padding:10px;border-radius:10px;border:0;background:#0f172a;color:#22c55e;font-weight:700;cursor:pointer;">Registo / Conta Cliente</button>
-      </div>
+    modal = document.createElement("div");
+    modal.id = "modalCadastroClienteGB";
+    modal.style.cssText =
+      "display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.65);padding:16px;overflow:auto;";
 
-      <h3 style="margin:0 0 10px;font-size:16px;color:#0f172a;">Registo de Conta &amp; Pagamento do Cliente</h3>
-
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <input id="cliNomeGB" type="text" placeholder="Nome Completo do Cliente" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
-        <input id="cliEmailGB" type="email" placeholder="E-mail" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
-        <input id="cliTelGB" type="tel" placeholder="Telefone de Contacto (+245)" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
-
-        <div style="font-size:11px;font-weight:700;color:#475569;margin-top:4px;letter-spacing:.03em;">
-          MÉTODO DE PAGAMENTO / COMISSÃO ROTA GB
+    modal.innerHTML = `
+      <div style="max-width:440px;margin:24px auto;background:#fff;border-radius:16px;padding:16px;box-sizing:border-box;box-shadow:0 20px 50px rgba(0,0,0,.3);">
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button id="abaPedirViagemGB" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;">Pedir Viagem</button>
+          <button id="abaRegistoClienteGB" type="button" style="flex:1;padding:10px;border-radius:10px;border:0;background:#0f172a;color:#22c55e;font-weight:700;cursor:pointer;">Registo / Conta Cliente</button>
         </div>
-        <select id="cliMetodoGB" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;">
-          <option value="Orange Money (+245)">Orange Money (+245)</option>
-          <option value="Telecel (+245)">Telecel (+245)</option>
-          <option value="Dinheiro Vivo">Dinheiro Vivo</option>
-        </select>
-        <input id="cliCarteiraGB" type="tel" placeholder="Número da Carteira Orange / Telecel (+245...)" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
 
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;margin-top:2px;">
-          <input id="cliTermosGB" type="checkbox">
-          <span>Li e aceito os termos e condições da ROTA GB.</span>
-        </label>
+        <h3 style="margin:0 0 10px;font-size:16px;color:#0f172a;">Registo de Conta &amp; Pagamento do Cliente</h3>
 
-        <button id="btnGuardarContaClienteGB" type="button" style="margin-top:6px;padding:12px;border-radius:10px;border:0;background:#10b981;color:#052e16;font-weight:800;font-size:15px;cursor:pointer;">
-          Registar Conta de Cliente
-        </button>
-        <div id="msgContaClienteGB" style="font-size:13px;color:#0f766e;min-height:18px;"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <input id="cliNomeGB" type="text" placeholder="Nome Completo do Cliente" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+          <input id="cliEmailGB" type="email" placeholder="E-mail" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+          <input id="cliTelGB" type="tel" placeholder="Telefone de Contacto (+245)" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+
+          <div style="font-size:11px;font-weight:700;color:#475569;margin-top:4px;letter-spacing:.03em;">
+            MÉTODO DE PAGAMENTO / COMISSÃO ROTA GB
+          </div>
+          <select id="cliMetodoGB" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;">
+            <option value="Orange Money (+245)">Orange Money (+245)</option>
+            <option value="Telecel (+245)">Telecel (+245)</option>
+            <option value="Dinheiro Vivo">Dinheiro Vivo</option>
+          </select>
+          <input id="cliCarteiraGB" type="tel" placeholder="Número da Carteira Orange / Telecel (+245...)" style="padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;">
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;margin-top:2px;">
+            <input id="cliTermosGB" type="checkbox">
+            <span>Li e aceito os termos e condições da ROTA GB.</span>
+          </label>
+
+          <button id="btnGuardarContaClienteGB" type="button" style="margin-top:6px;padding:12px;border-radius:10px;border:0;background:#10b981;color:#052e16;font-weight:800;font-size:15px;cursor:pointer;">
+            Registar Conta de Cliente
+          </button>
+          <div id="msgContaClienteGB" style="font-size:13px;color:#0f766e;min-height:18px;"></div>
+        </div>
       </div>
     `;
 
-    const ancora =
-      document.getElementById("areaClienteGB") ||
-      document.getElementById("rotagb-rota-real")?.closest("section,div") ||
-      document.body.lastElementChild;
+    document.body.appendChild(modal);
 
-    if (ancora && ancora.parentElement) {
-      ancora.insertAdjacentElement("beforebegin", sec);
-    } else {
-      document.body.appendChild(sec);
-    }
-
-    // Pré-preencher se já existir conta guardada
     try {
       const salvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || "null");
       if (salvo) {
-        sec.querySelector("#cliNomeGB").value = salvo.nome || "";
-        sec.querySelector("#cliEmailGB").value = salvo.email || "";
-        sec.querySelector("#cliTelGB").value = salvo.telefone || "";
-        sec.querySelector("#cliMetodoGB").value = salvo.metodo || "Orange Money (+245)";
-        sec.querySelector("#cliCarteiraGB").value = salvo.carteira || "";
-        sec.querySelector("#cliTermosGB").checked = Boolean(salvo.termos);
+        modal.querySelector("#cliNomeGB").value = salvo.nome || "";
+        modal.querySelector("#cliEmailGB").value = salvo.email || "";
+        modal.querySelector("#cliTelGB").value = salvo.telefone || "";
+        modal.querySelector("#cliMetodoGB").value = salvo.metodo || "Orange Money (+245)";
+        modal.querySelector("#cliCarteiraGB").value = salvo.carteira || "";
+        modal.querySelector("#cliTermosGB").checked = Boolean(salvo.termos);
       }
     } catch {}
 
-    sec.querySelector("#abaPedirViagemGB").onclick = () => {
-      sec.style.display = "none";
-      document.getElementById("rotagb-rota-real")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.style.display = "none";
+    });
+    modal.querySelector("#abaPedirViagemGB").onclick = () => {
+      modal.style.display = "none";
     };
 
-    sec.querySelector("#btnGuardarContaClienteGB").onclick = () => {
-      const nome = sec.querySelector("#cliNomeGB").value.trim();
-      const email = sec.querySelector("#cliEmailGB").value.trim();
-      const telefone = sec.querySelector("#cliTelGB").value.trim();
-      const metodo = sec.querySelector("#cliMetodoGB").value;
-      const carteira = sec.querySelector("#cliCarteiraGB").value.trim();
-      const termos = sec.querySelector("#cliTermosGB").checked;
-      const msg = sec.querySelector("#msgContaClienteGB");
+    modal.querySelector("#btnGuardarContaClienteGB").onclick = () => {
+      const nome = modal.querySelector("#cliNomeGB").value.trim();
+      const email = modal.querySelector("#cliEmailGB").value.trim();
+      const telefone = modal.querySelector("#cliTelGB").value.trim();
+      const metodo = modal.querySelector("#cliMetodoGB").value;
+      const carteira = modal.querySelector("#cliCarteiraGB").value.trim();
+      const termos = modal.querySelector("#cliTermosGB").checked;
+      const msg = modal.querySelector("#msgContaClienteGB");
 
       if (!nome || !telefone) {
         msg.style.color = "#b91c1c";
@@ -10420,7 +10426,6 @@ function criarElementoImagemFarmacia(farmacia) {
         localStorage.setItem(CHAVE_CLIENTES, JSON.stringify(lista));
       } catch {}
 
-      // Sincroniza telefone no formulário de viagem se existir
       const inpViagem = [...document.querySelectorAll("input")].find((i) =>
         /Seu telefone em Bissau/i.test(i.placeholder || "")
       );
@@ -10430,36 +10435,45 @@ function criarElementoImagemFarmacia(farmacia) {
       msg.textContent = `Conta guardada para ${nome}.`;
     };
 
-    return sec;
+    return modal;
   }
 
-  function abrirCadastroCliente() {
-    const sec = criarSecaoRegistoCliente();
-    sec.style.display = "block";
-    sec.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  function ligarBotoes() {
+    limparCaixasForaDoFluxo();
 
-  function ligarBotoesCliente() {
-    const alvos = [...document.querySelectorAll("button, a")].filter((el) => {
+    [...document.querySelectorAll("button, a")].forEach((el) => {
+      if (el.closest("#modalCadastroClienteGB") || el.dataset.gbBoundModal) return;
       const t = (el.textContent || "").trim();
-      return /^(Cliente|Registo Cliente|Registo \/ Conta Cliente)$/i.test(t);
-    });
 
-    alvos.forEach((el) => {
-      if (el.id === "abaRegistoClienteGB" || el.dataset.gbCliBound) return;
-      el.dataset.gbCliBound = "1";
-      el.addEventListener(
-        "click",
-        (e) => {
+      if (/^(Cliente|Registo Cliente|Registo \/ Conta Cliente)$/i.test(t)) {
+        el.dataset.gbBoundModal = "1";
+        el.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          abrirCadastroCliente();
-        },
-        true
-      );
+          const m = garantirModalCliente();
+          m.style.display = "block";
+        }, true);
+      }
+
+      if (/^(PIN Admin|Acesso Restrito\s*·\s*Admin)$/i.test(t)) {
+        el.dataset.gbBoundModal = "1";
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const pin = prompt("Área Restrita · Introduza o PIN de Admin:");
+          if (pin === null) return;
+          if (String(pin).trim() === PIN_ADMIN) {
+            window.adminDesbloqueadoGB = true;
+            alert("Acesso Admin autorizado.");
+          } else {
+            alert("PIN inválido.");
+          }
+        }, true);
+      }
     });
   }
 
-  ligarBotoesCliente();
-  setInterval(ligarBotoesCliente, 1200);
+  ligarBotoes();
+  clearInterval(window.__rotagbModalFix);
+  window.__rotagbModalFix = setInterval(ligarBotoes, 1500);
 })();
