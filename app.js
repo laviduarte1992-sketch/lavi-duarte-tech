@@ -10041,228 +10041,198 @@ function criarElementoImagemFarmacia(farmacia) {
     arrancar();
   }
 })
-   // =========================================================
-// ROTA GB — BLOCO FINAL: TODAS AS ZONAS + PEDIR VIAGEM + MOTORISTAS
+  // =========================================================
+// ROTA GB — BLOCO FINAL RESILIENTE (MUTATION OBSERVER)
 // =========================================================
 ;(() => {
-  // Substitui estes dados pelos teus motoristas reais quando quiseres
-  const MOTORISTAS_ROTA_GB = [
-    { id: "auto", nome: "Atribuição Automática (Mais próximo)", veiculo: "Qualquer", tel: "Aguardando aceitação" },
+  const MOTORISTAS_GB = [
+    { id: "auto", nome: "Atribuição Automática", veiculo: "Qualquer", tel: "Aguardando aceitação" },
     { id: "m1", nome: "Carlos Mendes", veiculo: "Táxi Oficial", tel: "+245 955 102 304" },
     { id: "m2", nome: "Amadu Baldé", veiculo: "Moto-Táxi", tel: "+245 955 204 506" },
     { id: "m3", nome: "Ibraima Djaló", veiculo: "Carro Privado", tel: "+245 955 306 708" }
   ];
 
-  function arredondar5(valor) {
-    return Math.round(valor / 5) * 5;
-  }
+  const PIN_ADMIN_GB = "2026"; // Troca pelo PIN real da equipa
+  const arredondar5 = (n) => Math.round(n / 5) * 5;
 
-  function calcularPrecos(precoBase) {
-    return {
-      base: precoBase,
-      taxi: arredondar5(precoBase * 2),
-      carro: arredondar5(precoBase * 2.6),
-      moto: arredondar5(precoBase * 1.4)
-    };
-  }
-
-  function lerEstadoSalvo() {
+  function lerEstado() {
     try {
-      const raw = localStorage.getItem("rotagb_estado_real");
-      return raw ? JSON.parse(raw) : null;
+      return JSON.parse(localStorage.getItem("rotagb_estado_v2") || "{}");
     } catch {
-      return null;
+      return {};
     }
   }
 
-  function guardarEstado() {
+  function guardarEstado(patch) {
     try {
-      localStorage.setItem(
-        "rotagb_estado_real",
-        JSON.stringify({
-          rota: window.rotaAtivaGB,
-          motoristaId: window.motoristaAtivoGB?.id || "auto"
-        })
-      );
+      const atual = lerEstado();
+      localStorage.setItem("rotagb_estado_v2", JSON.stringify({ ...atual, ...patch }));
     } catch {}
   }
 
-  function obterDadosOpcao(sel) {
-    if (!sel || sel.selectedIndex < 0) {
-      return { value: "225", nome: "Cidade → Mercado de Bandim", precoBase: 225 };
-    }
+  function obterRota(sel) {
     const opt = sel.options[sel.selectedIndex];
-    const texto = (opt?.textContent || "").trim();
-    const matchXof = texto.match(/(\d+)\s*XOF/i);
-    const precoBase = matchXof
-      ? Number(matchXof[1])
-      : Number(opt?.dataset?.preco) || (/^\d+$/.test(String(opt?.value || "")) ? Number(opt.value) : 225);
-    const nome = texto.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() || `Zona (${precoBase} XOF)`;
-    return { value: String(opt.value), nome, precoBase };
+    const txt = (opt?.textContent || "").trim();
+    const base = Number((txt.match(/(\d+)\s*XOF/i) || [])[1] || opt?.dataset?.preco || sel.value || 225);
+    const nome = txt.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() || `Zona (${base} XOF)`;
+    return { value: String(opt?.value ?? sel.value), nome, base };
   }
 
-  function atualizarCartaoMotorista(motorista) {
-    if (!motorista) return;
-    window.motoristaAtivoGB = motorista;
+  function sincronizarPrecos(rota) {
+    const taxi = arredondar5(rota.base * 2);
+    const carro = arredondar5(rota.base * 2.6);
+    const moto = arredondar5(rota.base * 1.4);
 
-    const elNome = document.getElementById("nomeMotoristaAtribuido");
-    if (elNome) {
-      elNome.textContent =
-        motorista.id === "auto"
-          ? "A aguardar atribuição de motorista"
-          : `${motorista.nome} (${motorista.veiculo})`;
-    }
+    const pT = document.getElementById("precoTaxi");
+    const pC = document.getElementById("precoCarro");
+    const pM = document.getElementById("precoMoto");
+    if (pT && pT.textContent !== `${taxi} XOF`) pT.textContent = `${taxi} XOF`;
+    if (pC && pC.textContent !== `${carro} XOF`) pC.textContent = `${carro} XOF`;
+    if (pM && pM.textContent !== `${moto} XOF`) pM.textContent = `${moto} XOF`;
 
-    // Atualiza textos de telefone e estado se existirem no cartão de rastreio
-    [...document.querySelectorAll("p, div, span, strong")].forEach((el) => {
-      if (el.children.length === 0) {
-        const t = (el.textContent || "").trim();
-        if (/^A aguardar atribuição de motorista$/i.test(t) && motorista.id !== "auto") {
-          el.textContent = motorista.nome;
-        } else if (/^Telefone:\s*Aguardando aceitação$/i.test(t) && motorista.id !== "auto") {
-          el.textContent = `Telefone: ${motorista.tel}`;
-        }
-      }
-    });
-  }
-
-  function atualizarInterface(dados) {
-    window.rotaAtivaGB = dados;
-    const precos = calcularPrecos(dados.precoBase);
-
-    const elTaxi = document.getElementById("precoTaxi");
-    const elCarro = document.getElementById("precoCarro");
-    const elMoto = document.getElementById("precoMoto");
-    if (elTaxi) elTaxi.textContent = `${precos.taxi} XOF`;
-    if (elCarro) elCarro.textContent = `${precos.carro} XOF`;
-    if (elMoto) elMoto.textContent = `${precos.moto} XOF`;
-
-    // Atualiza botões de pedir e qualquer texto de rota fora do <select>
-    [...document.querySelectorAll("button, div, span, strong, p, h1, h2, h3, h4")].forEach((el) => {
+    document.querySelectorAll("button, div, span, strong, p").forEach((el) => {
       if (el.children.length === 0 && !el.closest("select")) {
         const t = (el.textContent || "").trim();
-        if (/^Pedir Táxi Oficial/i.test(t)) {
-          el.textContent = `Pedir Táxi Oficial · ${precos.taxi} XOF`;
-        } else if (/^Pedir Carro Privado/i.test(t)) {
-          el.textContent = `Pedir Carro Privado · ${precos.carro} XOF`;
-        } else if (/^Pedir Moto-Táxi/i.test(t)) {
-          el.textContent = `Pedir Moto-Táxi · ${precos.moto} XOF`;
-        } else if (/^(Cidade|Caracol)\s*→/i.test(t)) {
-          el.textContent = t.includes("XOF") ? `${dados.nome} (${dados.precoBase} XOF)` : dados.nome;
+        if (/^Pedir Táxi Oficial/i.test(t) && t !== `Pedir Táxi Oficial · ${taxi} XOF`) {
+          el.textContent = `Pedir Táxi Oficial · ${taxi} XOF`;
+        } else if (/^Pedir Carro Privado/i.test(t) && t !== `Pedir Carro Privado · ${carro} XOF`) {
+          el.textContent = `Pedir Carro Privado · ${carro} XOF`;
+        } else if (/^Pedir Moto-Táxi/i.test(t) && t !== `Pedir Moto-Táxi · ${moto} XOF`) {
+          el.textContent = `Pedir Moto-Táxi · ${moto} XOF`;
         }
       }
     });
 
-    guardarEstado();
+    window.rotaAtivaGB = rota;
   }
 
-  function ligarSeletorZonas() {
+  function garantirControlos() {
     const sel = document.getElementById("rotagb-rota-real");
-    if (!sel) return null;
+    if (!sel || !sel.parentElement) return;
 
     sel.disabled = false;
+    const estado = lerEstado();
 
-    const salvo = lerEstadoSalvo();
-    if (!sel.dataset.gbIniciado) {
-      sel.dataset.gbIniciado = "true";
-      if (salvo?.rota?.value) {
-        const existe = [...sel.options].some((o) => String(o.value) === String(salvo.rota.value));
-        if (existe) sel.value = salvo.rota.value;
-      }
-
-      const aoMudarZona = () => {
-        const dados = obterDadosOpcao(sel);
-        atualizarInterface(dados);
-      };
-
-      sel.addEventListener("change", aoMudarZona);
-      sel.addEventListener("input", aoMudarZona);
+    if (estado.rotaValue && sel.value !== String(estado.rotaValue) && !sel.dataset.gbUserTouched) {
+      const existe = [...sel.options].some((o) => String(o.value) === String(estado.rotaValue));
+      if (existe) sel.value = String(estado.rotaValue);
     }
 
-    atualizarInterface(obterDadosOpcao(sel));
-    return sel;
-  }
+    if (!sel.dataset.gbLigado) {
+      sel.dataset.gbLigado = "1";
+      const onChange = () => {
+        sel.dataset.gbUserTouched = "1";
+        const rota = obterRota(sel);
+        guardarEstado({ rotaValue: rota.value });
+        sincronizarPrecos(rota);
+      };
+      sel.addEventListener("change", onChange);
+      sel.addEventListener("input", onChange);
+    }
 
-  function criarSeletorMotoristas(selZona) {
-    if (!selZona || !selZona.parentElement || document.getElementById("selectMotoristaRotaGB")) return;
+    const rotaAtual = obterRota(sel);
+    sincronizarPrecos(rotaAtual);
 
-    const salvo = lerEstadoSalvo();
-    const inicial =
-      MOTORISTAS_ROTA_GB.find((m) => m.id === (salvo?.motoristaId || "auto")) || MOTORISTAS_ROTA_GB[0];
-    window.motoristaAtivoGB = inicial;
-
-    const wrap = document.createElement("div");
-    wrap.id = "wrapMotoristaRotaGB";
-    wrap.style.marginTop = "12px";
-
-    const lbl = document.createElement("label");
-    lbl.setAttribute("for", "selectMotoristaRotaGB");
-    lbl.textContent = "Motorista (pode alterar a qualquer momento):";
-    lbl.style.display = "block";
-    lbl.style.fontWeight = "600";
-    lbl.style.marginBottom = "6px";
-
-    const selMot = document.createElement("select");
-    selMot.id = "selectMotoristaRotaGB";
-    selMot.className = selZona.className || "";
-    selMot.style.width = "100%";
-    selMot.style.padding = "10px";
-    selMot.style.borderRadius = "10px";
-    selMot.style.border = "1px solid #cbd5e1";
-
-    MOTORISTAS_ROTA_GB.forEach((m) => {
-      const opt = document.createElement("option");
-      opt.value = m.id;
-      opt.textContent = m.id === "auto" ? m.nome : `${m.nome} · ${m.veiculo}`;
-      selMot.appendChild(opt);
+    // Motorista (sem duplicar)
+    document.querySelectorAll("#wrapMotoristaRotaGB").forEach((el, i) => {
+      if (i > 0) el.remove();
     });
 
-    selMot.value = inicial.id;
-    selMot.addEventListener("change", () => {
-      const escolhido = MOTORISTAS_ROTA_GB.find((m) => m.id === selMot.value) || MOTORISTAS_ROTA_GB[0];
-      atualizarCartaoMotorista(escolhido);
-      guardarEstado();
+    let wrap = document.getElementById("wrapMotoristaRotaGB");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "wrapMotoristaRotaGB";
+      wrap.style.cssText = "margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;";
+      wrap.innerHTML = `
+        <label for="selectMotoristaRotaGB" style="display:block;font-weight:600;margin-bottom:6px;">Motorista</label>
+        <select id="selectMotoristaRotaGB" style="width:100%;padding:8px;border-radius:8px;border:1px solid #94a3b8;">
+          ${MOTORISTAS_GB.map((m) => `<option value="${m.id}">${m.nome} (${m.veiculo})</option>`).join("")}
+        </select>
+        <div id="infoMotoristaGB" style="margin-top:6px;font-size:13px;color:#334155;"></div>
+      `;
+      sel.parentElement.insertAdjacentElement("afterend", wrap);
+    }
+
+    const selMot = document.getElementById("selectMotoristaRotaGB");
+    const infoMot = document.getElementById("infoMotoristaGB");
+    const motId = estado.motoristaId || "auto";
+    if (selMot && selMot.value !== motId && !selMot.dataset.gbUserTouched) {
+      selMot.value = motId;
+    }
+
+    const motAtual = MOTORISTAS_GB.find((m) => m.id === (selMot?.value || motId)) || MOTORISTAS_GB[0];
+    window.motoristaAtivoGB = motAtual;
+    if (infoMot) infoMot.textContent = `${motAtual.nome} · ${motAtual.veiculo} · ${motAtual.tel}`;
+    const alvoNome = document.getElementById("nomeMotoristaAtribuido");
+    if (alvoNome) alvoNome.textContent = `${motAtual.nome} (${motAtual.veiculo})`;
+
+    if (selMot && !selMot.dataset.gbLigado) {
+      selMot.dataset.gbLigado = "1";
+      selMot.addEventListener("change", () => {
+        selMot.dataset.gbUserTouched = "1";
+        guardarEstado({ motoristaId: selMot.value });
+        garantirControlos();
+      });
+    }
+
+    // Registo de Cliente + PIN de Admin (sem duplicar)
+    document.querySelectorAll("#barraAcoesGB").forEach((el, i) => {
+      if (i > 0) el.remove();
     });
 
-    wrap.appendChild(lbl);
-    wrap.appendChild(selMot);
-    selZona.parentElement.insertAdjacentElement("afterend", wrap);
+    if (!document.getElementById("barraAcoesGB")) {
+      const bar = document.createElement("div");
+      bar.id = "barraAcoesGB";
+      bar.style.cssText = "display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;";
+      bar.innerHTML = `
+        <button id="btnRegistoClienteGB" type="button" style="flex:1;padding:10px;border-radius:8px;border:0;background:#0f766e;color:#fff;font-weight:600;cursor:pointer;">Registo Cliente</button>
+        <button id="btnPinAdminGB" type="button" style="flex:1;padding:10px;border-radius:8px;border:0;background:#1e293b;color:#fff;font-weight:600;cursor:pointer;">PIN Admin</button>
+      `;
+      wrap.insertAdjacentElement("afterend", bar);
+
+      document.getElementById("btnRegistoClienteGB").onclick = () => {
+        const nome = prompt("Nome do cliente:");
+        const tel = prompt("Telefone (+245...):");
+        if (!nome || !tel) return;
+        const lista = JSON.parse(localStorage.getItem("rotagb_clientes") || "[]");
+        lista.push({ nome, tel, data: new Date().toISOString() });
+        localStorage.setItem("rotagb_clientes", JSON.stringify(lista));
+        alert(`Cliente registado: ${nome} (${tel})`);
+      };
+
+      document.getElementById("btnPinAdminGB").onclick = () => {
+        const pin = prompt("Introduza o PIN de Admin:");
+        if (pin === PIN_ADMIN_GB) {
+          window.adminDesbloqueadoGB = true;
+          alert("Acesso Admin autorizado.");
+        } else {
+          alert("PIN inválido.");
+        }
+      };
+    }
   }
 
-  function ligarBotaoPedir() {
-    [...document.querySelectorAll("button")].forEach((btn) => {
-      const txt = (btn.textContent || "").trim();
-      if (/^Pedir (Táxi Oficial|Carro Privado|Moto-Táxi)/i.test(txt) && !btn.dataset.gbPedidoLigado) {
-        btn.dataset.gbPedidoLigado = "true";
-        btn.addEventListener("click", () => {
-          const sel = document.getElementById("rotagb-rota-real");
-          const dados = sel ? obterDadosOpcao(sel) : window.rotaAtivaGB;
-          window.pedidoAtualGB = {
-            rota: dados,
-            motorista: window.motoristaAtivoGB || MOTORISTAS_ROTA_GB[0],
-            hora: new Date().toISOString()
-          };
-          setTimeout(() => {
-            if (dados) atualizarInterface(dados);
-            if (window.motoristaAtivoGB) atualizarCartaoMotorista(window.motoristaAtivoGB);
-          }, 150);
-        });
-      }
+  let agendado = false;
+  const agendarReparacao = () => {
+    if (agendado) return;
+    agendado = true;
+    requestAnimationFrame(() => {
+      agendado = false;
+      garantirControlos();
     });
-  }
+  };
 
-  function arrancar() {
-    const sel = ligarSeletorZonas();
-    criarSeletorMotoristas(sel);
-    ligarBotaoPedir();
-    if (window.motoristaAtivoGB) atualizarCartaoMotorista(window.motoristaAtivoGB);
-  }
+  const obs = new MutationObserver(agendarReparacao);
+  const iniciar = () => {
+    garantirControlos();
+    if (document.body) {
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", arrancar, { once: true });
+    document.addEventListener("DOMContentLoaded", iniciar, { once: true });
   } else {
-    arrancar();
+    iniciar();
   }
-
-  setTimeout(arrancar, 400);
 })();
