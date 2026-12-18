@@ -10041,4 +10041,228 @@ function criarElementoImagemFarmacia(farmacia) {
     arrancar();
   }
 })
-   
+   // =========================================================
+// ROTA GB — BLOCO FINAL: TODAS AS ZONAS + PEDIR VIAGEM + MOTORISTAS
+// =========================================================
+;(() => {
+  // Substitui estes dados pelos teus motoristas reais quando quiseres
+  const MOTORISTAS_ROTA_GB = [
+    { id: "auto", nome: "Atribuição Automática (Mais próximo)", veiculo: "Qualquer", tel: "Aguardando aceitação" },
+    { id: "m1", nome: "Carlos Mendes", veiculo: "Táxi Oficial", tel: "+245 955 102 304" },
+    { id: "m2", nome: "Amadu Baldé", veiculo: "Moto-Táxi", tel: "+245 955 204 506" },
+    { id: "m3", nome: "Ibraima Djaló", veiculo: "Carro Privado", tel: "+245 955 306 708" }
+  ];
+
+  function arredondar5(valor) {
+    return Math.round(valor / 5) * 5;
+  }
+
+  function calcularPrecos(precoBase) {
+    return {
+      base: precoBase,
+      taxi: arredondar5(precoBase * 2),
+      carro: arredondar5(precoBase * 2.6),
+      moto: arredondar5(precoBase * 1.4)
+    };
+  }
+
+  function lerEstadoSalvo() {
+    try {
+      const raw = localStorage.getItem("rotagb_estado_real");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function guardarEstado() {
+    try {
+      localStorage.setItem(
+        "rotagb_estado_real",
+        JSON.stringify({
+          rota: window.rotaAtivaGB,
+          motoristaId: window.motoristaAtivoGB?.id || "auto"
+        })
+      );
+    } catch {}
+  }
+
+  function obterDadosOpcao(sel) {
+    if (!sel || sel.selectedIndex < 0) {
+      return { value: "225", nome: "Cidade → Mercado de Bandim", precoBase: 225 };
+    }
+    const opt = sel.options[sel.selectedIndex];
+    const texto = (opt?.textContent || "").trim();
+    const matchXof = texto.match(/(\d+)\s*XOF/i);
+    const precoBase = matchXof
+      ? Number(matchXof[1])
+      : Number(opt?.dataset?.preco) || (/^\d+$/.test(String(opt?.value || "")) ? Number(opt.value) : 225);
+    const nome = texto.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() || `Zona (${precoBase} XOF)`;
+    return { value: String(opt.value), nome, precoBase };
+  }
+
+  function atualizarCartaoMotorista(motorista) {
+    if (!motorista) return;
+    window.motoristaAtivoGB = motorista;
+
+    const elNome = document.getElementById("nomeMotoristaAtribuido");
+    if (elNome) {
+      elNome.textContent =
+        motorista.id === "auto"
+          ? "A aguardar atribuição de motorista"
+          : `${motorista.nome} (${motorista.veiculo})`;
+    }
+
+    // Atualiza textos de telefone e estado se existirem no cartão de rastreio
+    [...document.querySelectorAll("p, div, span, strong")].forEach((el) => {
+      if (el.children.length === 0) {
+        const t = (el.textContent || "").trim();
+        if (/^A aguardar atribuição de motorista$/i.test(t) && motorista.id !== "auto") {
+          el.textContent = motorista.nome;
+        } else if (/^Telefone:\s*Aguardando aceitação$/i.test(t) && motorista.id !== "auto") {
+          el.textContent = `Telefone: ${motorista.tel}`;
+        }
+      }
+    });
+  }
+
+  function atualizarInterface(dados) {
+    window.rotaAtivaGB = dados;
+    const precos = calcularPrecos(dados.precoBase);
+
+    const elTaxi = document.getElementById("precoTaxi");
+    const elCarro = document.getElementById("precoCarro");
+    const elMoto = document.getElementById("precoMoto");
+    if (elTaxi) elTaxi.textContent = `${precos.taxi} XOF`;
+    if (elCarro) elCarro.textContent = `${precos.carro} XOF`;
+    if (elMoto) elMoto.textContent = `${precos.moto} XOF`;
+
+    // Atualiza botões de pedir e qualquer texto de rota fora do <select>
+    [...document.querySelectorAll("button, div, span, strong, p, h1, h2, h3, h4")].forEach((el) => {
+      if (el.children.length === 0 && !el.closest("select")) {
+        const t = (el.textContent || "").trim();
+        if (/^Pedir Táxi Oficial/i.test(t)) {
+          el.textContent = `Pedir Táxi Oficial · ${precos.taxi} XOF`;
+        } else if (/^Pedir Carro Privado/i.test(t)) {
+          el.textContent = `Pedir Carro Privado · ${precos.carro} XOF`;
+        } else if (/^Pedir Moto-Táxi/i.test(t)) {
+          el.textContent = `Pedir Moto-Táxi · ${precos.moto} XOF`;
+        } else if (/^(Cidade|Caracol)\s*→/i.test(t)) {
+          el.textContent = t.includes("XOF") ? `${dados.nome} (${dados.precoBase} XOF)` : dados.nome;
+        }
+      }
+    });
+
+    guardarEstado();
+  }
+
+  function ligarSeletorZonas() {
+    const sel = document.getElementById("rotagb-rota-real");
+    if (!sel) return null;
+
+    sel.disabled = false;
+
+    const salvo = lerEstadoSalvo();
+    if (!sel.dataset.gbIniciado) {
+      sel.dataset.gbIniciado = "true";
+      if (salvo?.rota?.value) {
+        const existe = [...sel.options].some((o) => String(o.value) === String(salvo.rota.value));
+        if (existe) sel.value = salvo.rota.value;
+      }
+
+      const aoMudarZona = () => {
+        const dados = obterDadosOpcao(sel);
+        atualizarInterface(dados);
+      };
+
+      sel.addEventListener("change", aoMudarZona);
+      sel.addEventListener("input", aoMudarZona);
+    }
+
+    atualizarInterface(obterDadosOpcao(sel));
+    return sel;
+  }
+
+  function criarSeletorMotoristas(selZona) {
+    if (!selZona || !selZona.parentElement || document.getElementById("selectMotoristaRotaGB")) return;
+
+    const salvo = lerEstadoSalvo();
+    const inicial =
+      MOTORISTAS_ROTA_GB.find((m) => m.id === (salvo?.motoristaId || "auto")) || MOTORISTAS_ROTA_GB[0];
+    window.motoristaAtivoGB = inicial;
+
+    const wrap = document.createElement("div");
+    wrap.id = "wrapMotoristaRotaGB";
+    wrap.style.marginTop = "12px";
+
+    const lbl = document.createElement("label");
+    lbl.setAttribute("for", "selectMotoristaRotaGB");
+    lbl.textContent = "Motorista (pode alterar a qualquer momento):";
+    lbl.style.display = "block";
+    lbl.style.fontWeight = "600";
+    lbl.style.marginBottom = "6px";
+
+    const selMot = document.createElement("select");
+    selMot.id = "selectMotoristaRotaGB";
+    selMot.className = selZona.className || "";
+    selMot.style.width = "100%";
+    selMot.style.padding = "10px";
+    selMot.style.borderRadius = "10px";
+    selMot.style.border = "1px solid #cbd5e1";
+
+    MOTORISTAS_ROTA_GB.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = m.id === "auto" ? m.nome : `${m.nome} · ${m.veiculo}`;
+      selMot.appendChild(opt);
+    });
+
+    selMot.value = inicial.id;
+    selMot.addEventListener("change", () => {
+      const escolhido = MOTORISTAS_ROTA_GB.find((m) => m.id === selMot.value) || MOTORISTAS_ROTA_GB[0];
+      atualizarCartaoMotorista(escolhido);
+      guardarEstado();
+    });
+
+    wrap.appendChild(lbl);
+    wrap.appendChild(selMot);
+    selZona.parentElement.insertAdjacentElement("afterend", wrap);
+  }
+
+  function ligarBotaoPedir() {
+    [...document.querySelectorAll("button")].forEach((btn) => {
+      const txt = (btn.textContent || "").trim();
+      if (/^Pedir (Táxi Oficial|Carro Privado|Moto-Táxi)/i.test(txt) && !btn.dataset.gbPedidoLigado) {
+        btn.dataset.gbPedidoLigado = "true";
+        btn.addEventListener("click", () => {
+          const sel = document.getElementById("rotagb-rota-real");
+          const dados = sel ? obterDadosOpcao(sel) : window.rotaAtivaGB;
+          window.pedidoAtualGB = {
+            rota: dados,
+            motorista: window.motoristaAtivoGB || MOTORISTAS_ROTA_GB[0],
+            hora: new Date().toISOString()
+          };
+          setTimeout(() => {
+            if (dados) atualizarInterface(dados);
+            if (window.motoristaAtivoGB) atualizarCartaoMotorista(window.motoristaAtivoGB);
+          }, 150);
+        });
+      }
+    });
+  }
+
+  function arrancar() {
+    const sel = ligarSeletorZonas();
+    criarSeletorMotoristas(sel);
+    ligarBotaoPedir();
+    if (window.motoristaAtivoGB) atualizarCartaoMotorista(window.motoristaAtivoGB);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", arrancar, { once: true });
+  } else {
+    arrancar();
+  }
+
+  setTimeout(arrancar, 400);
+})();
