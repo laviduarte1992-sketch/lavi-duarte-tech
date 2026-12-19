@@ -10223,6 +10223,4 @@ function criarElementoImagemFarmacia(farmacia) {
   } else {
     scheduleSync();
   }
-
-  setInterval(syncRotaEPreco, 1200);
 })();
