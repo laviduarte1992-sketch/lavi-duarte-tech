@@ -10041,152 +10041,177 @@ function criarElementoImagemFarmacia(farmacia) {
     arrancar();
   }
 })
-/* === ROTA GB — Estabilização estrutural (Zonas, Pedido, Motorista, Cliente, PIN 2026) === */
-(() => {
-  if (window.__ROTAGB_PATCH_V1__) return;
-  window.__ROTAGB_PATCH_V1__ = true;
+/* === ROTA GB — Fecho Definitivo (Zonas, Pedido, Motorista, Cliente, PIN 2026) === */
+;(function () {
+  if (window.__ROTAGB_FINAL_FIX__) return;
+  window.__ROTAGB_FINAL_FIX__ = true;
 
-  const STORAGE_KEY = "rotagb_state_v1";
+  const STORAGE_KEY = "rotagb_final_state_v1";
   const ADMIN_PIN = "2026";
   const r5 = (n) => Math.round(n / 5) * 5;
 
-  const loadState = () => {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    } catch {
-      return {};
-    }
+  const defaultState = {
+    rotaIndex: 0,
+    rotaValue: "225",
+    rotaLabel: "Cidade → Mercado de Bandim (225 XOF)",
+    basePreco: 225,
+    veiculo: "taxi",
+    motorista: "",
+    cliente: { nome: "", telefone: "", referencia: "" }
   };
 
-  const state = Object.assign(
-    {
-      rotaIndex: 0,
-      rotaValue: "225",
-      rotaLabel: "Cidade → Mercado de Bandim (225 XOF)",
-      basePreco: 225,
-      veiculo: "taxi",
-      motorista: "",
-      cliente: null
-    },
-    loadState()
-  );
+  let state = { ...defaultState };
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    state = {
+      ...defaultState,
+      ...raw,
+      cliente: { ...defaultState.cliente, ...(raw.cliente || {}) }
+    };
+  } catch {}
 
-  const saveState = () => {
+  const persist = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
   };
 
-  const parseBasePreco = (opt, fallbackVal) => {
+  const extractBase = (opt, fallback) => {
     const txt = (opt?.textContent || "").trim();
     const m = txt.match(/(\d+)\s*XOF/i);
-    return Number(m?.[1] || opt?.dataset?.preco || fallbackVal || 225);
+    return Number(m?.[1] || opt?.dataset?.preco || fallback || 225);
   };
 
-  const syncRotaEPreco = () => {
-    const select = document.getElementById("rotagb-rota-real");
-    if (!select) return;
+  const calcPrecos = (base) => ({
+    taxi: r5(base * 2),
+    carro: r5(base * 2.6),
+    moto: r5(base * 1.4)
+  });
 
-    // Restaura a escolha do utilizador se o código base tiver reposto o índice 0
-    if (
-      state.rotaIndex > 0 &&
-      select.options[state.rotaIndex] &&
-      select.selectedIndex === 0 &&
-      document.activeElement !== select
-    ) {
-      select.selectedIndex = state.rotaIndex;
-    }
-
-    const opt = select.options[select.selectedIndex] || select.options[0];
-    if (opt) {
-      state.rotaIndex = select.selectedIndex;
-      state.rotaValue = select.value;
-      state.rotaLabel = (opt.textContent || "").trim();
-      state.basePreco = parseBasePreco(opt, select.value);
-      saveState();
-    }
-
-    const base = state.basePreco || 225;
-    const precos = {
-      taxi: r5(base * 2),
-      carro: r5(base * 2.6),
-      moto: r5(base * 1.4)
-    };
-
-    const setText = (sel, text) => {
-      const el = document.querySelector(sel);
-      if (el && el.textContent !== text) el.textContent = text;
-    };
-
-    setText("#precoTaxi, [data-preco='taxi']", `${precos.taxi} XOF`);
-    setText("#precoCarro, [data-preco='carro']", `${precos.carro} XOF`);
-    setText("#precoMoto, [data-preco='moto']", `${precos.moto} XOF`);
-
-    document.querySelectorAll("button").forEach((btn) => {
-      const t = (btn.textContent || "").trim();
-      if (/^Pedir Táxi Oficial/i.test(t)) {
-        const alvo = `Pedir Táxi Oficial · ${precos.taxi} XOF`;
-        if (btn.textContent !== alvo) btn.textContent = alvo;
-      } else if (/^Pedir Carro Privado/i.test(t)) {
-        const alvo = `Pedir Carro Privado · ${precos.carro} XOF`;
-        if (btn.textContent !== alvo) btn.textContent = alvo;
-      } else if (/^Pedir Moto-Táxi/i.test(t)) {
-        const alvo = `Pedir Moto-Táxi · ${precos.moto} XOF`;
-        if (btn.textContent !== alvo) btn.textContent = alvo;
+  const syncUI = () => {
+    try {
+      const sel = document.getElementById("rotagb-rota-real");
+      if (sel && sel.options.length > 0) {
+        if (
+          state.rotaIndex > 0 &&
+          state.rotaIndex < sel.options.length &&
+          sel.selectedIndex === 0 &&
+          document.activeElement !== sel
+        ) {
+          sel.selectedIndex = state.rotaIndex;
+        }
+        const opt = sel.options[sel.selectedIndex] || sel.options[0];
+        state.rotaIndex = sel.selectedIndex;
+        state.rotaValue = sel.value;
+        state.rotaLabel = (opt.textContent || "").trim();
+        state.basePreco = extractBase(opt, sel.value);
+        persist();
       }
-    });
 
-    // Estabiliza seletor de motorista se existir
-    const driverSelect = document.querySelector(
-      "#rotagb-motorista, [data-motorista-select], select[name*='motorista' i]"
-    );
-    if (driverSelect && state.motorista && driverSelect.value !== state.motorista) {
-      const exists = [...driverSelect.options].some((o) => o.value === state.motorista);
-      if (exists && document.activeElement !== driverSelect) {
-        driverSelect.value = state.motorista;
+      const precos = calcPrecos(state.basePreco || 225);
+
+      const mapText = [
+        ["#precoTaxi, [data-preco='taxi']", `${precos.taxi} XOF`],
+        ["#precoCarro, [data-preco='carro']", `${precos.carro} XOF`],
+        ["#precoMoto, [data-preco='moto']", `${precos.moto} XOF`]
+      ];
+      mapText.forEach(([selector, value]) => {
+        document.querySelectorAll(selector).forEach((el) => {
+          if (el.textContent !== value) el.textContent = value;
+        });
+      });
+
+      document.querySelectorAll("button").forEach((btn) => {
+        const txt = (btn.textContent || "").trim();
+        if (/^Pedir Táxi Oficial/i.test(txt)) {
+          const next = `Pedir Táxi Oficial · ${precos.taxi} XOF`;
+          if (btn.textContent !== next) btn.textContent = next;
+        } else if (/^Pedir Carro Privado/i.test(txt)) {
+          const next = `Pedir Carro Privado · ${precos.carro} XOF`;
+          if (btn.textContent !== next) btn.textContent = next;
+        } else if (/^Pedir Moto-Táxi/i.test(txt)) {
+          const next = `Pedir Moto-Táxi · ${precos.moto} XOF`;
+          if (btn.textContent !== next) btn.textContent = next;
+        }
+      });
+
+      // Motorista persistido
+      const driverSel = document.querySelector(
+        "#rotagb-motorista, [data-motorista-select], select[name*='motorista' i]"
+      );
+      if (driverSel && state.motorista && document.activeElement !== driverSel) {
+        const hasOpt = [...driverSel.options].some((o) => o.value === state.motorista);
+        if (hasOpt && driverSel.value !== state.motorista) {
+          driverSel.value = state.motorista;
+        }
       }
-    }
 
-    window.__ROTAGB_ACTIVE_TRIP__ = {
-      rotaIndex: state.rotaIndex,
-      rotaValue: state.rotaValue,
-      rotaLabel: state.rotaLabel,
-      precos,
-      motorista: state.motorista,
-      cliente: state.cliente
-    };
+      // Referência do cliente persistida
+      const refInput = document.querySelector(
+        "input[placeholder*='referência' i], #rotagb-referencia"
+      );
+      if (
+        refInput &&
+        state.cliente.referencia &&
+        !refInput.value &&
+        document.activeElement !== refInput
+      ) {
+        refInput.value = state.cliente.referencia;
+      }
+
+      window.__ROTAGB_PEDIDO_ATUAL__ = {
+        rotaIndex: state.rotaIndex,
+        rotaValue: state.rotaValue,
+        rotaLabel: state.rotaLabel,
+        basePreco: state.basePreco,
+        precos,
+        veiculo: state.veiculo,
+        motorista: state.motorista,
+        cliente: state.cliente
+      };
+    } catch (err) {
+      console.error("[ROTAGB syncUI]", err);
+    }
   };
 
   document.addEventListener(
     "change",
     (e) => {
-      const target = e.target;
-      if (!(target instanceof HTMLElement)) return;
+      const el = e.target;
+      if (!(el instanceof HTMLElement)) return;
 
-      if (target.id === "rotagb-rota-real") {
-        const sel = target;
+      if (el.id === "rotagb-rota-real") {
+        const sel = el;
         const opt = sel.options[sel.selectedIndex];
         state.rotaIndex = sel.selectedIndex;
         state.rotaValue = sel.value;
         state.rotaLabel = (opt?.textContent || "").trim();
-        state.basePreco = parseBasePreco(opt, sel.value);
-        saveState();
-        requestAnimationFrame(syncRotaEPreco);
-      }
-
-      if (
-        target.matches(
-          "#rotagb-motorista, [data-motorista-select], select[name*='motorista' i]"
-        )
+        state.basePreco = extractBase(opt, sel.value);
+        persist();
+        requestAnimationFrame(syncUI);
+      } else if (
+        el.matches("#rotagb-motorista, [data-motorista-select], select[name*='motorista' i]")
       ) {
-        state.motorista = target.value;
-        saveState();
+        state.motorista = el.value;
+        persist();
       }
     },
     true
   );
 
-  // Garante que o pedido leva sempre a rota persistida
+  document.addEventListener(
+    "input",
+    (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement)) return;
+      if (el.matches("input[placeholder*='referência' i], #rotagb-referencia")) {
+        state.cliente.referencia = el.value;
+        persist();
+      }
+    },
+    true
+  );
+
   document.addEventListener(
     "click",
     (e) => {
@@ -10194,11 +10219,14 @@ function criarElementoImagemFarmacia(farmacia) {
       if (!btn) return;
       const txt = (btn.textContent || "").trim();
 
+      if (/Táxi Oficial/i.test(txt)) state.veiculo = "taxi";
+      if (/Carro Privado/i.test(txt)) state.veiculo = "carro";
+      if (/Moto-Táxi/i.test(txt)) state.veiculo = "moto";
+
       if (/^Pedir (Táxi Oficial|Carro Privado|Moto-Táxi)/i.test(txt)) {
-        syncRotaEPreco();
+        syncUI();
       }
 
-      // Acesso restrito com PIN 2026
       if (/área restrita|admin|painel admin|restrito/i.test(txt) || btn.dataset.adminGate === "true") {
         const pin = window.prompt("Introduza o PIN da área restrita:");
         if (pin !== ADMIN_PIN) {
@@ -10211,16 +10239,12 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 
-  // Sincronização leve sem bloquear o thread
-  let syncTimer = null;
-  const scheduleSync = () => {
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(syncRotaEPreco, 180);
-  };
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", scheduleSync);
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncUI, 150));
   } else {
-    scheduleSync();
+    setTimeout(syncUI, 150);
   }
+
+  // Intervalo mais suave para não saturar o main thread
+  setInterval(syncUI, 2500);
 })();
