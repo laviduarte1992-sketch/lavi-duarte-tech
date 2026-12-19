@@ -10041,3 +10041,188 @@ function criarElementoImagemFarmacia(farmacia) {
     arrancar();
   }
 })
+/* === ROTA GB — Estabilização estrutural (Zonas, Pedido, Motorista, Cliente, PIN 2026) === */
+(() => {
+  if (window.__ROTAGB_PATCH_V1__) return;
+  window.__ROTAGB_PATCH_V1__ = true;
+
+  const STORAGE_KEY = "rotagb_state_v1";
+  const ADMIN_PIN = "2026";
+  const r5 = (n) => Math.round(n / 5) * 5;
+
+  const loadState = () => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  };
+
+  const state = Object.assign(
+    {
+      rotaIndex: 0,
+      rotaValue: "225",
+      rotaLabel: "Cidade → Mercado de Bandim (225 XOF)",
+      basePreco: 225,
+      veiculo: "taxi",
+      motorista: "",
+      cliente: null
+    },
+    loadState()
+  );
+
+  const saveState = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  };
+
+  const parseBasePreco = (opt, fallbackVal) => {
+    const txt = (opt?.textContent || "").trim();
+    const m = txt.match(/(\d+)\s*XOF/i);
+    return Number(m?.[1] || opt?.dataset?.preco || fallbackVal || 225);
+  };
+
+  const syncRotaEPreco = () => {
+    const select = document.getElementById("rotagb-rota-real");
+    if (!select) return;
+
+    // Restaura a escolha do utilizador se o código base tiver reposto o índice 0
+    if (
+      state.rotaIndex > 0 &&
+      select.options[state.rotaIndex] &&
+      select.selectedIndex === 0 &&
+      document.activeElement !== select
+    ) {
+      select.selectedIndex = state.rotaIndex;
+    }
+
+    const opt = select.options[select.selectedIndex] || select.options[0];
+    if (opt) {
+      state.rotaIndex = select.selectedIndex;
+      state.rotaValue = select.value;
+      state.rotaLabel = (opt.textContent || "").trim();
+      state.basePreco = parseBasePreco(opt, select.value);
+      saveState();
+    }
+
+    const base = state.basePreco || 225;
+    const precos = {
+      taxi: r5(base * 2),
+      carro: r5(base * 2.6),
+      moto: r5(base * 1.4)
+    };
+
+    const setText = (sel, text) => {
+      const el = document.querySelector(sel);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+
+    setText("#precoTaxi, [data-preco='taxi']", `${precos.taxi} XOF`);
+    setText("#precoCarro, [data-preco='carro']", `${precos.carro} XOF`);
+    setText("#precoMoto, [data-preco='moto']", `${precos.moto} XOF`);
+
+    document.querySelectorAll("button").forEach((btn) => {
+      const t = (btn.textContent || "").trim();
+      if (/^Pedir Táxi Oficial/i.test(t)) {
+        const alvo = `Pedir Táxi Oficial · ${precos.taxi} XOF`;
+        if (btn.textContent !== alvo) btn.textContent = alvo;
+      } else if (/^Pedir Carro Privado/i.test(t)) {
+        const alvo = `Pedir Carro Privado · ${precos.carro} XOF`;
+        if (btn.textContent !== alvo) btn.textContent = alvo;
+      } else if (/^Pedir Moto-Táxi/i.test(t)) {
+        const alvo = `Pedir Moto-Táxi · ${precos.moto} XOF`;
+        if (btn.textContent !== alvo) btn.textContent = alvo;
+      }
+    });
+
+    // Estabiliza seletor de motorista se existir
+    const driverSelect = document.querySelector(
+      "#rotagb-motorista, [data-motorista-select], select[name*='motorista' i]"
+    );
+    if (driverSelect && state.motorista && driverSelect.value !== state.motorista) {
+      const exists = [...driverSelect.options].some((o) => o.value === state.motorista);
+      if (exists && document.activeElement !== driverSelect) {
+        driverSelect.value = state.motorista;
+      }
+    }
+
+    window.__ROTAGB_ACTIVE_TRIP__ = {
+      rotaIndex: state.rotaIndex,
+      rotaValue: state.rotaValue,
+      rotaLabel: state.rotaLabel,
+      precos,
+      motorista: state.motorista,
+      cliente: state.cliente
+    };
+  };
+
+  document.addEventListener(
+    "change",
+    (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+
+      if (target.id === "rotagb-rota-real") {
+        const sel = target;
+        const opt = sel.options[sel.selectedIndex];
+        state.rotaIndex = sel.selectedIndex;
+        state.rotaValue = sel.value;
+        state.rotaLabel = (opt?.textContent || "").trim();
+        state.basePreco = parseBasePreco(opt, sel.value);
+        saveState();
+        requestAnimationFrame(syncRotaEPreco);
+      }
+
+      if (
+        target.matches(
+          "#rotagb-motorista, [data-motorista-select], select[name*='motorista' i]"
+        )
+      ) {
+        state.motorista = target.value;
+        saveState();
+      }
+    },
+    true
+  );
+
+  // Garante que o pedido leva sempre a rota persistida
+  document.addEventListener(
+    "click",
+    (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("button") : null;
+      if (!btn) return;
+      const txt = (btn.textContent || "").trim();
+
+      if (/^Pedir (Táxi Oficial|Carro Privado|Moto-Táxi)/i.test(txt)) {
+        syncRotaEPreco();
+      }
+
+      // Acesso restrito com PIN 2026
+      if (/área restrita|admin|painel admin|restrito/i.test(txt) || btn.dataset.adminGate === "true") {
+        const pin = window.prompt("Introduza o PIN da área restrita:");
+        if (pin !== ADMIN_PIN) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          alert("PIN inválido.");
+        }
+      }
+    },
+    true
+  );
+
+  // Sincronização leve sem bloquear o thread
+  let syncTimer = null;
+  const scheduleSync = () => {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncRotaEPreco, 180);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleSync);
+  } else {
+    scheduleSync();
+  }
+
+  setInterval(syncRotaEPreco, 1200);
+})();
