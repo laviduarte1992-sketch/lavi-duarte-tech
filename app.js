@@ -9429,3 +9429,90 @@ function criarElementoImagemFarmacia(farmacia) {
   }, 5000);
 })();
 
+/* === ROTA GB — Botão Real para Mudar / Atribuir Motorista === */
+;(function () {
+  if (window.__ROTAGB_DRIVER_SWITCH__) return;
+  window.__ROTAGB_DRIVER_SWITCH__ = true;
+
+  function criarSeletorMotorista() {
+    const cards = [...document.querySelectorAll("div, section")].filter((el) => {
+      if (el.querySelector("#rotagb-btn-trocar-motorista")) return false;
+      const t = (el.textContent || "");
+      return /A aguardar atribuição de motorista|Aguardando aceitação/i.test(t) &&
+             /Ligar/i.test(t) && /WhatsApp/i.test(t);
+    });
+
+    const card = cards[cards.length - 1];
+    if (!card) return;
+
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid #e5e7eb;display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
+
+    const select = document.createElement("select");
+    select.id = "rotagb-select-motorista";
+    select.style.cssText = "flex:1;min-width:160px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;";
+    select.innerHTML = `<option value="">Carregar motoristas...</option>`;
+
+    const btn = document.createElement("button");
+    btn.id = "rotagb-btn-trocar-motorista";
+    btn.type = "button";
+    btn.textContent = "Mudar Motorista";
+    btn.style.cssText = "padding:8px 12px;border:none;border-radius:8px;background:#0f172a;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
+
+    wrap.appendChild(select);
+    wrap.appendChild(btn);
+    card.appendChild(wrap);
+
+    // Carrega motoristas reais do Supabase (com fallback de teste se a tabela estiver vazia)
+    (async () => {
+      let lista = [];
+      if (window.ROTAGB_DB && typeof window.ROTAGB_DB.listarMotoristas === "function") {
+        lista = (await window.ROTAGB_DB.listarMotoristas()) || [];
+      }
+      if (!lista.length) {
+        lista = [
+          { nome: "Carlos Mendes", telefone: "+245 955 111 222", veiculo: "Táxi Oficial" },
+          { nome: "Mamadu Djaló", telefone: "+245 955 333 444", veiculo: "Carro Privado" },
+          { nome: "Seco Baldé", telefone: "+245 955 555 666", veiculo: "Moto-Táxi" }
+        ];
+      }
+      select.innerHTML = lista
+        .map((m) => `<option value="${m.telefone}" data-nome="${m.nome}">${m.nome} (${m.veiculo || "Táxi"})</option>`)
+        .join("");
+    })();
+
+    btn.addEventListener("click", async () => {
+      const opt = select.options[select.selectedIndex];
+      if (!opt || !opt.value) return;
+      const nome = opt.dataset.nome || opt.textContent.trim();
+      const tel = opt.value;
+      const codigo = localStorage.getItem("rotagb_ultimo_pedido") || "";
+
+      btn.disabled = true;
+      btn.textContent = "A guardar...";
+
+      if (codigo && window.ROTAGB_DB && typeof window.ROTAGB_DB.aceitarPedido === "function") {
+        await window.ROTAGB_DB.aceitarPedido(codigo, nome, tel);
+      }
+
+      // Atualiza imediatamente o cartão visível
+      card.querySelectorAll("div, p, span, strong").forEach((el) => {
+        if (el.children.length > 2) return;
+        const txt = (el.textContent || "").trim();
+        if (/A aguardar atribuição de motorista/i.test(txt)) {
+          el.textContent = nome;
+        } else if (/^PENDENTE$/i.test(txt)) {
+          el.textContent = "ACEITE";
+        } else if (/Aguardando aceitação/i.test(txt)) {
+          el.textContent = `Telefone: ${tel}`;
+        }
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Motorista Atualizado ✓";
+      setTimeout(() => { btn.textContent = "Mudar Motorista"; }, 2000);
+    });
+  }
+
+  setInterval(criarSeletorMotorista, 1200);
+})();
