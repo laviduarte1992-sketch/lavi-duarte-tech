@@ -9302,3 +9302,106 @@ function criarElementoImagemFarmacia(farmacia) {
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
 }
+
+/* === ROTA GB — Correção Limpa (Sem loop de preços) === */
+;(function () {
+  if (window.__ROTAGB_CLEAN_LOCK__) return;
+  window.__ROTAGB_CLEAN_LOCK__ = true;
+
+  const r5 = (n) => Math.round(n / 5) * 5;
+  const MAX_BASE_XOF = 5000;
+
+  // Limpa estados antigos corrompidos se tiverem valores absurdos
+  ["rotagb_final_state_v1", "rotagb_state_v1"].forEach((k) => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(k) || "null");
+      if (raw && Number(raw.basePreco) > MAX_BASE_XOF) {
+        localStorage.removeItem(k);
+      }
+    } catch {}
+  });
+
+  // Guarda o preço base original de cada <option> uma única vez
+  const snapshotOptionBases = (select) => {
+    [...select.options].forEach((opt, idx) => {
+      if (opt.dataset.cleanBase) return;
+      const txt = (opt.textContent || "").trim();
+      const m = txt.match(/(\d+)\s*XOF/i);
+      const val = Number(m?.[1] || opt.value || 225);
+      const safeBase = val > 0 && val <= MAX_BASE_XOF ? val : 225;
+      opt.dataset.cleanBase = String(safeBase);
+      if (!opt.dataset.cleanLabel) {
+        opt.dataset.cleanLabel = txt.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
+      }
+      opt.dataset.idx = String(idx);
+    });
+  };
+
+  let lastAppliedKey = "";
+
+  const applyCleanPricing = () => {
+    const select = document.getElementById("rotagb-rota-real");
+    if (!select || !select.options.length) return;
+
+    snapshotOptionBases(select);
+    const opt = select.options[select.selectedIndex] || select.options[0];
+    const base = Number(opt.dataset.cleanBase || 225);
+    const label = opt.dataset.cleanLabel || (opt.textContent || "").trim();
+    const key = `${select.selectedIndex}|${base}|${label}`;
+    if (key === lastAppliedKey) return;
+    lastAppliedKey = key;
+
+    const precos = {
+      taxi: r5(base * 2),
+      carro: r5(base * 2.6),
+      moto: r5(base * 1.4)
+    };
+
+    window.__ROTAGB_PEDIDO_ATUAL__ = {
+      index: select.selectedIndex,
+      label,
+      base,
+      precos
+    };
+
+    // Atualiza apenas elementos dedicados (nunca varre a árvore inteira)
+    const setEl = (sel, text) => {
+      const el = document.querySelector(sel);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    setEl("#precoTaxi, [data-preco='taxi']", `${precos.taxi} XOF`);
+    setEl("#precoCarro, [data-preco='carro']", `${precos.carro} XOF`);
+    setEl("#precoMoto, [data-preco='moto']", `${precos.moto} XOF`);
+
+    document.querySelectorAll("button").forEach((btn) => {
+      const t = (btn.textContent || "").trim();
+      if (/^Pedir Táxi Oficial/i.test(t)) {
+        const next = `Pedir Táxi Oficial · ${precos.taxi} XOF`;
+        if (btn.textContent !== next) btn.textContent = next;
+      } else if (/^Pedir Carro Privado/i.test(t)) {
+        const next = `Pedir Carro Privado · ${precos.carro} XOF`;
+        if (btn.textContent !== next) btn.textContent = next;
+      } else if (/^Pedir Moto-Táxi/i.test(t)) {
+        const next = `Pedir Moto-Táxi · ${precos.moto} XOF`;
+        if (btn.textContent !== next) btn.textContent = next;
+      }
+    });
+  };
+
+  document.addEventListener(
+    "change",
+    (e) => {
+      if (e.target && e.target.id === "rotagb-rota-real") {
+        lastAppliedKey = "";
+        requestAnimationFrame(applyCleanPricing);
+      }
+    },
+    true
+  );
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(applyCleanPricing, 200));
+  } else {
+    setTimeout(applyCleanPricing, 200);
+  }
+})();
