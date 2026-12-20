@@ -9303,107 +9303,130 @@ function criarElementoImagemFarmacia(farmacia) {
 
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
-}
-
-/* === ROTA GB — Correção Limpa (Sem loop de preços) === */
+  },
+  {
+/* === ROTA GB — Ligação Real ao Supabase (MVP Produção) === */
 ;(function () {
-  if (window.__ROTAGB_CLEAN_LOCK__) return;
-  window.__ROTAGB_CLEAN_LOCK__ = true;
+  if (window.__ROTAGB_SUPABASE_ACTIVE__) return;
+  window.__ROTAGB_SUPABASE_ACTIVE__ = true;
 
-  const r5 = (n) => Math.round(n / 5) * 5;
-  const MAX_BASE_XOF = 5000;
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
 
-  // Limpa estados antigos corrompidos se tiverem valores absurdos
-  ["rotagb_final_state_v1", "rotagb_state_v1"].forEach((k) => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(k) || "null");
-      if (raw && Number(raw.basePreco) > MAX_BASE_XOF) {
-        localStorage.removeItem(k);
-      }
-    } catch {}
-  });
-
-  // Guarda o preço base original de cada <option> uma única vez
-  const snapshotOptionBases = (select) => {
-    [...select.options].forEach((opt, idx) => {
-      if (opt.dataset.cleanBase) return;
-      const txt = (opt.textContent || "").trim();
-      const m = txt.match(/(\d+)\s*XOF/i);
-      const val = Number(m?.[1] || opt.value || 225);
-      const safeBase = val > 0 && val <= MAX_BASE_XOF ? val : 225;
-      opt.dataset.cleanBase = String(safeBase);
-      if (!opt.dataset.cleanLabel) {
-        opt.dataset.cleanLabel = txt.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim();
-      }
-      opt.dataset.idx = String(idx);
-    });
+  const headers = {
+    "apikey": SUPABASE_KEY,
+    "Authorization": `Bearer ${SUPABASE_KEY}`,
+    "Content-Type": "application/json",
+    "Prefer": "return=representation"
   };
 
-  let lastAppliedKey = "";
-
-  const applyCleanPricing = () => {
-    const select = document.getElementById("rotagb-rota-real");
-    if (!select || !select.options.length) return;
-
-    snapshotOptionBases(select);
-    const opt = select.options[select.selectedIndex] || select.options[0];
-    const base = Number(opt.dataset.cleanBase || 225);
-    const label = opt.dataset.cleanLabel || (opt.textContent || "").trim();
-    const key = `${select.selectedIndex}|${base}|${label}`;
-    if (key === lastAppliedKey) return;
-    lastAppliedKey = key;
-
-    const precos = {
-      taxi: r5(base * 2),
-      carro: r5(base * 2.6),
-      moto: r5(base * 1.4)
-    };
-
-    window.__ROTAGB_PEDIDO_ATUAL__ = {
-      index: select.selectedIndex,
-      label,
-      base,
-      precos
-    };
-
-    // Atualiza apenas elementos dedicados (nunca varre a árvore inteira)
-    const setEl = (sel, text) => {
-      const el = document.querySelector(sel);
-      if (el && el.textContent !== text) el.textContent = text;
-    };
-    setEl("#precoTaxi, [data-preco='taxi']", `${precos.taxi} XOF`);
-    setEl("#precoCarro, [data-preco='carro']", `${precos.carro} XOF`);
-    setEl("#precoMoto, [data-preco='moto']", `${precos.moto} XOF`);
-
-    document.querySelectorAll("button").forEach((btn) => {
-      const t = (btn.textContent || "").trim();
-      if (/^Pedir Táxi Oficial/i.test(t)) {
-        const next = `Pedir Táxi Oficial · ${precos.taxi} XOF`;
-        if (btn.textContent !== next) btn.textContent = next;
-      } else if (/^Pedir Carro Privado/i.test(t)) {
-        const next = `Pedir Carro Privado · ${precos.carro} XOF`;
-        if (btn.textContent !== next) btn.textContent = next;
-      } else if (/^Pedir Moto-Táxi/i.test(t)) {
-        const next = `Pedir Moto-Táxi · ${precos.moto} XOF`;
-        if (btn.textContent !== next) btn.textContent = next;
-      }
+  async function sbFetch(path, options = {}) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      ...options,
+      headers: { ...headers, ...(options.headers || {}) }
     });
-  };
-
-  document.addEventListener(
-    "change",
-    (e) => {
-      if (e.target && e.target.id === "rotagb-rota-real") {
-        lastAppliedKey = "";
-        requestAnimationFrame(applyCleanPricing);
-      }
-    },
-    true
-  );
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(applyCleanPricing, 200));
-  } else {
-    setTimeout(applyCleanPricing, 200);
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error("[ROTA GB Supabase]", res.status, errText);
+      return null;
+    }
+    return res.status === 204 ? true : res.json();
   }
+
+  // API global para Cliente / Motorista / Admin
+  window.ROTAGB_DB = {
+    criarPedido: (dados) =>
+      sbFetch("pedidos_viagem", { method: "POST", body: JSON.stringify(dados) }),
+    listarPedidosPendentes: () =>
+      sbFetch("pedidos_viagem?status=eq.PENDENTE&order=created_at.desc"),
+    listarTodosPedidos: () =>
+      sbFetch("pedidos_viagem?order=created_at.desc&limit=50"),
+    aceitarPedido: (codigo, motoristaNome, motoristaTelefone) =>
+      sbFetch(`pedidos_viagem?codigo=eq.${encodeURIComponent(codigo)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: "ACEITE",
+          motorista_nome: motoristaNome,
+          motorista_telefone: motoristaTelefone
+        })
+      }),
+    registarCliente: (nome, telefone, referencia = "") =>
+      sbFetch("clientes", {
+        method: "POST",
+        body: JSON.stringify({ nome, telefone, referencia })
+      }),
+    listarClientes: () =>
+      sbFetch("clientes?order=created_at.desc&limit=100"),
+    listarMotoristas: () =>
+      sbFetch("motoristas?order=created_at.desc&limit=100")
+  };
+
+  let ultimoCodigoAtivo = null;
+
+  // Ao clicar em "Pedir Táxi Oficial / Carro Privado / Moto-Táxi", grava no Supabase
+  document.addEventListener("click", async (e) => {
+    const btn = e.target instanceof Element ? e.target.closest("button") : null;
+    if (!btn) return;
+    const txt = (btn.textContent || "").trim();
+    if (!/^Pedir\s+(Táxi Oficial|Carro Privado|Moto-Táxi)/i.test(txt)) return;
+
+    const snap = window.__ROTAGB_PEDIDO_ATUAL__ || {};
+    const telInput = document.querySelector('input[type="tel"], input[placeholder*="245"], input[placeholder*="telefone" i]');
+    const refInput = document.querySelector('input[placeholder*="referência" i], input[placeholder*="Mercado" i]');
+    const pagSelect = [...document.querySelectorAll("select")].find((s) =>
+      /Orange|Dinheiro|MTN|Wave|Cash/i.test(s.textContent || "")
+    );
+
+    const veiculo = /Carro Privado/i.test(txt)
+      ? "CARRO"
+      : /Moto-Táxi/i.test(txt)
+      ? "MOTO"
+      : "TAXI";
+
+    const precoMatch = txt.match(/(\d+)\s*XOF/i);
+    const preco = Number(precoMatch?.[1] || snap.precos?.[veiculo.toLowerCase()] || 450);
+    const rota = snap.label || document.getElementById("rotagb-rota-real")?.selectedOptions?.[0]?.textContent?.replace(/\s*\(\d+\s*XOF\)\s*$/i, "").trim() || "Cidade → Mercado de Bandim";
+    const codigo = "ROTA-" + Math.floor(100000 + Math.random() * 900000);
+
+    ultimoCodigoAtivo = codigo;
+    localStorage.setItem("rotagb_ultimo_pedido", codigo);
+
+    const payload = {
+      codigo,
+      rota,
+      referencia: (refInput?.value || "").trim(),
+      veiculo,
+      preco,
+      pagamento: pagSelect?.value || "Orange Money",
+      cliente_telefone: (telInput?.value || "").trim() || "Não informado",
+      status: "PENDENTE"
+    };
+
+    const res = await window.ROTAGB_DB.criarPedido(payload);
+    if (res && res[0]) {
+      console.log("[ROTA GB] Pedido gravado no Supabase:", res[0].codigo);
+    }
+  }, true);
+
+  // Polling real (a cada 5s) para atualizar o passageiro quando um motorista aceitar no Supabase
+  setInterval(async () => {
+    const codigo = ultimoCodigoAtivo || localStorage.getItem("rotagb_ultimo_pedido");
+    if (!codigo) return;
+    const rows = await sbFetch(`pedidos_viagem?codigo=eq.${encodeURIComponent(codigo)}&limit=1`);
+    const p = rows && rows[0];
+    if (!p || p.status !== "ACEITE") return;
+
+    document.querySelectorAll("div, p, span, strong").forEach((el) => {
+      if (el.children.length > 2) return;
+      const t = (el.textContent || "").trim();
+      if (/A aguardar atribuição de motorista/i.test(t)) {
+        el.textContent = p.motorista_nome || "Motorista a caminho";
+      } else if (/^PENDENTE$/i.test(t)) {
+        el.textContent = "ACEITE";
+      } else if (/Aguardando aceitação/i.test(t) && p.motorista_telefone) {
+        el.textContent = `Telefone: ${p.motorista_telefone}`;
+      }
+    });
+  }, 5000);
 })();
+
