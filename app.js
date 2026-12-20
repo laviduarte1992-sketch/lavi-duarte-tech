@@ -9303,8 +9303,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
   img.src = farmacia.imagem || IMAGEM_FARMACIA_PADRAO;
   return img;
-  },
-  {
+ }
 /* === ROTA GB — Ligação Real ao Supabase (MVP Produção) === */
 ;(function () {
   if (window.__ROTAGB_SUPABASE_ACTIVE__) return;
