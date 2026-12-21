@@ -9779,7 +9779,7 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 })();
-/* === ROTA GB — Botão "Motorista" abre Modal Completo (100% Real Supabase) === */
+/* === ROTA GB — Botão "Motorista" com Bloqueio PIN (100% Real Supabase) === */
 ;(function () {
   if (window.__ROTAGB_DRIVER_MODAL_REAL__) return;
   window.__ROTAGB_DRIVER_MODAL_REAL__ = true;
@@ -9818,89 +9818,123 @@ function criarElementoImagemFarmacia(farmacia) {
       <div style="width:100%;max-width:440px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 24px 50px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
           <div>
-            <h3 style="margin:0;font-size:18px;font-weight:800;color:#0f172a;">Painel de Trabalho em Bissau</h3>
-            <div style="font-size:12px;color:#16a34a;font-weight:700;">Estado: Online / Disponível</div>
+            <h3 style="margin:0;font-size:18px;font-weight:800;color:#0f172a;">ROTA GB · Painel Motorista</h3>
+            <div style="font-size:12px;color:#64748b;">Aceitar corridas e gerir conta de condutor</div>
           </div>
           <button id="rotagb-mot-fechar" type="button" aria-label="Fechar" style="border:none;background:#f1f5f9;color:#0f172a;width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer;">✕</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-          <button id="rotagb-mot-tab-painel" type="button" style="padding:10px;border:none;border-radius:10px;background:#0f172a;color:#00e676;font-size:13px;font-weight:700;cursor:pointer;">Painel do Condutor</button>
-          <button id="rotagb-mot-tab-registo" type="button" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:13px;font-weight:700;cursor:pointer;">Registar Veículo</button>
+        <!-- ECRÃ DE BLOQUEIO (OBRIGATÓRIO ANTES DE MOSTRAR O PAINEL) -->
+        <div id="rotagb-mot-gate" style="border:1px solid #cbd5e1;border-radius:16px;padding:16px;background:#f8fafc;display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:16px;font-weight:800;color:#0f172a;">Acesso Restrito a Motoristas</div>
+          <div style="font-size:13px;color:#475569;line-height:1.45;">
+            Introduza o seu <strong>PIN de motorista</strong> cadastrado na ROTA GB para ver e aceitar corridas.
+          </div>
+          <input id="rotagb-gate-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Digite o seu PIN"
+            style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #94a3b8;border-radius:12px;font-size:15px;text-align:center;letter-spacing:3px;background:#fff;" />
+          <div id="rotagb-gate-erro" style="font-size:12px;font-weight:700;color:#b91c1c;min-height:16px;text-align:center;"></div>
+          <button id="rotagb-gate-entrar" type="button"
+            style="width:100%;padding:12px 14px;border:none;border-radius:12px;background:#0284c7;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">
+            Entrar como Motorista
+          </button>
         </div>
 
-        <!-- TAB 1: PAINEL DO CONDUTOR -->
-        <div id="rotagb-mot-view-painel" style="display:flex;flex-direction:column;gap:12px;">
-          <div id="rotagb-mot-dados" style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;font-size:13px;color:#1e293b;line-height:1.55;">
-            A carregar motorista real do Supabase...
+        <!-- ÁREA PRIVADA DO MOTORISTA (OCULTA ATÉ VALIDAR PIN) -->
+        <div id="rotagb-mot-area" style="display:none;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:8px 12px;">
+            <span style="font-size:12px;color:#15803d;font-weight:800;">Estado: Online / Disponível</span>
+            <button id="rotagb-mot-sair" type="button" style="border:none;background:#e2e8f0;color:#0f172a;font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;">Bloquear</button>
           </div>
 
-          <div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;background:#f8fafc;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <strong style="font-size:14px;color:#0f172a;">🔒 Resumo de Ganhos Diários (Privado)</strong>
-              <span style="background:#e2e8f0;color:#334155;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;">Acesso Condutor</span>
-            </div>
-            <div style="font-size:12px;color:#475569;margin-bottom:8px;">
-              Introduz o PIN do motorista gravado no Supabase para ver ganhos e viagens aceites.
-            </div>
-            <div style="display:flex;gap:8px;">
-              <input id="rotagb-mot-pin" type="password" inputmode="numeric" placeholder="PIN do motorista"
-                style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button id="rotagb-mot-tab-painel" type="button" style="padding:10px;border:none;border-radius:10px;background:#0f172a;color:#00e676;font-size:13px;font-weight:700;cursor:pointer;">Painel do Condutor</button>
+            <button id="rotagb-mot-tab-registo" type="button" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:13px;font-weight:700;cursor:pointer;">Registar Veículo</button>
+          </div>
+
+          <!-- TAB 1: PAINEL DO CONDUTOR -->
+          <div id="rotagb-mot-view-painel" style="display:flex;flex-direction:column;gap:12px;">
+            <div id="rotagb-mot-dados" style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;font-size:13px;color:#1e293b;line-height:1.55;"></div>
+
+            <div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;background:#f8fafc;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <strong style="font-size:14px;color:#0f172a;">🔒 Resumo de Ganhos Diários (Privado)</strong>
+                <span style="background:#e2e8f0;color:#334155;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;">Acesso Condutor</span>
+              </div>
+              <div style="font-size:12px;color:#475569;margin-bottom:8px;">
+                Resumo atualizado das viagens aceites na base de dados.
+              </div>
               <button id="rotagb-mot-ver-ganhos" type="button"
-                style="padding:10px 14px;border:none;border-radius:10px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Ver Ganhos</button>
+                style="width:100%;padding:10px 14px;border:none;border-radius:10px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Atualizar Ganhos</button>
+              <div id="rotagb-mot-ganhos-res" style="margin-top:8px;font-size:12px;color:#15803d;font-weight:700;"></div>
             </div>
-            <div id="rotagb-mot-ganhos-res" style="margin-top:8px;font-size:12px;color:#0f172a;"></div>
-          </div>
 
-          <div style="border:1px solid #86efac;background:#f0fdf4;border-radius:14px;padding:12px;">
-            <strong style="font-size:14px;color:#0f172a;">💳 Carteira &amp; Saldo de Comissão</strong>
-            <div style="margin:6px 0;"><span style="background:#dcfce7;color:#15803d;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">Cadastro 100% Gratuito</span></div>
-            <div style="font-size:12px;color:#334155;margin-bottom:10px;">
-              O registo é gratuito. Carregue saldo apenas quando precisar de cobrir a comissão das corridas em dinheiro vivo.
+            <div style="border:1px solid #86efac;background:#f0fdf4;border-radius:14px;padding:12px;">
+              <strong style="font-size:14px;color:#0f172a;">💳 Carteira &amp; Saldo de Comissão</strong>
+              <div style="margin:6px 0;"><span style="background:#dcfce7;color:#15803d;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">Cadastro 100% Gratuito</span></div>
+              <div style="font-size:12px;color:#334155;margin-bottom:10px;">
+                O registo é gratuito. Carregue saldo apenas quando precisar de cobrir a comissão das corridas em dinheiro vivo.
+              </div>
+              <button id="rotagb-mot-merchant" type="button"
+                style="width:100%;padding:10px;border:none;border-radius:10px;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+                + Carregar Saldo via Merchant Account
+              </button>
+              <div id="rotagb-mot-merchant-msg" style="margin-top:6px;font-size:12px;color:#166534;"></div>
             </div>
-            <button id="rotagb-mot-merchant" type="button"
-              style="width:100%;padding:10px;border:none;border-radius:10px;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
-              + Carregar Saldo via Merchant Account
+
+            <button id="rotagb-mot-aguardar" type="button"
+              style="width:100%;padding:12px;border:none;border-radius:12px;background:#0f172a;color:#00e676;font-size:14px;font-weight:800;cursor:pointer;">
+              Aguardar Chamadas de Viagem
             </button>
-            <div id="rotagb-mot-merchant-msg" style="margin-top:6px;font-size:12px;color:#166534;"></div>
+            <div id="rotagb-mot-pedidos" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
 
-          <button id="rotagb-mot-aguardar" type="button"
-            style="width:100%;padding:12px;border:none;border-radius:12px;background:#0f172a;color:#00e676;font-size:14px;font-weight:800;cursor:pointer;">
-            Aguardar Chamadas de Viagem
-          </button>
-          <div id="rotagb-mot-pedidos" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <!-- TAB 2: REGISTAR VEÍCULO -->
+          <form id="rotagb-mot-view-registo" style="display:none;flex-direction:column;gap:9px;">
+            <input id="rotagb-r-nome" type="text" required placeholder="Nome Completo do Motorista" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <input id="rotagb-r-tel" type="tel" required placeholder="Telemóvel (+245...)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <select id="rotagb-r-tipo" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;">
+              <option value="taxi">Táxi Oficial</option>
+              <option value="carro">Carro Privado</option>
+              <option value="moto">Moto-Táxi</option>
+            </select>
+            <input id="rotagb-r-modelo" type="text" required placeholder="Modelo / Marca (ex: Toyota Corolla)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <input id="rotagb-r-placa" type="text" required placeholder="Matrícula / Placa (ex: GB-1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <input id="rotagb-r-pin" type="password" inputmode="numeric" required placeholder="PIN de acesso (ex: 1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <div id="rotagb-r-msg" style="font-size:12px;font-weight:600;min-height:16px;"></div>
+            <button type="submit" style="padding:12px;border:none;border-radius:12px;background:#00e676;color:#052e16;font-size:14px;font-weight:800;cursor:pointer;">
+              Guardar Motorista no Supabase
+            </button>
+          </form>
         </div>
-
-        <!-- TAB 2: REGISTAR VEÍCULO -->
-        <form id="rotagb-mot-view-registo" style="display:none;flex-direction:column;gap:9px;">
-          <input id="rotagb-r-nome" type="text" required placeholder="Nome Completo do Motorista" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-          <input id="rotagb-r-tel" type="tel" required placeholder="Telemóvel (+245...)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-          <select id="rotagb-r-tipo" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;">
-            <option value="taxi">Táxi Oficial</option>
-            <option value="carro">Carro Privado</option>
-            <option value="moto">Moto-Táxi</option>
-          </select>
-          <input id="rotagb-r-modelo" type="text" required placeholder="Modelo / Marca (ex: Toyota Corolla)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-          <input id="rotagb-r-placa" type="text" required placeholder="Matrícula / Placa (ex: GB-1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-          <input id="rotagb-r-pin" type="password" inputmode="numeric" required placeholder="PIN de acesso (ex: 1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-          <div id="rotagb-r-msg" style="font-size:12px;font-weight:600;min-height:16px;"></div>
-          <button type="submit" style="padding:12px;border:none;border-radius:12px;background:#00e676;color:#052e16;font-size:14px;font-weight:800;cursor:pointer;">
-            Guardar Motorista no Supabase
-          </button>
-        </form>
       </div>
     `;
 
     document.body.appendChild(overlay);
 
+    const gate = overlay.querySelector("#rotagb-mot-gate");
+    const area = overlay.querySelector("#rotagb-mot-area");
+    const gatePin = overlay.querySelector("#rotagb-gate-pin");
+    const gateErro = overlay.querySelector("#rotagb-gate-erro");
+    const gateBtn = overlay.querySelector("#rotagb-gate-entrar");
+
+    const bloquear = () => {
+      window.__ROTAGB_MOTORISTA_LOGADO__ = null;
+      sessionStorage.removeItem("rotagb_mot_sessao");
+      area.style.display = "none";
+      gate.style.display = "flex";
+      gatePin.value = "";
+      gateErro.textContent = "";
+    };
+
     const fechar = () => {
       overlay.style.display = "none";
     };
+
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) fechar();
     });
     overlay.querySelector("#rotagb-mot-fechar").addEventListener("click", fechar);
+    overlay.querySelector("#rotagb-mot-sair").addEventListener("click", bloquear);
 
     const tabPainel = overlay.querySelector("#rotagb-mot-tab-painel");
     const tabRegisto = overlay.querySelector("#rotagb-mot-tab-registo");
@@ -9925,75 +9959,83 @@ function criarElementoImagemFarmacia(farmacia) {
       tabPainel.style.color = "#0f172a";
     });
 
-    // Carregar motorista ativo real do Supabase
-    async function carregarMotoristaAtivo() {
-      const box = overlay.querySelector("#rotagb-mot-dados");
+    async function atualizarGanhos() {
+      const m = window.__ROTAGB_MOTORISTA_LOGADO__;
+      const resBox = overlay.querySelector("#rotagb-mot-ganhos-res");
+      if (!m) return;
       try {
-        const rows = await sb(
-          "motoristas?select=id,nome,telefone,tipo_servico,modelo_veiculo,placa_veiculo,disponivel,aprovado,ativo&ativo=eq.true&aprovado=eq.true&limit=1"
+        const viagens = await sb(
+          `pedidos_viagem?select=codigo,rota,preco,status&motorista_nome=eq.${encodeURIComponent(m.nome)}&status=eq.ACEITE&limit=30`
         );
-        const m = rows && rows[0];
-        if (!m) {
-          box.innerHTML = "Nenhum motorista ativo/aprovado encontrado na tabela <strong>motoristas</strong>.";
-          return;
-        }
-        window.__ROTAGB_MOTORISTA_LOGADO__ = m;
-        box.innerHTML = `
-          <div style="font-weight:700;margin-bottom:4px;">🚕 Dados do Veículo &amp; Condutor Ativo:</div>
-          <div><strong>Nome:</strong> ${m.nome}</div>
-          <div><strong>Telemóvel:</strong> ${m.telefone || "—"}</div>
-          <div><strong>Veículo:</strong> ${m.tipo_servico || "Táxi"}</div>
-          <div><strong>Modelo / Marca:</strong> ${m.modelo_veiculo || "—"}</div>
-          <div><strong>Matrícula (Placa):</strong> ${m.placa_veiculo || "—"}</div>
-        `;
+        const total = (viagens || []).reduce((acc, v) => acc + Number(v.preco || 0), 0);
+        resBox.textContent = `Viagens aceites: ${(viagens || []).length} · Total: ${total} XOF`;
       } catch {
-        box.textContent = "Não foi possível carregar os dados do motorista.";
+        resBox.textContent = "Não foi possível atualizar os ganhos.";
       }
     }
 
-    // Validar PIN real no Supabase e mostrar ganhos/viagens aceites
-    overlay.querySelector("#rotagb-mot-ver-ganhos").addEventListener("click", async () => {
-      const pin = overlay.querySelector("#rotagb-mot-pin").value.trim();
-      const resBox = overlay.querySelector("#rotagb-mot-ganhos-res");
+    function renderMotorista(m) {
+      window.__ROTAGB_MOTORISTA_LOGADO__ = m;
+      sessionStorage.setItem("rotagb_mot_sessao", JSON.stringify(m));
+      gate.style.display = "none";
+      area.style.display = "flex";
+
+      overlay.querySelector("#rotagb-mot-dados").innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px;">🚕 Dados do Veículo &amp; Condutor Ativo:</div>
+        <div><strong>Nome:</strong> ${m.nome}</div>
+        <div><strong>Telemóvel:</strong> ${m.telefone || "—"}</div>
+        <div><strong>Veículo:</strong> ${m.tipo_servico || "Táxi"}</div>
+        <div><strong>Modelo / Marca:</strong> ${m.modelo_veiculo || "—"}</div>
+        <div><strong>Matrícula (Placa):</strong> ${m.placa_veiculo || "—"}</div>
+      `;
+      atualizarGanhos();
+    }
+
+    async function autenticarPin() {
+      const pin = (gatePin.value || "").trim();
       if (!pin) {
-        resBox.style.color = "#b91c1c";
-        resBox.textContent = "Escreve o PIN do motorista.";
+        gateErro.textContent = "Introduza o PIN de motorista.";
         return;
       }
-      resBox.style.color = "#475569";
-      resBox.textContent = "A validar PIN...";
+      gateBtn.disabled = true;
+      gateBtn.textContent = "A validar...";
+      gateErro.textContent = "";
       try {
         const rows = await sb(
-          `motoristas?select=id,nome,telefone,pin&pin=eq.${encodeURIComponent(pin)}&ativo=eq.true&limit=1`
+          `motoristas?select=id,nome,telefone,tipo_servico,modelo_veiculo,placa_veiculo,ativo,aprovado&pin=eq.${encodeURIComponent(pin)}&ativo=eq.true&aprovado=eq.true&limit=1`
         );
         const m = rows && rows[0];
         if (!m) {
-          resBox.style.color = "#b91c1c";
-          resBox.textContent = "PIN inválido ou motorista inativo.";
+          gateErro.textContent = "PIN inválido ou motorista não aprovado.";
           return;
         }
-        window.__ROTAGB_MOTORISTA_LOGADO__ = m;
-        const viagens = await sb(
-          `pedidos_viagem?select=codigo,rota,preco,status&motorista_nome=eq.${encodeURIComponent(m.nome)}&status=eq.ACEITE&limit=20`
-        );
-        const total = (viagens || []).reduce((acc, v) => acc + Number(v.preco || 0), 0);
-        resBox.style.color = "#15803d";
-        resBox.textContent = `Acesso válido (${m.nome}) · Viagens aceites: ${(viagens || []).length} · Total: ${total} XOF`;
+        renderMotorista(m);
       } catch {
-        resBox.style.color = "#b91c1c";
-        resBox.textContent = "Erro ao validar PIN no Supabase.";
+        gateErro.textContent = "Erro ao validar PIN no Supabase.";
+      } finally {
+        gateBtn.disabled = false;
+        gateBtn.textContent = "Entrar como Motorista";
+      }
+    }
+
+    gateBtn.addEventListener("click", autenticarPin);
+    gatePin.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        autenticarPin();
       }
     });
 
-    // Aviso Merchant Account
+    overlay.querySelector("#rotagb-mot-ver-ganhos").addEventListener("click", atualizarGanhos);
+
     overlay.querySelector("#rotagb-mot-merchant").addEventListener("click", () => {
-      const msg = overlay.querySelector("#rotagb-mot-merchant-msg");
-      msg.textContent =
+      overlay.querySelector("#rotagb-mot-merchant-msg").textContent =
         "Carregamento via Merchant Account ficará ativo assim que a conta Orange/Telecel estiver aprovada.";
     });
 
-    // Listar e aceitar pedidos pendentes reais
     overlay.querySelector("#rotagb-mot-aguardar").addEventListener("click", async () => {
+      const m = window.__ROTAGB_MOTORISTA_LOGADO__;
+      if (!m) return bloquear();
       const listaEl = overlay.querySelector("#rotagb-mot-pedidos");
       listaEl.innerHTML = `<div style="font-size:12px;color:#475569;">A procurar pedidos PENDENTES...</div>`;
       try {
@@ -10020,10 +10062,6 @@ function criarElementoImagemFarmacia(farmacia) {
         listaEl.querySelectorAll("[data-aceitar]").forEach((b) => {
           b.addEventListener("click", async () => {
             const codigo = b.getAttribute("data-aceitar");
-            const m = window.__ROTAGB_MOTORISTA_LOGADO__ || {
-              nome: "João Silva",
-              telefone: "+245 955 000 111"
-            };
             b.disabled = true;
             b.textContent = "...";
             await sb(`pedidos_viagem?codigo=eq.${encodeURIComponent(codigo)}`, {
@@ -10035,6 +10073,7 @@ function criarElementoImagemFarmacia(farmacia) {
               })
             });
             b.textContent = "Aceite ✓";
+            atualizarGanhos();
           });
         });
       } catch {
@@ -10042,9 +10081,9 @@ function criarElementoImagemFarmacia(farmacia) {
       }
     });
 
-    // Registar novo motorista real no Supabase
     viewRegisto.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!window.__ROTAGB_MOTORISTA_LOGADO__) return bloquear();
       const msg = overlay.querySelector("#rotagb-r-msg");
       const payload = {
         nome: overlay.querySelector("#rotagb-r-nome").value.trim(),
@@ -10064,20 +10103,29 @@ function criarElementoImagemFarmacia(farmacia) {
         msg.style.color = "#15803d";
         msg.textContent = "Motorista registado no Supabase ✓";
         viewRegisto.reset();
-        carregarMotoristaAtivo();
       } catch (err) {
         console.error("[ROTA GB Motorista]", err);
         msg.style.color = "#b91c1c";
         msg.textContent = "Erro ao guardar motorista. Verifica colunas/RLS.";
       }
     });
-
-    carregarMotoristaAtivo();
   }
 
   function abrirModalMotorista() {
     criarModalMotorista();
     const overlay = document.getElementById("rotagb-motorista-modal");
+    const gate = document.getElementById("rotagb-mot-gate");
+    const area = document.getElementById("rotagb-mot-area");
+    const sessao = JSON.parse(sessionStorage.getItem("rotagb_mot_sessao") || "null");
+
+    if (sessao?.id && sessao?.nome) {
+      window.__ROTAGB_MOTORISTA_LOGADO__ = sessao;
+      gate.style.display = "none";
+      area.style.display = "flex";
+    } else {
+      gate.style.display = "flex";
+      area.style.display = "none";
+    }
     overlay.style.display = "flex";
   }
 
