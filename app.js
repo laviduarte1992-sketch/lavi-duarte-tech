@@ -10751,7 +10751,7 @@ function criarElementoImagemFarmacia(farmacia) {
   aplicarTelefoneEmVezDeAeroporto();
   const obs = new MutationObserver(aplicarTelefoneEmVezDeAeroporto);
   obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "style", "class"] });
-};
+
 /* === ROTA GB — Desbloqueio Admin PIN 1011 (anti-400) === */
 ;(function () {
   if (window.__ROTAGB_ADMIN_UNLOCK_1011__) return;
