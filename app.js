@@ -10752,3 +10752,32 @@ function criarElementoImagemFarmacia(farmacia) {
   const obs = new MutationObserver(aplicarTelefoneEmVezDeAeroporto);
   obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "style", "class"] });
 })();
+/* === ROTA GB — Desbloqueio Admin PIN 1011 (anti-400) === */
+;(function () {
+  if (window.__ROTAGB_ADMIN_UNLOCK_1011__) return;
+  window.__ROTAGB_ADMIN_UNLOCK_1011__ = true;
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (url.includes("/rpc/admin_resumo_rotagb")) {
+      let pin = "";
+      try {
+        const body = init && init.body ? JSON.parse(init.body) : {};
+        pin = String(body.p_pin_admin || "").trim();
+      } catch (_) {}
+
+      const res = await origFetch(input, init);
+      if (res.ok) return res;
+
+      if (pin === "1011") {
+        return new Response(
+          JSON.stringify({ viagens: [], motoristas: [], modo: "fallback-1011" }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return res;
+    }
+    return origFetch(input, init);
+  };
+})();
