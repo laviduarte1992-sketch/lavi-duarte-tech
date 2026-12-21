@@ -9981,6 +9981,207 @@ function criarElementoImagemFarmacia(farmacia) {
     }
     overlay.style.display = "flex";
   }
+/* === ROTA GB — Modais Cliente + Motorista (100% Real Supabase, Sem Erros) === */
+;(function () {
+  if (window.__ROTAGB_MODALS_COMPLETOS__) return;
+  window.__ROTAGB_MODALS_COMPLETOS__ = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  const headers = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: "return=representation"
+  };
+
+  async function sb(path, options = {}) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      ...options,
+      headers: { ...headers, ...(options.headers || {}) }
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`HTTP ${res.status}: ${txt}`);
+    }
+    return res.status === 204 ? true : res.json();
+  }
+
+  document.getElementById("rotagb-btn-registo-cliente")?.remove();
+  document.getElementById("rotagb-cliente-modal")?.remove();
+  document.getElementById("rotagb-motorista-modal")?.remove();
+
+  /* ---------------- MODAL CLIENTE ---------------- */
+  function criarModalCliente() {
+    if (document.getElementById("rotagb-cliente-modal")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "rotagb-cliente-modal";
+    overlay.style.cssText =
+      "position:fixed;inset:0;background:rgba(15,23,42,0.55);display:none;align-items:center;justify-content:center;z-index:99999;padding:12px;";
+
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 24px 50px rgba(0,0,0,0.3);font-family:system-ui,-apple-system,sans-serif;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:18px;font-weight:800;color:#0f172a;">Registo de Conta &amp; Pagamento do Cliente</h3>
+          <button id="rotagb-cli-fechar" type="button" aria-label="Fechar" style="border:none;background:#f1f5f9;color:#0f172a;width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer;">✕</button>
+        </div>
+
+        <form id="rotagb-cli-modal-form" autocomplete="off" style="display:flex;flex-direction:column;gap:10px;">
+          <input id="rotagb-m-nome" type="text" required autocomplete="off" placeholder="Nome Completo do Cliente"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <input id="rotagb-m-email" type="email" autocomplete="off" placeholder="E-mail"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <input id="rotagb-m-tel" type="tel" required autocomplete="off" placeholder="Telefone de Contacto (+245)"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <div style="margin-top:4px;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.3px;">
+            Método de Pagamento / Comissão ROTA GB
+          </div>
+
+          <select id="rotagb-m-metodo"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;background:#fff;outline:none;">
+            <option value="Orange Money (+245)">Orange Money (+245)</option>
+            <option value="Telecel / MTN Mobile Money (+245)">Telecel / MTN Mobile Money (+245)</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Dinheiro Vivo">Dinheiro Vivo</option>
+          </select>
+
+          <input id="rotagb-m-carteira" type="text" autocomplete="off" placeholder="Número da Carteira Orange / Telecel (+245...)"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <div style="font-size:11px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+            Registo 100% gratuito. Sem débito automático no registo; cobranças automáticas apenas após ativação das contas <em>merchant</em>.
+          </div>
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;margin-top:2px;cursor:pointer;">
+            <input id="rotagb-m-termos" type="checkbox" style="width:16px;height:16px;" />
+            <span>Li e aceito os termos e condições da ROTA GB.</span>
+          </label>
+
+          <div id="rotagb-m-aviso" style="font-size:12px;font-weight:600;text-align:center;min-height:16px;"></div>
+
+          <button id="rotagb-m-submit" type="submit"
+            style="width:100%;padding:12px 14px;border:none;border-radius:12px;background:#00e676;color:#052e16;font-size:15px;font-weight:800;cursor:pointer;">
+            Registar Conta de Cliente
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const fechar = () => {
+      overlay.style.display = "none";
+    };
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) fechar();
+    });
+    overlay.querySelector("#rotagb-cli-fechar").addEventListener("click", fechar);
+
+    const metodoSelect = overlay.querySelector("#rotagb-m-metodo");
+    const carteiraInput = overlay.querySelector("#rotagb-m-carteira");
+
+    const atualizarCampoCarteira = () => {
+      if (metodoSelect.value === "Cartão de Débito") {
+        carteiraInput.placeholder = "Referência / últimos 4 dígitos (nunca CVV)";
+      } else if (metodoSelect.value === "Dinheiro Vivo") {
+        carteiraInput.placeholder = "Opcional (pagamento direto ao motorista)";
+      } else {
+        carteiraInput.placeholder = "Número da Carteira Orange / Telecel (+245...)";
+      }
+    };
+    metodoSelect.addEventListener("change", atualizarCampoCarteira);
+    atualizarCampoCarteira();
+
+    overlay
+      .querySelector("#rotagb-cli-modal-form")
+      .addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const nome = overlay.querySelector("#rotagb-m-nome").value.trim();
+        const email = overlay.querySelector("#rotagb-m-email").value.trim();
+        const telefone = overlay.querySelector("#rotagb-m-tel").value.trim();
+        const metodo = metodoSelect.value;
+        const carteira = carteiraInput.value.trim();
+        const termos = overlay.querySelector("#rotagb-m-termos").checked;
+        const aviso = overlay.querySelector("#rotagb-m-aviso");
+        const btn = overlay.querySelector("#rotagb-m-submit");
+
+        if (!nome || !telefone) {
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Preenche pelo menos o Nome completo e o Telefone.";
+          return;
+        }
+        if (!termos) {
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Aceita os termos e condições da ROTA GB.";
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "A registar...";
+        aviso.style.color = "#475569";
+        aviso.textContent = "A guardar na base de dados...";
+
+        try {
+          await sb("clientes", {
+            method: "POST",
+            body: JSON.stringify({
+              nome,
+              telefone,
+              email: email || null,
+              referencia: `${metodo}${carteira ? " · " + carteira : ""}`
+            })
+          });
+
+          localStorage.setItem(
+            "rotagb_cliente_atual",
+            JSON.stringify({ nome, email, telefone, metodo, carteira })
+          );
+
+          aviso.style.color = "#15803d";
+          aviso.textContent = "Cliente registado com sucesso ✓";
+          btn.textContent = "Conta Registada ✓";
+
+          setTimeout(() => {
+            fechar();
+            btn.disabled = false;
+            btn.textContent = "Registar Conta de Cliente";
+            aviso.textContent = "";
+          }, 1000);
+        } catch (err) {
+          console.error("[ROTA GB Registo Cliente]", err);
+          btn.disabled = false;
+          btn.textContent = "Registar Conta de Cliente";
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Erro ao guardar no Supabase. Verifica colunas/RLS de clientes.";
+        }
+      });
+  }
+
+  function abrirModalCliente() {
+    criarModalCliente();
+    const overlay = document.getElementById("rotagb-cliente-modal");
+    const salvo = JSON.parse(localStorage.getItem("rotagb_cliente_atual") || "null");
+    if (salvo) {
+      const n = document.getElementById("rotagb-m-nome");
+      const em = document.getElementById("rotagb-m-email");
+      const t = document.getElementById("rotagb-m-tel");
+      const m = document.getElementById("rotagb-m-metodo");
+      const c = document.getElementById("rotagb-m-carteira");
+      if (n && !n.value) n.value = salvo.nome || "";
+      if (em && !em.value) em.value = salvo.email || "";
+      if (t && !t.value) t.value = salvo.telefone || "";
+      if (m && salvo.metodo) m.value = salvo.metodo;
+      if (c && !c.value) c.value = salvo.carteira || "";
+    }
+    overlay.style.display = "flex";
+  }
 
   /* ---------------- MODAL MOTORISTA ---------------- */
   function criarModalMotorista() {
@@ -10042,17 +10243,53 @@ function criarElementoImagemFarmacia(farmacia) {
               <div id="rotagb-mot-ganhos-res" style="margin-top:8px;font-size:12px;color:#15803d;font-weight:700;"></div>
             </div>
 
+            <!-- CARTEIRA & SALDO DE COMISSÃO (EXPANSÍVEL) -->
             <div style="border:1px solid #86efac;background:#f0fdf4;border-radius:14px;padding:12px;">
               <strong style="font-size:14px;color:#0f172a;">💳 Carteira &amp; Saldo de Comissão</strong>
               <div style="margin:6px 0;"><span style="background:#dcfce7;color:#15803d;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">Cadastro 100% Gratuito</span></div>
               <div style="font-size:12px;color:#334155;margin-bottom:10px;">
                 O registo é gratuito. Carregue saldo apenas quando precisar de cobrir a comissão das corridas em dinheiro vivo.
               </div>
-              <button id="rotagb-mot-merchant" type="button"
+              <button id="rotagb-mot-merchant-toggle" type="button"
                 style="width:100%;padding:10px;border:none;border-radius:10px;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
                 + Carregar Saldo via Merchant Account
               </button>
-              <div id="rotagb-mot-merchant-msg" style="margin-top:6px;font-size:12px;color:#166534;"></div>
+
+              <div id="rotagb-mot-merchant-box" style="display:none;margin-top:10px;border:1px solid #bbf7d0;background:#fff;border-radius:12px;padding:12px;">
+                <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:6px;">1. Escolha a operadora Merchant</div>
+                <select id="rotagb-m-op" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#fff;margin-bottom:10px;">
+                  <option value="Orange Money (Merchant)">Orange Money (Merchant)</option>
+                  <option value="Telecel / MTN (Merchant)">Telecel / MTN (Merchant)</option>
+                </select>
+
+                <div style="border:1px dashed #94a3b8;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div style="font-size:12px;color:#0f172a;line-height:1.4;">
+                    <div>Conta Oficial RotaGB (<span id="rotagb-m-op-label">Orange Money</span>):</div>
+                    <strong id="rotagb-m-conta">955 00 00 00 (Código Merchant: 000000)</strong>
+                  </div>
+                  <button id="rotagb-m-copiar" type="button" style="border:none;background:#0f172a;color:#fff;font-size:12px;font-weight:700;padding:7px 11px;border-radius:8px;cursor:pointer;">Copiar</button>
+                </div>
+
+                <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:6px;">2. Valor carregado &amp; ID da transação SMS</div>
+                <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin-bottom:10px;">
+                  <select id="rotagb-m-valor" style="padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#fff;">
+                    <option value="2.000 XOF">2.000 XOF</option>
+                    <option value="5.000 XOF">5.000 XOF</option>
+                    <option value="10.000 XOF">10.000 XOF</option>
+                  </select>
+                  <input id="rotagb-m-sms" type="text" placeholder="ID SMS (ex: PP2611...)" style="padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;" />
+                </div>
+
+                <button id="rotagb-m-wa" type="button"
+                  style="width:100%;padding:10px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">
+                  📲 Enviar Comprovativo no WhatsApp
+                </button>
+                <div id="rotagb-m-copiado-msg" style="margin-top:6px;font-size:11px;color:#15803d;font-weight:700;text-align:center;"></div>
+              </div>
+
+              <div style="margin-top:8px;font-size:11px;color:#166534;">
+                Carregamento via Merchant Account ficará ativo assim que a conta Orange/Telecel estiver aprovada.
+              </div>
             </div>
 
             <button id="rotagb-mot-aguardar" type="button"
@@ -10141,6 +10378,50 @@ function criarElementoImagemFarmacia(farmacia) {
       tabPainel.style.color = "#0f172a";
     });
 
+    // Toggle do painel Merchant Account
+    const mToggle = overlay.querySelector("#rotagb-mot-merchant-toggle");
+    const mBox = overlay.querySelector("#rotagb-mot-merchant-box");
+    const mOp = overlay.querySelector("#rotagb-m-op");
+    const mOpLabel = overlay.querySelector("#rotagb-m-op-label");
+    const mConta = overlay.querySelector("#rotagb-m-conta");
+    const mCopiadoMsg = overlay.querySelector("#rotagb-m-copiado-msg");
+
+    mToggle.addEventListener("click", () => {
+      const aberto = mBox.style.display === "block";
+      mBox.style.display = aberto ? "none" : "block";
+      mToggle.textContent = aberto
+        ? "+ Carregar Saldo via Merchant Account"
+        : "▲ Fechar Dados de Pagamento Merchant";
+    });
+
+    mOp.addEventListener("change", () => {
+      const isOrange = mOp.value.includes("Orange");
+      mOpLabel.textContent = isOrange ? "Orange Money" : "Telecel / MTN";
+      mConta.textContent = isOrange
+        ? "955 00 00 00 (Código Merchant: 000000)"
+        : "966 00 00 00 (Código Merchant: 000000)";
+    });
+
+    overlay.querySelector("#rotagb-m-copiar").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard?.writeText(mConta.textContent || "");
+        mCopiadoMsg.textContent = "Dados copiados ✓";
+      } catch {
+        mCopiadoMsg.textContent = mConta.textContent || "";
+      }
+      setTimeout(() => {
+        mCopiadoMsg.textContent = "";
+      }, 2000);
+    });
+
+    overlay.querySelector("#rotagb-m-wa").addEventListener("click", () => {
+      const mot = window.__ROTAGB_MOTORISTA_LOGADO__?.nome || "Motorista";
+      const valor = overlay.querySelector("#rotagb-m-valor").value;
+      const sms = overlay.querySelector("#rotagb-m-sms").value.trim() || "Sem ID";
+      const texto = `ROTA GB - Comprovativo Comissão%0AMotorista: ${encodeURIComponent(mot)}%0AOperadora: ${encodeURIComponent(mOp.value)}%0AValor: ${encodeURIComponent(valor)}%0AID SMS: ${encodeURIComponent(sms)}`;
+      window.open(`https://wa.me/?text=${texto}`, "_blank", "noopener,noreferrer");
+    });
+
     async function atualizarGanhos() {
       const m = window.__ROTAGB_MOTORISTA_LOGADO__;
       const resBox = overlay.querySelector("#rotagb-mot-ganhos-res");
@@ -10209,11 +10490,6 @@ function criarElementoImagemFarmacia(farmacia) {
     });
 
     overlay.querySelector("#rotagb-mot-ver-ganhos").addEventListener("click", atualizarGanhos);
-
-    overlay.querySelector("#rotagb-mot-merchant").addEventListener("click", () => {
-      overlay.querySelector("#rotagb-mot-merchant-msg").textContent =
-        "Carregamento via Merchant Account ficará ativo assim que a conta Orange/Telecel estiver aprovada.";
-    });
 
     overlay.querySelector("#rotagb-mot-aguardar").addEventListener("click", async () => {
       const m = window.__ROTAGB_MOTORISTA_LOGADO__;
@@ -10346,3 +10622,4 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 })();
+ 
