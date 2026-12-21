@@ -9584,3 +9584,140 @@ function criarElementoImagemFarmacia(farmacia) {
 
   sincronizarCartao();
 })();
+/* === ROTA GB — Botão "Cliente" + Registo Real no Formulário Original === */
+;(function () {
+  if (window.__ROTAGB_CLIENT_FORM_REAL__) return;
+  window.__ROTAGB_CLIENT_FORM_REAL__ = true;
+
+  const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  // Remove o botão flutuante anterior caso ainda exista no DOM
+  document.getElementById("rotagb-btn-registo-cliente")?.remove();
+  document.getElementById("rotagb-cliente-modal")?.remove();
+
+  async function gravarClienteReal(payload) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/clientes`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      const erroTexto = await res.text();
+      throw new Error(`HTTP ${res.status}: ${erroTexto}`);
+    }
+    return res.json();
+  }
+
+  function mostrarAviso(btn, texto, cor) {
+    let aviso = document.getElementById("rotagb-registo-aviso");
+    if (!aviso) {
+      aviso = document.createElement("div");
+      aviso.id = "rotagb-registo-aviso";
+      aviso.style.cssText =
+        "margin-top:8px;font-size:13px;font-weight:600;text-align:center;";
+      btn.insertAdjacentElement("afterend", aviso);
+    }
+    aviso.style.color = cor;
+    aviso.textContent = texto;
+  }
+
+  document.addEventListener(
+    "click",
+    async (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("button, a") : null;
+      if (!btn) return;
+      const txt = (btn.textContent || "").trim();
+
+      // 1. Ao clicar em "Cliente" no topo -> abrir direto o separador "Registo / Conta Cliente"
+      if (/^Cliente$/i.test(txt)) {
+        setTimeout(() => {
+          const tabRegisto = [...document.querySelectorAll("button, a, div")].find(
+            (el) => /^Registo\s*\/\s*Conta Cliente$/i.test((el.textContent || "").trim())
+          );
+          if (tabRegisto) {
+            tabRegisto.click();
+            tabRegisto.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 120);
+        return;
+      }
+
+      // 2. Ao clicar em "Registar Conta de Cliente" -> gravar 100% real no Supabase
+      if (!/^Registar Conta de Cliente$/i.test(txt)) return;
+
+      const container =
+        btn.closest("form") || btn.closest("section") || btn.parentElement?.parentElement || document;
+
+      const nomeInput = container.querySelector('input[placeholder*="Nome Completo" i]');
+      const emailInput = container.querySelector('input[type="email"], input[placeholder*="E-mail" i]');
+      const telInput = container.querySelector('input[placeholder*="Telefone de Contacto" i]');
+      const carteiraInput = container.querySelector('input[placeholder*="Carteira" i], input[placeholder*="Telecel" i]');
+      const metodoSelect = [...container.querySelectorAll("select")].find((s) =>
+        /Orange|Telecel|MTN|Wave/i.test(s.textContent || "")
+      );
+      const termosCheck = container.querySelector('input[type="checkbox"]');
+
+      const nome = (nomeInput?.value || "").trim();
+      const email = (emailInput?.value || "").trim();
+      const telefone = (telInput?.value || "").trim();
+      const carteira = (carteiraInput?.value || "").trim();
+      const metodo = metodoSelect?.value || "Orange Money (+245)";
+
+      if (!nome || !telefone) {
+        mostrarAviso(btn, "Preenche pelo menos o Nome completo e o Telefone.", "#b91c1c");
+        return;
+      }
+      if (termosCheck && !termosCheck.checked) {
+        mostrarAviso(btn, "Aceita os termos e condições da ROTA GB.", "#b91c1c");
+        return;
+      }
+
+      btn.disabled = true;
+      const textoOriginal = btn.textContent;
+      btn.textContent = "A registar...";
+      mostrarAviso(btn, "A guardar na base de dados...", "#475569");
+
+      try {
+        // Envia apenas as colunas reais (se tiveres colunas extra na tabela clientes, adiciona aqui)
+        const payload = {
+          nome,
+          telefone,
+          email: email || null,
+          referencia: `${metodo}${carteira ? " · " + carteira : ""}`
+        };
+
+        await gravarClienteReal(payload);
+
+        localStorage.setItem(
+          "rotagb_cliente_atual",
+          JSON.stringify({ nome, email, telefone, metodo, carteira })
+        );
+
+        btn.textContent = "Conta Registada ✓";
+        mostrarAviso(btn, "Cliente registado com sucesso na base de dados!", "#15803d");
+
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = textoOriginal;
+        }, 2500);
+      } catch (err) {
+        console.error("[ROTA GB Registo Cliente]", err);
+        btn.disabled = false;
+        btn.textContent = textoOriginal;
+        mostrarAviso(
+          btn,
+          "Erro ao guardar no Supabase. Verifica as colunas da tabela clientes.",
+          "#b91c1c"
+        );
+      }
+    },
+    true
+  );
+})();
