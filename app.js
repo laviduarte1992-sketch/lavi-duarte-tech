@@ -9584,15 +9584,15 @@ function criarElementoImagemFarmacia(farmacia) {
 
   sincronizarCartao();
 })();
-/* === ROTA GB — Botão "Cliente" + Registo Real no Formulário Original === */
+/* === ROTA GB — Botão "Cliente" no topo -> Ecrã Cliente + Registo 100% Real === */
 ;(function () {
-  if (window.__ROTAGB_CLIENT_FORM_REAL__) return;
-  window.__ROTAGB_CLIENT_FORM_REAL__ = true;
+  if (window.__ROTAGB_CLIENT_TOP_REAL__) return;
+  window.__ROTAGB_CLIENT_TOP_REAL__ = true;
 
   const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
   const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
 
-  // Remove o botão flutuante anterior caso ainda exista no DOM
+  // Remove qualquer resto de botão/modal flutuante antigo
   document.getElementById("rotagb-btn-registo-cliente")?.remove();
   document.getElementById("rotagb-cliente-modal")?.remove();
 
@@ -9607,10 +9607,9 @@ function criarElementoImagemFarmacia(farmacia) {
       },
       body: JSON.stringify(payload)
     });
-
     if (!res.ok) {
-      const erroTexto = await res.text();
-      throw new Error(`HTTP ${res.status}: ${erroTexto}`);
+      const txt = await res.text();
+      throw new Error(`HTTP ${res.status}: ${txt}`);
     }
     return res.json();
   }
@@ -9635,7 +9634,7 @@ function criarElementoImagemFarmacia(farmacia) {
       if (!btn) return;
       const txt = (btn.textContent || "").trim();
 
-      // 1. Ao clicar em "Cliente" no topo -> abrir direto o separador "Registo / Conta Cliente"
+      // 1. Ao clicar em "Cliente" no topo: ativa logo o separador "Registo / Conta Cliente" e mantém no topo
       if (/^Cliente$/i.test(txt)) {
         setTimeout(() => {
           const tabRegisto = [...document.querySelectorAll("button, a, div")].find(
@@ -9643,13 +9642,13 @@ function criarElementoImagemFarmacia(farmacia) {
           );
           if (tabRegisto) {
             tabRegisto.click();
-            tabRegisto.scrollIntoView({ behavior: "smooth", block: "start" });
           }
-        }, 120);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }, 60);
         return;
       }
 
-      // 2. Ao clicar em "Registar Conta de Cliente" -> gravar 100% real no Supabase
+      // 2. Ao clicar em "Registar Conta de Cliente": valida e grava real no Supabase
       if (!/^Registar Conta de Cliente$/i.test(txt)) return;
 
       const container =
@@ -9685,15 +9684,12 @@ function criarElementoImagemFarmacia(farmacia) {
       mostrarAviso(btn, "A guardar na base de dados...", "#475569");
 
       try {
-        // Envia apenas as colunas reais (se tiveres colunas extra na tabela clientes, adiciona aqui)
-        const payload = {
+        await gravarClienteReal({
           nome,
           telefone,
           email: email || null,
           referencia: `${metodo}${carteira ? " · " + carteira : ""}`
-        };
-
-        await gravarClienteReal(payload);
+        });
 
         localStorage.setItem(
           "rotagb_cliente_atual",
@@ -9713,7 +9709,7 @@ function criarElementoImagemFarmacia(farmacia) {
         btn.textContent = textoOriginal;
         mostrarAviso(
           btn,
-          "Erro ao guardar no Supabase. Verifica as colunas da tabela clientes.",
+          "Erro ao guardar no Supabase. Verifica as colunas/RLS da tabela clientes.",
           "#b91c1c"
         );
       }
