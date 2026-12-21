@@ -10832,3 +10832,89 @@ function criarElementoImagemFarmacia(farmacia) {
     setTimeout(() => injetarQrNoBilhete(reserva), 120);
   }, true);
 })();
+
+<!-- MODAL DE VOOS -->
+    ;(function () {
+  if (window.__RGB_VOOS_BRIDGE_V2__) return;
+  window.__RGB_VOOS_BRIDGE_V2__ = true;
+
+  const qrUrl = (txt) =>
+    "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + encodeURIComponent(txt);
+
+  function lerVooAntigo() {
+    const g = (id) => document.getElementById(id);
+    return {
+      tipo: g("vooTipo")?.value || "Ida e Volta",
+      passageiros: g("vooPassageiros")?.value || "1 Pass.",
+      origem: "Bissau (OXB)",
+      destino: (g("vooDestinoInput")?.value || "").trim(),
+      ida: g("dataIda")?.value || "",
+      volta: g("dataVolta")?.value || "",
+      detalhes: (g("vooDetalhes")?.value || "").trim(),
+      pagamento: g("vooPayment")?.value || "Mobile Money (Orange/Telecel)",
+      conta: (g("vooPayPhone")?.value || "").trim(),
+      legenda: (g("vooCaption")?.textContent || "").trim()
+    };
+  }
+
+  function mostrarQrNoModal(reserva) {
+    const modal = document.getElementById("voosModal");
+    if (!modal) return;
+
+    let box = modal.querySelector("#rgb-voo-qr-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "rgb-voo-qr-box";
+      box.style.cssText =
+        "margin:10px 0;padding:10px;border:1.5px dashed #0284c7;border-radius:12px;background:#f8fafc;text-align:center;";
+      const btnConfirmar = modal.querySelector('button[onclick*="confirmarReservaVoo"]');
+      if (btnConfirmar && btnConfirmar.parentNode) {
+        btnConfirmar.parentNode.insertBefore(box, btnConfirmar);
+      } else {
+        modal.appendChild(box);
+      }
+    }
+
+    const payload = [
+      "ROTA GB",
+      reserva.codigo,
+      reserva.origem + "->" + (reserva.destino || "N/D"),
+      reserva.ida || "-",
+      reserva.passageiros,
+      reserva.pagamento
+    ].join("|");
+
+    box.innerHTML = `
+      <div style="font-size:11px;font-weight:800;color:#0284c7;">REF: ${reserva.codigo}</div>
+      <div style="font-size:11px;color:#334155;margin:2px 0 6px;">${reserva.origem} → ${reserva.destino || "Destino"} · ${reserva.tipo}</div>
+      <img src="${qrUrl(payload)}" alt="QR Code da Reserva" style="width:140px;height:140px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;" />
+    `;
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      const btn = e.target.closest?.('button[onclick*="confirmarReservaVoo"]');
+      if (!btn) return;
+
+      const dados = lerVooAntigo();
+      const codigo = "RGB-VOOS-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const reserva = {
+        codigo,
+        ...dados,
+        estado: window.__ultimoEstadoVoo || null,
+        criado_em: new Date().toISOString()
+      };
+
+      try {
+        const lista = JSON.parse(localStorage.getItem("rotagb_reservas_voos") || "[]");
+        lista.unshift(reserva);
+        localStorage.setItem("rotagb_reservas_voos", JSON.stringify(lista));
+      } catch (_) {}
+
+      window.__ROTAGB_ULTIMA_RESERVA_VOO__ = reserva;
+      setTimeout(() => mostrarQrNoModal(reserva), 150);
+    },
+    true
+  );
+})();
