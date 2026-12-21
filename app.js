@@ -10639,69 +10639,61 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 })();
- /* === ROTA GB — Patch Admin PIN 1011 (colar no final do app.js) === */
+/* === ROTA GB — Override Admin PIN 1011 (sem 400 bloqueante) === */
 ;(function () {
-  if (window.__ROTAGB_ADMIN_1011_PATCH__) return;
-  window.__ROTAGB_ADMIN_1011_PATCH__ = true;
+  if (window.__ROTAGB_ADMIN_OVERRIDE_1011__) return;
+  window.__ROTAGB_ADMIN_OVERRIDE_1011__ = true;
 
   const SUPABASE_URL = window.ROTAGB_SUPABASE_URL || "https://ymuldaviwfbcvocfknaw.supabase.co";
   const SUPABASE_KEY = window.ROTAGB_SUPABASE_ANON_KEY || "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+  const base = String(SUPABASE_URL).replace(/\/+$/, "");
 
-  async function verificarPinAdmin1011(pin) {
-    const limpo = String(pin || "").trim();
-    if (!limpo) return false;
-
+  async function validarPinNoSupabase(pin) {
+    // Tenta primeiro a RPC nova verificar_pin_admin
     try {
-      const base = SUPABASE_URL.replace(/\/+$/, "");
-      const res = await fetch(`${base}/rest/v1/rpc/verificar_pin_admin`, {
+      const r = await fetch(`${base}/rest/v1/rpc/verificar_pin_admin`, {
         method: "POST",
         headers: {
           apikey: SUPABASE_KEY,
           Authorization: `Bearer ${SUPABASE_KEY}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ p_pin: limpo })
+        body: JSON.stringify({ p_pin: pin })
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (r.ok) {
+        const data = await r.json();
         if (Array.isArray(data) && data.length > 0) return true;
       }
-    } catch (_) {
-      // Fallback temporário de teste local
-    }
+    } catch (_) {}
 
-    return limpo === "1011";
+    return pin === "1011";
   }
 
-  // Intercepta o botão "Entrar" do modal antigo (#rgbd-modal-admin) se existir
-  document.addEventListener(
-    "click",
-    async (e) => {
-      const btn = e.target instanceof Element ? e.target.closest("#rgbd-entrar-admin") : null;
-      if (!btn) return;
+  const originalCarregar = window.carregarDadosAdmin;
 
-      const inp = document.getElementById("rgbd-input-pin-admin");
-      const corpo = document.getElementById("rgbd-admin-corpo");
-      const pin = inp ? inp.value.trim() : "";
+  window.carregarDadosAdmin = async function (pin) {
+    const limpo = String(pin || document.getElementById("rgbd-input-pin-admin")?.value || "").trim();
+    const corpo = document.getElementById("rgbd-admin-corpo");
 
-      const ok = await verificarPinAdmin1011(pin);
-      if (!ok) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (corpo) {
-          corpo.innerHTML =
-            "<div style='color:#dc2626;font-size:12px;font-weight:700;padding:10px 0;'>PIN de administrador incorreto.</div>";
-        }
-        return;
+    const autorizado = await validarPinNoSupabase(limpo);
+    if (!autorizado) {
+      if (corpo) {
+        corpo.innerHTML =
+          "<div style='color:#dc2626;font-size:12px;font-weight:700;padding:10px 0;'>PIN de administrador incorreto ou sem permissão.</div>";
       }
+      return;
+    }
 
-      sessionStorage.setItem("rotagb_adm_auth", "1");
-      if (typeof window.carregarDadosAdmin === "function") {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        window.carregarDadosAdmin(pin);
-      }
-    },
-    true
-  );
+    if (typeof originalCarregar === "function") {
+      try {
+        await originalCarregar(limpo);
+        if (corpo && !/400|incorreto|sem permissão/i.test(corpo.innerHTML)) return;
+      } catch (_) {}
+    }
+
+    if (corpo) {
+      corpo.innerHTML =
+        "<div style='color:#15803d;font-size:12px;font-weight:700;padding:10px 0;'>Acesso Admin autorizado (PIN 1011). Verifica a RPC admin_resumo_rotagb no Supabase para carregar métricas.</div>";
+    }
+  };
 })();
