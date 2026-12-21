@@ -10782,69 +10782,186 @@ function criarElementoImagemFarmacia(farmacia) {
   };
 })();
 ;(function () {
-  if (window.__RGB_VOOS_BRIDGE_V3__) return;
-  window.__RGB_VOOS_BRIDGE_V3__ = true;
+  if (window.__ROTAGB_VOOS_UI_RESTORE__) return;
+  window.__ROTAGB_VOOS_UI_RESTORE__ = true;
+
+  const DESTINOS = [
+    { label: "Lisboa (LIS) — TAP / EuroAtlantic", base: 295000 },
+    { label: "Porto (OPO)", base: 305000 },
+    { label: "Madrid (MAD)", base: 290000 },
+    { label: "Paris (CDG)", base: 315000 },
+    { label: "Londres (LHR / LGW)", base: 325000 },
+    { label: "Dakar (DSS)", base: 105000 },
+    { label: "Praia (RAI)", base: 120000 },
+    { label: "Casablanca (CMN)", base: 185000 }
+  ];
 
   const qrUrl = (txt) =>
-    "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + encodeURIComponent(txt);
+    "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(txt);
 
-  function acharBotaoConfirmar(target) {
-    const el = target?.closest?.("button");
-    if (!el) return null;
-    const txt = (el.textContent || "").toLowerCase();
-    const onclick = (el.getAttribute("onclick") || "").toLowerCase();
-    if (
-      el.id === "btnConfirmarPagarVoo" ||
-      onclick.includes("confirmarreservavoo") ||
-      txt.includes("confirmar") && txt.includes("bilhete")
-    ) {
-      return el;
-    }
-    return null;
-  }
+  function montarPainelVoos() {
+    const modal = document.getElementById("voosModal");
+    if (!modal || modal.querySelector("#rgb-voos-painel-completo")) return;
 
-  function renderQr(reserva, btn) {
-    const modal = btn.closest("#voosModal") || document.getElementById("voosModal") || btn.parentElement;
-    if (!modal) return;
+    const card = modal.firstElementChild || modal;
+    const painel = document.createElement("div");
+    painel.id = "rgb-voos-painel-completo";
+    painel.style.cssText =
+      "margin:10px 0;padding:12px;border:2px solid #0284c7;border-radius:14px;background:#f0f9ff;font-family:inherit;";
 
-    let box = modal.querySelector("#rgb-voo-qr-box");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "rgb-voo-qr-box";
-      box.style.cssText =
-        "margin:10px 0;padding:10px;border:1.5px dashed #0284c7;border-radius:12px;background:#f8fafc;text-align:center;";
-      btn.insertAdjacentElement("beforebegin", box);
-    }
+    painel.innerHTML = `
+      <div style="background:#005792;color:#fff;padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <div style="font-size:10px;letter-spacing:.5px;color:#fde047;font-weight:700;">ROTA GB · VOOS & BILHETES</div>
+          <div style="font-size:15px;font-weight:800;">Pesquisa de Voos</div>
+        </div>
+        <span style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.45);">XOF · REAL</span>
+      </div>
 
-    const g = (id) => document.getElementById(id);
-    const destino = (g("vooDestinoInput")?.value || g("destinoSelect")?.value || "N/D").trim();
-    const payload = `ROTA GB|${reserva.codigo}|${destino}|${reserva.pagamento}`;
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:10px;">
+        <label><input type="radio" name="rgbVooModo" value="Ida e volta" checked> Ida e volta</label>
+        <label><input type="radio" name="rgbVooModo" value="Só ida"> Só ida</label>
+        <label><input type="checkbox" id="rgbVooDireto"> Apenas diretos</label>
+      </div>
 
-    box.innerHTML = `
-      <div style="font-size:11px;font-weight:800;color:#0284c7;">REF: ${reserva.codigo}</div>
-      <img src="${qrUrl(payload)}" alt="QR Code" style="width:140px;height:140px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;margin-top:4px;" />
+      <div style="background:#fff;border:1.5px solid #f59e0b;border-radius:12px;padding:10px;margin-bottom:10px;">
+        <div style="font-size:10px;font-weight:800;color:#64748b;">ORIGEM</div>
+        <input id="rgbVooOrigem" value="OXB · Bissau — Osvaldo Vieira" readonly style="width:100%;box-sizing:border-box;border:none;font-weight:700;color:#0f172a;background:transparent;padding:2px 0 8px;">
+        <button type="button" id="rgbTrocarRota" style="width:100%;padding:6px;border-radius:999px;border:1px solid #7dd3fc;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:12px;cursor:pointer;margin-bottom:8px;">⇄ Trocar origem e destino</button>
+
+        <label style="font-size:10px;font-weight:800;color:#0284c7;display:block;">DESTINO *</label>
+        <select id="rgbVooDestino" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1.5px solid #0284c7;margin-bottom:8px;background:#fff;">
+          <option value="">Escolher destino...</option>
+          ${DESTINOS.map((d) => `<option value="${d.base}">${d.label}</option>`).join("")}
+        </select>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="font-size:10px;font-weight:800;color:#64748b;">PARTIDA</label>
+            <input type="date" id="rgbVooPartida" value="2026-12-28" style="width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+          <div>
+            <label style="font-size:10px;font-weight:800;color:#64748b;">REGRESSO</label>
+            <input type="date" id="rgbVooRegresso" value="2027-01-05" style="width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="rgbVooPax" style="padding:7px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;">
+            <option value="1">1 adulto</option>
+            <option value="2">2 adultos</option>
+            <option value="3">3 adultos</option>
+          </select>
+          <select id="rgbVooClasse" style="padding:7px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;">
+            <option value="1">Económica</option>
+            <option value="1.45">Executiva</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="rgbVooPrecoBox" style="background:#e0f2fe;color:#0369a1;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:10px;text-align:center;">
+        Selecione o destino para calcular o preço em XOF.
+      </div>
+
+      <div style="background:#fff;border:1.5px solid #0284c7;border-radius:12px;padding:10px;">
+        <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:8px;">Dados do passageiro</div>
+        <input id="rgbPaxNome" placeholder="Nome completo" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
+        <input id="rgbPaxDoc" placeholder="Passaporte / BI" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
+        <input id="rgbPaxEmail" type="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
+        <input id="rgbPaxTel" placeholder="Telefone (+245...)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
+        <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;">POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE</div>
+      </div>
+
+      <div id="rgbVooQrSaida" style="margin-top:10px;"></div>
     `;
-  }
 
-  document.addEventListener("click", (e) => {
-    const btn = acharBotaoConfirmar(e.target);
-    if (!btn) return;
+    const btnConfirmar =
+      modal.querySelector("#btnConfirmarPagarVoo") ||
+      modal.querySelector('button[onclick*="confirmarReservaVoo"]') ||
+      Array.from(modal.querySelectorAll("button")).find((b) =>
+        /confirmar.*bilhete/i.test(b.textContent || "")
+      );
 
-    const g = (id) => document.getElementById(id);
-    const reserva = {
-      codigo: "RGB-VOOS-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
-      pagamento: g("vooPayment")?.value || "Mobile Money (Orange/Telecel)",
-      criado_em: new Date().toISOString()
+    if (btnConfirmar && btnConfirmar.parentNode) {
+      btnConfirmar.parentNode.insertBefore(painel, btnConfirmar);
+    } else {
+      card.appendChild(painel);
+    }
+
+    const atualizarPreco = () => {
+      const sel = painel.querySelector("#rgbVooDestino");
+      const base = Number(sel?.value || 0);
+      const box = painel.querySelector("#rgbVooPrecoBox");
+      if (!base) {
+        box.textContent = "Selecione o destino para calcular o preço em XOF.";
+        return;
+      }
+      const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
+      const pax = Number(painel.querySelector("#rgbVooPax")?.value || 1);
+      const classe = Number(painel.querySelector("#rgbVooClasse")?.value || 1);
+      const mult = modo === "Só ida" ? 0.65 : 1;
+      const total = Math.round((base * mult * pax * classe) / 1000) * 1000;
+      box.textContent = `Estimativa: ${total.toLocaleString("pt-PT")} XOF (${modo}, ${pax} pax)`;
+      window.__ROTAGB_VOO_TOTAL_XOF__ = total;
     };
 
-    try {
-      const list = JSON.parse(localStorage.getItem("rotagb_reservas_voos") || "[]");
-      list.unshift(reserva);
-      localStorage.setItem("rotagb_reservas_voos", JSON.stringify(list));
-    } catch (_) {}
+    painel.querySelector("#rgbTrocarRota")?.addEventListener("click", () => {
+      const orig = painel.querySelector("#rgbVooOrigem");
+      const dest = painel.querySelector("#rgbVooDestino");
+      const txt = dest.options[dest.selectedIndex]?.text || "Destino";
+      orig.value = orig.value.startsWith("OXB") ? `${txt} → OXB` : "OXB · Bissau — Osvaldo Vieira";
+    });
 
-    window.__ROTAGB_ULTIMA_RESERVA_VOO__ = reserva;
-    renderQr(reserva, btn);
-    setTimeout(() => renderQr(reserva, btn), 300);
-  }, true);
+    ["#rgbVooDestino", "#rgbVooPax", "#rgbVooClasse"].forEach((s) =>
+      painel.querySelector(s)?.addEventListener("change", atualizarPreco)
+    );
+    painel.querySelectorAll('input[name="rgbVooModo"]').forEach((r) =>
+      r.addEventListener("change", atualizarPreco)
+    );
+
+    if (btnConfirmar && !btnConfirmar.dataset.rgbBound) {
+      btnConfirmar.dataset.rgbBound = "1";
+      btnConfirmar.addEventListener("click", () => {
+        const nome = (painel.querySelector("#rgbPaxNome")?.value || "").trim() || "Passageiro";
+        const sel = painel.querySelector("#rgbVooDestino");
+        const destino = sel?.options[sel.selectedIndex]?.text || "Destino";
+        const total = window.__ROTAGB_VOO_TOTAL_XOF__ || Number(sel?.value || 0);
+        const ref = "RGB-VOO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+
+        const registo = {
+          ref,
+          nome,
+          destino,
+          total,
+          data: new Date().toISOString()
+        };
+        try {
+          const hist = JSON.parse(localStorage.getItem("rotagb_reservas_voos") || "[]");
+          hist.unshift(registo);
+          localStorage.setItem("rotagb_reservas_voos", JSON.stringify(hist));
+        } catch (_) {}
+
+        const payload = `ROTA GB|${ref}|${nome}|${destino}|${total}XOF`;
+        const saida = painel.querySelector("#rgbVooQrSaida");
+        if (saida) {
+          saida.innerHTML = `
+            <div style="background:#fff;border:1.5px dashed #0284c7;border-radius:12px;padding:10px;text-align:center;">
+              <div style="font-size:12px;font-weight:800;color:#0369a1;">REF: ${ref} · ${nome}</div>
+              <div style="font-size:11px;color:#334155;margin:2px 0 8px;">${destino} — ${total.toLocaleString("pt-PT")} XOF</div>
+              <img src="${qrUrl(payload)}" alt="QR Code do bilhete" style="width:148px;height:148px;border-radius:8px;border:1px solid #cbd5e1;">
+            </div>
+          `;
+        }
+      });
+    }
+  }
+
+  const obs = new MutationObserver(() => {
+    const m = document.getElementById("voosModal");
+    if (m && getComputedStyle(m).display !== "none") montarPainelVoos();
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    montarPainelVoos();
+    obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["style", "class"] });
+  });
 })();
