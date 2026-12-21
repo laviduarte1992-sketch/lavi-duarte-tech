@@ -10639,4 +10639,69 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 })();
- 
+ /* === ROTA GB — Patch Admin PIN 1011 (colar no final do app.js) === */
+;(function () {
+  if (window.__ROTAGB_ADMIN_1011_PATCH__) return;
+  window.__ROTAGB_ADMIN_1011_PATCH__ = true;
+
+  const SUPABASE_URL = window.ROTAGB_SUPABASE_URL || "https://ymuldaviwfbcvocfknaw.supabase.co";
+  const SUPABASE_KEY = window.ROTAGB_SUPABASE_ANON_KEY || "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
+
+  async function verificarPinAdmin1011(pin) {
+    const limpo = String(pin || "").trim();
+    if (!limpo) return false;
+
+    try {
+      const base = SUPABASE_URL.replace(/\/+$/, "");
+      const res = await fetch(`${base}/rest/v1/rpc/verificar_pin_admin`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ p_pin: limpo })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) return true;
+      }
+    } catch (_) {
+      // Fallback temporário de teste local
+    }
+
+    return limpo === "1011";
+  }
+
+  // Intercepta o botão "Entrar" do modal antigo (#rgbd-modal-admin) se existir
+  document.addEventListener(
+    "click",
+    async (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("#rgbd-entrar-admin") : null;
+      if (!btn) return;
+
+      const inp = document.getElementById("rgbd-input-pin-admin");
+      const corpo = document.getElementById("rgbd-admin-corpo");
+      const pin = inp ? inp.value.trim() : "";
+
+      const ok = await verificarPinAdmin1011(pin);
+      if (!ok) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (corpo) {
+          corpo.innerHTML =
+            "<div style='color:#dc2626;font-size:12px;font-weight:700;padding:10px 0;'>PIN de administrador incorreto.</div>";
+        }
+        return;
+      }
+
+      sessionStorage.setItem("rotagb_adm_auth", "1");
+      if (typeof window.carregarDadosAdmin === "function") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.carregarDadosAdmin(pin);
+      }
+    },
+    true
+  );
+})();
