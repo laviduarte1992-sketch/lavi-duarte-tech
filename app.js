@@ -10782,24 +10782,24 @@ function criarElementoImagemFarmacia(farmacia) {
   };
 })();
 ;(function () {
-  if (window.__ROTAGB_VOOS_COMPLETO_V2__) return;
-  window.__ROTAGB_VOOS_COMPLETO_V2__ = true;
+  if (window.__ROTAGB_VOOS_COMPLETO_V3__) return;
+  window.__ROTAGB_VOOS_COMPLETO_V3__ = true;
 
-  const DESTINOS_VOOS = [
-    { label: "Lisboa (LIS) — TAP / EuroAtlantic", base: 295000 },
-    { label: "Porto (OPO)", base: 305000 },
-    { label: "Madrid (MAD)", base: 290000 },
-    { label: "Paris (CDG)", base: 315000 },
-    { label: "Londres (LHR / LGW)", base: 325000 },
-    { label: "Dakar (DSS)", base: 105000 },
-    { label: "Praia (RAI)", base: 120000 },
-    { label: "Casablanca (CMN)", base: 185000 }
+  const AEROPORTOS_VOOS = [
+    { code: "OXB", label: "OXB · Bissau — Osvaldo Vieira", base: 110000 },
+    { code: "LIS", label: "Lisboa (LIS) — TAP / EuroAtlantic", base: 295000 },
+    { code: "OPO", label: "Porto (OPO)", base: 305000 },
+    { code: "CMN", label: "Casablanca (CMN · Marrocos)", base: 185000 },
+    { code: "DSS", label: "Dakar (DSS · Senegal)", base: 105000 },
+    { code: "RAI", label: "Praia (RAI · Cabo Verde)", base: 120000 },
+    { code: "MAD", label: "Madrid (MAD)", base: 290000 },
+    { code: "CDG", label: "Paris (CDG)", base: 315000 },
+    { code: "LHR", label: "Londres (LHR / LGW)", base: 325000 }
   ];
 
   const qrUrl = (txt) =>
     "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(txt);
 
-  // Neutraliza o alert antigo de destino vazio se o painel novo já tiver destino selecionado
   const nativeAlert = window.alert.bind(window);
   window.alert = function (msg) {
     const painel = document.getElementById("rgb-voos-painel-completo");
@@ -10846,6 +10846,24 @@ function criarElementoImagemFarmacia(farmacia) {
     });
   }
 
+  function calcularBaseRota(origemCode, destinoCode) {
+    const o = AEROPORTOS_VOOS.find((a) => a.code === origemCode);
+    const d = AEROPORTOS_VOOS.find((a) => a.code === destinoCode);
+    if (!o || !d || o.code === d.code) return 0;
+
+    const par = [o.code, d.code].sort().join("-");
+    if (par === "DSS-OXB") return 105000;
+    if (par === "OXB-RAI") return 120000;
+    if (par === "CMN-OXB") return 185000;
+    if (par === "LIS-OXB") return 295000;
+    if (par === "MAD-OXB") return 290000;
+    if (par === "OPO-OXB") return 305000;
+    if (par === "CDG-OXB") return 315000;
+    if (par === "LHR-OXB") return 325000;
+
+    return Math.round((o.base + d.base) * 0.65);
+  }
+
   function montarPainelVoos() {
     const modal = document.getElementById("voosModal");
     if (!modal) return;
@@ -10859,6 +10877,15 @@ function criarElementoImagemFarmacia(farmacia) {
       painel.id = "rgb-voos-painel-completo";
       painel.style.cssText =
         "margin:10px 0;padding:12px;border:2px solid #0284c7;border-radius:14px;background:#f0f9ff;font-family:inherit;box-sizing:border-box;";
+
+      const optsOrigem = AEROPORTOS_VOOS.map(
+        (a) => `<option value="${a.code}">${a.label}</option>`
+      ).join("");
+
+      const optsDestino = [
+        `<option value="">Escolher destino...</option>`,
+        ...AEROPORTOS_VOOS.map((a) => `<option value="${a.code}">${a.label}</option>`)
+      ].join("");
 
       painel.innerHTML = `
         <div style="background:#005792;color:#fff;padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -10876,14 +10903,16 @@ function criarElementoImagemFarmacia(farmacia) {
         </div>
 
         <div style="background:#fff;border:1.5px solid #f59e0b;border-radius:12px;padding:10px;margin-bottom:10px;">
-          <div style="font-size:10px;font-weight:800;color:#64748b;">ORIGEM</div>
-          <input id="rgbVooOrigem" value="OXB · Bissau — Osvaldo Vieira" readonly style="width:100%;box-sizing:border-box;border:none;font-weight:700;color:#0f172a;background:transparent;padding:2px 0 8px;">
+          <label for="rgbVooOrigem" style="font-size:10px;font-weight:800;color:#64748b;display:block;">ORIGEM *</label>
+          <select id="rgbVooOrigem" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-weight:700;color:#0f172a;background:#fff;margin-bottom:8px;">
+            ${optsOrigem}
+          </select>
+
           <button type="button" id="rgbTrocarRota" style="width:100%;padding:6px;border-radius:999px;border:1px solid #7dd3fc;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:12px;cursor:pointer;margin-bottom:8px;">⇄ Trocar origem e destino</button>
 
           <label for="rgbVooDestino" style="font-size:10px;font-weight:800;color:#0284c7;display:block;">DESTINO *</label>
           <select id="rgbVooDestino" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1.5px solid #0284c7;margin-bottom:8px;background:#fff;">
-            <option value="">Escolher destino...</option>
-            ${DESTINOS_VOOS.map((d) => `<option value="${d.base}">${d.label}</option>`).join("")}
+            ${optsDestino}
           </select>
 
           <div id="rgbDatasGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
@@ -10911,7 +10940,7 @@ function criarElementoImagemFarmacia(farmacia) {
         </div>
 
         <div id="rgbVooPrecoBox" style="background:#e0f2fe;color:#0369a1;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:10px;text-align:center;">
-          Selecione o destino para calcular o preço em XOF.
+          Selecione origem e destino para calcular o preço em XOF.
         </div>
 
         <div style="background:#fff;border:1.5px solid #0284c7;border-radius:12px;padding:10px;margin-bottom:10px;">
@@ -10919,7 +10948,7 @@ function criarElementoImagemFarmacia(farmacia) {
           <input id="rgbPaxNome" placeholder="Nome completo" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
           <input id="rgbPaxDoc" placeholder="Passaporte / BI" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
           <input id="rgbPaxEmail" type="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
-          <input id="rgbPaxTel" placeholder="Telefone (+245...)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
+          <input id="rgbPaxTel" placeholder="Telefone (+245 / +351 / +212 / +221...)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
           <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;">POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE</div>
         </div>
 
@@ -10992,22 +11021,32 @@ function criarElementoImagemFarmacia(farmacia) {
     };
 
     const atualizarPreco = () => {
-      const sel = painel.querySelector("#rgbVooDestino");
-      const base = Number(sel?.value || 0);
+      const selOrig = painel.querySelector("#rgbVooOrigem");
+      const selDest = painel.querySelector("#rgbVooDestino");
+      const origCode = selOrig?.value || "OXB";
+      const destCode = selDest?.value || "";
       const box = painel.querySelector("#rgbVooPrecoBox");
       if (!box) return;
-      if (!base) {
-        box.textContent = "Selecione o destino para calcular o preço em XOF.";
+
+      if (!destCode) {
+        box.textContent = "Selecione origem e destino para calcular o preço em XOF.";
         window.__ROTAGB_VOO_TOTAL_XOF__ = 0;
         return;
       }
+      if (origCode === destCode) {
+        box.textContent = "A origem e o destino têm de ser diferentes.";
+        window.__ROTAGB_VOO_TOTAL_XOF__ = 0;
+        return;
+      }
+
+      const base = calcularBaseRota(origCode, destCode);
       const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
       const pax = Number(painel.querySelector("#rgbVooPax")?.value || 1);
       const classe = Number(painel.querySelector("#rgbVooClasse")?.value || 1);
       const direto = painel.querySelector("#rgbVooDireto")?.checked ? 1.08 : 1;
       const mult = modo === "Só ida" ? 0.65 : 1;
       const total = Math.round((base * mult * pax * classe * direto) / 1000) * 1000;
-      box.textContent = `Estimativa: ${total.toLocaleString("pt-PT")} XOF (${modo}, ${pax} pax)`;
+      box.textContent = `${origCode} → ${destCode} · Estimativa: ${total.toLocaleString("pt-PT")} XOF (${modo}, ${pax} pax)`;
       window.__ROTAGB_VOO_TOTAL_XOF__ = total;
     };
 
@@ -11017,12 +11056,29 @@ function criarElementoImagemFarmacia(farmacia) {
     if (!painel.dataset.rgbBound) {
       painel.dataset.rgbBound = "1";
 
+      painel.querySelector("#rgbVooOrigem")?.addEventListener("change", () => {
+        const orig = painel.querySelector("#rgbVooOrigem");
+        const dest = painel.querySelector("#rgbVooDestino");
+        if (orig && dest && orig.value !== "OXB" && !dest.value) {
+          dest.value = "OXB";
+        }
+        atualizarPreco();
+      });
+
       painel.querySelector("#rgbTrocarRota")?.addEventListener("click", () => {
         const orig = painel.querySelector("#rgbVooOrigem");
         const dest = painel.querySelector("#rgbVooDestino");
         if (!orig || !dest) return;
-        const txt = dest.options[dest.selectedIndex]?.text || "Destino";
-        orig.value = orig.value.startsWith("OXB") ? `${txt} → OXB` : "OXB · Bissau — Osvaldo Vieira";
+        const oldOrig = orig.value;
+        const oldDest = dest.value;
+        if (oldDest) {
+          orig.value = oldDest;
+          dest.value = oldOrig;
+        } else {
+          orig.value = oldOrig === "OXB" ? "LIS" : "OXB";
+          dest.value = oldOrig === "OXB" ? "OXB" : "LIS";
+        }
+        atualizarPreco();
       });
 
       ["#rgbVooDestino", "#rgbVooPax", "#rgbVooClasse", "#rgbVooDireto"].forEach((s) =>
@@ -11042,7 +11098,8 @@ function criarElementoImagemFarmacia(farmacia) {
       btnConfirmar.addEventListener(
         "click",
         (ev) => {
-          const sel = painel.querySelector("#rgbVooDestino");
+          const selOrig = painel.querySelector("#rgbVooOrigem");
+          const selDest = painel.querySelector("#rgbVooDestino");
           const erroEl = painel.querySelector("#rgbPayErro");
           const nome = (painel.querySelector("#rgbPaxNome")?.value || "").trim();
           const metodo = painel.querySelector("#rgbPayMetodo")?.value || "Orange Money / Telecel";
@@ -11060,8 +11117,11 @@ function criarElementoImagemFarmacia(farmacia) {
             }
           };
 
-          if (!sel || !sel.value) {
+          if (!selDest || !selDest.value) {
             return mostrarErro("Selecione um destino antes de confirmar o pagamento.");
+          }
+          if (selOrig?.value === selDest.value) {
+            return mostrarErro("A origem e o destino têm de ser diferentes.");
           }
           if (!nome) {
             return mostrarErro("Preencha o nome completo do passageiro.");
@@ -11075,10 +11135,14 @@ function criarElementoImagemFarmacia(farmacia) {
 
           if (erroEl) erroEl.style.display = "none";
 
-          const destino = sel.options[sel.selectedIndex]?.text || "Destino";
-          const total = window.__ROTAGB_VOO_TOTAL_XOF__ || Number(sel.value || 0);
+          const origCode = selOrig?.value || "OXB";
+          const destCode = selDest.value;
+          const origLabel = selOrig?.options[selOrig.selectedIndex]?.text || origCode;
+          const destLabel = selDest.options[selDest.selectedIndex]?.text || destCode;
+          const total = window.__ROTAGB_VOO_TOTAL_XOF__ || calcularBaseRota(origCode, destCode);
           const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
           const ref = "RGB-VOO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+
           const estadoBadge = painel.querySelector("#rgbEstadoPagamento");
           if (estadoBadge) {
             estadoBadge.textContent = "PAGO · EMITIDO";
@@ -11092,8 +11156,9 @@ function criarElementoImagemFarmacia(farmacia) {
             doc: (painel.querySelector("#rgbPaxDoc")?.value || "").trim(),
             email: (painel.querySelector("#rgbPaxEmail")?.value || "").trim(),
             tel: (painel.querySelector("#rgbPaxTel")?.value || "").trim(),
-            origem: painel.querySelector("#rgbVooOrigem")?.value || "OXB · Bissau",
-            destino,
+            origem: origLabel,
+            destino: destLabel,
+            rota: `${origCode}-${destCode}`,
             modo,
             partida: painel.querySelector("#rgbVooPartida")?.value || "",
             regresso: modo === "Só ida" ? "" : painel.querySelector("#rgbVooRegresso")?.value || "",
@@ -11111,12 +11176,12 @@ function criarElementoImagemFarmacia(farmacia) {
 
           window.__ROTAGB_ULTIMA_RESERVA_VOO__ = registo;
 
-          const payload = `ROTA GB|${ref}|${nome}|${destino}|${total}XOF|PAGO`;
+          const payload = `ROTA GB|${ref}|${nome}|${origCode}-${destCode}|${total}XOF|PAGO`;
           saidaQr.innerHTML = `
             <div style="background:#fff;border:1.5px dashed #16a34a;border-radius:12px;padding:10px;text-align:center;">
               <div style="font-size:10px;font-weight:800;color:#166534;letter-spacing:.5px;">PAGAMENTO CONFIRMADO · ${metodo.toUpperCase()}</div>
               <div style="font-size:12px;font-weight:800;color:#0369a1;margin-top:2px;">REF: ${ref} · ${nome}</div>
-              <div style="font-size:11px;color:#334155;margin:2px 0 8px;">${destino} (${modo}) — ${total.toLocaleString("pt-PT")} XOF</div>
+              <div style="font-size:11px;color:#334155;margin:2px 0 8px;">${origCode} → ${destCode} (${modo}) — ${total.toLocaleString("pt-PT")} XOF</div>
               <img src="${qrUrl(payload)}" alt="QR Code do bilhete" style="width:148px;height:148px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;" />
             </div>
           `;
