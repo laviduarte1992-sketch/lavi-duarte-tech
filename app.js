@@ -10182,7 +10182,24 @@ function criarElementoImagemFarmacia(farmacia) {
     }
     overlay.style.display = "flex";
   }
+// Interceta o clique no botão verde "Cliente" do topo e bloqueia o scroll para baixo
+  document.addEventListener(
+    "click",
+    (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("button, a") : null;
+      if (!btn) return;
+      if (btn.closest("#rotagb-cliente-modal")) return;
 
+      const txt = (btn.textContent || "").trim();
+      if (/^Cliente$/i.test(txt)) {
+        e.preventDefault();
+        e.stopPropagation();
+        abrirModalCliente();
+      }
+    },
+    true
+  );
+})();
   /* ---------------- MODAL MOTORISTA ---------------- */
   function criarModalMotorista() {
     if (document.getElementById("rotagb-motorista-modal")) return;
