@@ -9584,15 +9584,15 @@ function criarElementoImagemFarmacia(farmacia) {
 
   sincronizarCartao();
 })();
-/* === ROTA GB — Botão "Cliente" no topo -> Ecrã Cliente + Registo 100% Real === */
+/* === ROTA GB — Botão "Cliente" abre Modal igual ao de Táxi (100% Real Supabase) === */
 ;(function () {
-  if (window.__ROTAGB_CLIENT_TOP_REAL__) return;
-  window.__ROTAGB_CLIENT_TOP_REAL__ = true;
+  if (window.__ROTAGB_CLIENT_MODAL_TAXI_STYLE__) return;
+  window.__ROTAGB_CLIENT_MODAL_TAXI_STYLE__ = true;
 
   const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
   const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
 
-  // Remove qualquer resto de botão/modal flutuante antigo
+  // Remove versões antigas se existirem
   document.getElementById("rotagb-btn-registo-cliente")?.remove();
   document.getElementById("rotagb-cliente-modal")?.remove();
 
@@ -9614,104 +9614,166 @@ function criarElementoImagemFarmacia(farmacia) {
     return res.json();
   }
 
-  function mostrarAviso(btn, texto, cor) {
-    let aviso = document.getElementById("rotagb-registo-aviso");
-    if (!aviso) {
-      aviso = document.createElement("div");
-      aviso.id = "rotagb-registo-aviso";
-      aviso.style.cssText =
-        "margin-top:8px;font-size:13px;font-weight:600;text-align:center;";
-      btn.insertAdjacentElement("afterend", aviso);
-    }
-    aviso.style.color = cor;
-    aviso.textContent = texto;
+  function criarModalCliente() {
+    if (document.getElementById("rotagb-cliente-modal")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "rotagb-cliente-modal";
+    overlay.style.cssText =
+      "position:fixed;inset:0;background:rgba(15,23,42,0.55);display:none;align-items:center;justify-content:center;z-index:99999;padding:12px;";
+
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 24px 50px rgba(0,0,0,0.3);font-family:system-ui,-apple-system,sans-serif;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:18px;font-weight:800;color:#0f172a;">Registo de Conta &amp; Pagamento do Cliente</h3>
+          <button id="rotagb-cli-fechar" type="button" aria-label="Fechar" style="border:none;background:transparent;color:#475569;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px;">✕</button>
+        </div>
+
+        <form id="rotagb-cli-modal-form" style="display:flex;flex-direction:column;gap:10px;">
+          <input id="rotagb-m-nome" type="text" required placeholder="Nome Completo do Cliente"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <input id="rotagb-m-email" type="email" placeholder="E-mail"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <input id="rotagb-m-tel" type="tel" required placeholder="Telefone de Contacto (+245)"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <div style="margin-top:4px;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.3px;">
+            Método de Pagamento / Comissão ROTA GB
+          </div>
+
+          <select id="rotagb-m-metodo"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;background:#fff;outline:none;">
+            <option value="Orange Money (+245)">Orange Money (+245)</option>
+            <option value="Telecel / MTN Mobile Money (+245)">Telecel / MTN Mobile Money (+245)</option>
+            <option value="Dinheiro Vivo">Dinheiro Vivo</option>
+          </select>
+
+          <input id="rotagb-m-carteira" type="text" placeholder="Número da Carteira Orange / Telecel (+245...)"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;margin-top:2px;cursor:pointer;">
+            <input id="rotagb-m-termos" type="checkbox" style="width:16px;height:16px;" />
+            <span>Li e aceito os termos e condições da ROTA GB.</span>
+          </label>
+
+          <div id="rotagb-m-aviso" style="font-size:12px;font-weight:600;text-align:center;min-height:16px;"></div>
+
+          <button id="rotagb-m-submit" type="submit"
+            style="width:100%;padding:12px 14px;border:none;border-radius:12px;background:#00e676;color:#052e16;font-size:15px;font-weight:800;cursor:pointer;">
+            Registar Conta de Cliente
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const fechar = () => {
+      overlay.style.display = "none";
+    };
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) fechar();
+    });
+    overlay.querySelector("#rotagb-cli-fechar").addEventListener("click", fechar);
+
+    overlay
+      .querySelector("#rotagb-cli-modal-form")
+      .addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const nome = overlay.querySelector("#rotagb-m-nome").value.trim();
+        const email = overlay.querySelector("#rotagb-m-email").value.trim();
+        const telefone = overlay.querySelector("#rotagb-m-tel").value.trim();
+        const metodo = overlay.querySelector("#rotagb-m-metodo").value;
+        const carteira = overlay.querySelector("#rotagb-m-carteira").value.trim();
+        const termos = overlay.querySelector("#rotagb-m-termos").checked;
+        const aviso = overlay.querySelector("#rotagb-m-aviso");
+        const btn = overlay.querySelector("#rotagb-m-submit");
+
+        if (!nome || !telefone) {
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Preenche pelo menos o Nome completo e o Telefone.";
+          return;
+        }
+        if (!termos) {
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Aceita os termos e condições da ROTA GB.";
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "A registar...";
+        aviso.style.color = "#475569";
+        aviso.textContent = "A guardar na base de dados...";
+
+        try {
+          await gravarClienteReal({
+            nome,
+            telefone,
+            email: email || null,
+            referencia: `${metodo}${carteira ? " · " + carteira : ""}`
+          });
+
+          localStorage.setItem(
+            "rotagb_cliente_atual",
+            JSON.stringify({ nome, email, telefone, metodo, carteira })
+          );
+
+          aviso.style.color = "#15803d";
+          aviso.textContent = "Cliente registado com sucesso ✓";
+          btn.textContent = "Conta Registada ✓";
+
+          setTimeout(() => {
+            fechar();
+            btn.disabled = false;
+            btn.textContent = "Registar Conta de Cliente";
+            aviso.textContent = "";
+          }, 1000);
+        } catch (err) {
+          console.error("[ROTA GB Registo Cliente]", err);
+          btn.disabled = false;
+          btn.textContent = "Registar Conta de Cliente";
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Erro ao guardar no Supabase. Verifica as colunas/RLS de clientes.";
+        }
+      });
   }
 
+  function abrirModalCliente() {
+    criarModalCliente();
+    const overlay = document.getElementById("rotagb-cliente-modal");
+    const salvo = JSON.parse(localStorage.getItem("rotagb_cliente_atual") || "null");
+    if (salvo) {
+      const n = document.getElementById("rotagb-m-nome");
+      const em = document.getElementById("rotagb-m-email");
+      const t = document.getElementById("rotagb-m-tel");
+      const m = document.getElementById("rotagb-m-metodo");
+      const c = document.getElementById("rotagb-m-carteira");
+      if (n && !n.value) n.value = salvo.nome || "";
+      if (em && !em.value) em.value = salvo.email || "";
+      if (t && !t.value) t.value = salvo.telefone || "";
+      if (m && salvo.metodo) m.value = salvo.metodo;
+      if (c && !c.value) c.value = salvo.carteira || "";
+    }
+    overlay.style.display = "flex";
+  }
+
+  // Interceta o clique no botão verde "Cliente" do topo e bloqueia o scroll para baixo
   document.addEventListener(
     "click",
-    async (e) => {
+    (e) => {
       const btn = e.target instanceof Element ? e.target.closest("button, a") : null;
       if (!btn) return;
+      if (btn.closest("#rotagb-cliente-modal")) return;
+
       const txt = (btn.textContent || "").trim();
-
-      // 1. Ao clicar em "Cliente" no topo: ativa logo o separador "Registo / Conta Cliente" e mantém no topo
       if (/^Cliente$/i.test(txt)) {
-        setTimeout(() => {
-          const tabRegisto = [...document.querySelectorAll("button, a, div")].find(
-            (el) => /^Registo\s*\/\s*Conta Cliente$/i.test((el.textContent || "").trim())
-          );
-          if (tabRegisto) {
-            tabRegisto.click();
-          }
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, 60);
-        return;
-      }
-
-      // 2. Ao clicar em "Registar Conta de Cliente": valida e grava real no Supabase
-      if (!/^Registar Conta de Cliente$/i.test(txt)) return;
-
-      const container =
-        btn.closest("form") || btn.closest("section") || btn.parentElement?.parentElement || document;
-
-      const nomeInput = container.querySelector('input[placeholder*="Nome Completo" i]');
-      const emailInput = container.querySelector('input[type="email"], input[placeholder*="E-mail" i]');
-      const telInput = container.querySelector('input[placeholder*="Telefone de Contacto" i]');
-      const carteiraInput = container.querySelector('input[placeholder*="Carteira" i], input[placeholder*="Telecel" i]');
-      const metodoSelect = [...container.querySelectorAll("select")].find((s) =>
-        /Orange|Telecel|MTN|Wave/i.test(s.textContent || "")
-      );
-      const termosCheck = container.querySelector('input[type="checkbox"]');
-
-      const nome = (nomeInput?.value || "").trim();
-      const email = (emailInput?.value || "").trim();
-      const telefone = (telInput?.value || "").trim();
-      const carteira = (carteiraInput?.value || "").trim();
-      const metodo = metodoSelect?.value || "Orange Money (+245)";
-
-      if (!nome || !telefone) {
-        mostrarAviso(btn, "Preenche pelo menos o Nome completo e o Telefone.", "#b91c1c");
-        return;
-      }
-      if (termosCheck && !termosCheck.checked) {
-        mostrarAviso(btn, "Aceita os termos e condições da ROTA GB.", "#b91c1c");
-        return;
-      }
-
-      btn.disabled = true;
-      const textoOriginal = btn.textContent;
-      btn.textContent = "A registar...";
-      mostrarAviso(btn, "A guardar na base de dados...", "#475569");
-
-      try {
-        await gravarClienteReal({
-          nome,
-          telefone,
-          email: email || null,
-          referencia: `${metodo}${carteira ? " · " + carteira : ""}`
-        });
-
-        localStorage.setItem(
-          "rotagb_cliente_atual",
-          JSON.stringify({ nome, email, telefone, metodo, carteira })
-        );
-
-        btn.textContent = "Conta Registada ✓";
-        mostrarAviso(btn, "Cliente registado com sucesso na base de dados!", "#15803d");
-
-        setTimeout(() => {
-          btn.disabled = false;
-          btn.textContent = textoOriginal;
-        }, 2500);
-      } catch (err) {
-        console.error("[ROTA GB Registo Cliente]", err);
-        btn.disabled = false;
-        btn.textContent = textoOriginal;
-        mostrarAviso(
-          btn,
-          "Erro ao guardar no Supabase. Verifica as colunas/RLS da tabela clientes.",
-          "#b91c1c"
-        );
+        e.preventDefault();
+        e.stopPropagation();
+        abrirModalCliente();
       }
     },
     true
