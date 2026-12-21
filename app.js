@@ -10697,60 +10697,64 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   };
 })();
-/* === ROTA GB — Remover campo Aeroporto e garantir campo de telefone === */
+/* === ROTA GB — Forçar remoção do campo Aeroporto e manter telefone === */
 ;(function () {
-  if (window.__ROTAGB_CLEAN_TELEFONE_PATCH__) return;
-  window.__ROTAGB_CLEAN_TELEFONE_PATCH__ = true;
+  if (window.__ROTAGB_FORCE_REMOVE_AERO__) return;
+  window.__ROTAGB_FORCE_REMOVE_AERO__ = true;
 
-  function normalizarPassoPagamento() {
-    const headings = Array.from(document.querySelectorAll("h1,h2,h3,h4,label,div,p,span"));
-    const passo3 = headings.find((el) =>
-      /3\.\s*M[eé]todo de pagamento e contacto/i.test((el.textContent || "").trim())
-    );
-    const container = passo3 ? passo3.parentElement : document;
-    if (!container) return;
+  const style = document.createElement("style");
+  style.textContent = `
+    [data-rotagb-hide-aero="1"] {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+  `;
+  document.head.appendChild(style);
 
-    // 1) Remove qualquer caixa/campo extra com "Destino: Aeroporto Osvaldo Vieira"
-    const candidatos = Array.from(container.querySelectorAll("div,p,span,input,label"));
-    candidatos.forEach((el) => {
-      const txt = (el.value || el.textContent || "").trim();
-      if (/Destino:\s*Aeroporto Osvaldo Vieira/i.test(txt) && txt.length < 120) {
-        const alvo = el.matches("input,span,label") && el.parentElement && el.parentElement !== container
-          ? el.parentElement
-          : el;
-        if (alvo && alvo !== container && !alvo.querySelector("button")) {
+  function limparAeroporto() {
+    const passo3 = Array.from(document.querySelectorAll("h1,h2,h3,h4,label,div,p,span"))
+      .find((el) => /3\.\s*M[eé]todo de pagamento e contacto/i.test((el.textContent || "").trim()));
+
+    const raiz = passo3 ? (passo3.closest("section,form,div") || passo3.parentElement) : document.body;
+    if (!raiz) return;
+
+    const nodes = Array.from(raiz.querySelectorAll("div,p,span,label,input,button"));
+    for (const el of nodes) {
+      const texto = (el.value || el.textContent || "").trim();
+      if (/Destino:\s*Aeroporto Osvaldo Vieira/i.test(texto) && texto.length < 140) {
+        const alvo = el.closest('[style*="background"], [class*="box"], [class*="card"], [class*="pill"]') || el;
+        if (alvo !== raiz && !alvo.querySelector("select")) {
+          alvo.setAttribute("data-rotagb-hide-aero", "1");
           alvo.remove();
         }
       }
-    });
+    }
 
-    // 2) Garante que o campo de número móvel existe e fica antes do botão de pedir
-    const selectPag = container.querySelector("select");
-    const botaoPedir = Array.from(document.querySelectorAll("button")).find((btn) =>
-      /Pedir\s+(T[áa]xi|Carro|Moto)/i.test((btn.textContent || "").trim())
+    const selectPag = raiz.querySelector("select");
+    const btnPedir = Array.from(raiz.querySelectorAll("button")).find((b) =>
+      /Pedir\s+(T[áa]xi|Carro|Moto)/i.test((b.textContent || "").trim())
     );
 
-    let telInput = container.querySelector(
-      'input[type="tel"], input[placeholder*="+245"], input[placeholder*="telefone" i], input[data-rotagb-tel="1"]'
-    );
+    let tel = raiz.querySelector('input[type="tel"], input[data-rotagb-tel="1"]');
+    if (!tel && selectPag) {
+      tel = document.createElement("input");
+      tel.type = "tel";
+      tel.placeholder = "Seu telefone em Bissau (+245 955...)";
+      tel.setAttribute("data-rotagb-tel", "1");
+      tel.style.cssText =
+        "width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;margin-top:10px;box-sizing:border-box;background:#fff;";
+      selectPag.insertAdjacentElement("afterend", tel);
+    }
 
-    if (!telInput && selectPag) {
-      telInput = document.createElement("input");
-      telInput.type = "tel";
-      telInput.placeholder = "Seu telefone em Bissau (+245 955...)";
-      telInput.setAttribute("data-rotagb-tel", "1");
-      telInput.style.cssText =
-        "width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;margin-top:10px;box-sizing:border-box;";
-      selectPag.insertAdjacentElement("afterend", telInput);
-    } else if (telInput) {
-      telInput.placeholder = "Seu telefone em Bissau (+245 955...)";
-      if (botaoPedir && botaoPedir.parentElement === container && telInput.nextElementSibling !== botaoPedir) {
-        container.insertBefore(telInput, botaoPedir);
-      }
+    if (tel && btnPedir && tel.parentElement === btnPedir.parentElement) {
+      btnPedir.parentElement.insertBefore(tel, btnPedir);
     }
   }
 
-  normalizarPassoPagamento();
-  const observer = new MutationObserver(() => normalizarPassoPagamento());
-  observer.observe(document.body, { childList: true, subtree: true });
+  limparAeroporto();
+  new MutationObserver(limparAeroporto).observe(document.body, { childList: true, subtree: true });
 })();
