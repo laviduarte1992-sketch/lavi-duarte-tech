@@ -10697,64 +10697,58 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   };
 })();
-/* === ROTA GB — Forçar remoção do campo Aeroporto e manter telefone === */
+/* === ROTA GB — Converter caixa Aeroporto em campo de telefone === */
 ;(function () {
-  if (window.__ROTAGB_FORCE_REMOVE_AERO__) return;
-  window.__ROTAGB_FORCE_REMOVE_AERO__ = true;
+  if (window.__ROTAGB_AERO_TO_TEL_V2__) return;
+  window.__ROTAGB_AERO_TO_TEL_V2__ = true;
 
-  const style = document.createElement("style");
-  style.textContent = `
-    [data-rotagb-hide-aero="1"] {
-      display: none !important;
-      visibility: hidden !important;
-      height: 0 !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow: hidden !important;
-    }
-  `;
-  document.head.appendChild(style);
+  function aplicarTelefoneEmVezDeAeroporto() {
+    const all = Array.from(document.querySelectorAll("input, div, p, span, label"));
 
-  function limparAeroporto() {
-    const passo3 = Array.from(document.querySelectorAll("h1,h2,h3,h4,label,div,p,span"))
-      .find((el) => /3\.\s*M[eé]todo de pagamento e contacto/i.test((el.textContent || "").trim()));
+    for (const el of all) {
+      const val = (el.value || "").trim();
+      const txt = (el.textContent || "").trim();
+      const match = /Destino:\s*Aeroporto Osvaldo Vieira/i.test(val) || /Destino:\s*Aeroporto Osvaldo Vieira/i.test(txt);
+      if (!match || txt.length > 160) continue;
 
-    const raiz = passo3 ? (passo3.closest("section,form,div") || passo3.parentElement) : document.body;
-    if (!raiz) return;
+      // Se for um <input>, converte-o diretamente para telefone
+      if (el.tagName === "INPUT") {
+        el.type = "tel";
+        el.readOnly = false;
+        el.disabled = false;
+        if (/Aeroporto Osvaldo Vieira/i.test(el.value || "")) el.value = "";
+        el.placeholder = "Seu telefone em Bissau (+245 955...)";
+        el.style.background = "#ffffff";
+        el.style.color = "#0f172a";
+        el.dataset.rotagbTelReady = "1";
+        continue;
+      }
 
-    const nodes = Array.from(raiz.querySelectorAll("div,p,span,label,input,button"));
-    for (const el of nodes) {
-      const texto = (el.value || el.textContent || "").trim();
-      if (/Destino:\s*Aeroporto Osvaldo Vieira/i.test(texto) && texto.length < 140) {
-        const alvo = el.closest('[style*="background"], [class*="box"], [class*="card"], [class*="pill"]') || el;
-        if (alvo !== raiz && !alvo.querySelector("select")) {
-          alvo.setAttribute("data-rotagb-hide-aero", "1");
-          alvo.remove();
-        }
+      // Se for uma caixa/div com o texto, substitui o conteúdo por um input de telefone
+      if (!el.querySelector("select") && !el.querySelector("button")) {
+        if (el.dataset.rotagbReplaced === "1") continue;
+        el.dataset.rotagbReplaced = "1";
+        el.innerHTML = "";
+        el.style.background = "transparent";
+        el.style.border = "none";
+        el.style.padding = "0";
+
+        const inp = document.createElement("input");
+        inp.type = "tel";
+        inp.placeholder = "Seu telefone em Bissau (+245 955...)";
+        inp.setAttribute("data-rotagb-tel", "1");
+        inp.style.cssText =
+          "width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;box-sizing:border-box;background:#ffffff;color:#0f172a;";
+        el.appendChild(inp);
       }
     }
 
-    const selectPag = raiz.querySelector("select");
-    const btnPedir = Array.from(raiz.querySelectorAll("button")).find((b) =>
-      /Pedir\s+(T[áa]xi|Carro|Moto)/i.test((b.textContent || "").trim())
-    );
-
-    let tel = raiz.querySelector('input[type="tel"], input[data-rotagb-tel="1"]');
-    if (!tel && selectPag) {
-      tel = document.createElement("input");
-      tel.type = "tel";
-      tel.placeholder = "Seu telefone em Bissau (+245 955...)";
-      tel.setAttribute("data-rotagb-tel", "1");
-      tel.style.cssText =
-        "width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;margin-top:10px;box-sizing:border-box;background:#fff;";
-      selectPag.insertAdjacentElement("afterend", tel);
-    }
-
-    if (tel && btnPedir && tel.parentElement === btnPedir.parentElement) {
-      btnPedir.parentElement.insertBefore(tel, btnPedir);
-    }
+    // Remove duplicados extra criados por patches anteriores
+    const extras = Array.from(document.querySelectorAll('input[data-rotagb-tel="1"]'));
+    extras.slice(1).forEach((n) => n.remove());
   }
 
-  limparAeroporto();
-  new MutationObserver(limparAeroporto).observe(document.body, { childList: true, subtree: true });
+  aplicarTelefoneEmVezDeAeroporto();
+  const obs = new MutationObserver(aplicarTelefoneEmVezDeAeroporto);
+  obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "style", "class"] });
 })();
