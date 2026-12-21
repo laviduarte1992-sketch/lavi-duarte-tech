@@ -10782,8 +10782,19 @@ function criarElementoImagemFarmacia(farmacia) {
   };
 })();
 ;(function () {
-  if (window.__ROTAGB_VOOS_COMPLETO_V3__) return;
-  window.__ROTAGB_VOOS_COMPLETO_V3__ = true;
+  if (window.__ROTAGB_VOOS_COMPLETO_V4__) return;
+  window.__ROTAGB_VOOS_COMPLETO_V4__ = true;
+
+  // Configura aqui o teu endpoint de email (ex.: Supabase Edge Function ou Formspree/API própria)
+  // Se deixares vazio, usa EmailJS (se existir) ou abre o fallback mailto sem bloquear o QR.
+  const EMAIL_CONFIG = {
+    endpoint: "", // ex.: "https://SEU-PROJETO.supabase.co/functions/v1/enviar-reserva-voo"
+    apiKey: "",   // opcional (Bearer token / anon key se necessário)
+    emailjsPublicKey: "",
+    emailjsServiceId: "",
+    emailjsTemplateId: "",
+    copiaGuiche: "laviduarte1992@gmail.com"
+  };
 
   const AEROPORTOS_VOOS = [
     { code: "OXB", label: "OXB · Bissau — Osvaldo Vieira", base: 110000 },
@@ -10809,6 +10820,88 @@ function criarElementoImagemFarmacia(farmacia) {
     }
     return nativeAlert(msg);
   };
+
+  function mascararPagamento(metodo, phoneDigits, cardDigits) {
+    if (/cartão/i.test(metodo)) {
+      const ult4 = cardDigits.slice(-4) || "XXXX";
+      return `${metodo} (•••• ${ult4})`;
+    }
+    return `${metodo} (${phoneDigits || "N/D"})`;
+  }
+
+  async function enviarEmailReserva(registo) {
+    const payload = {
+      ref: registo.ref,
+      nome: registo.nome,
+      email: registo.email,
+      copia_guiche: EMAIL_CONFIG.copiaGuiche,
+      doc: registo.doc,
+      tel: registo.tel,
+      origem: registo.origem,
+      destino: registo.destino,
+      rota: registo.rota,
+      modo: registo.modo,
+      partida: registo.partida,
+      regresso: registo.regresso,
+      pagamento: registo.pagamento_mascarado,
+      estado_pagamento: registo.estado_pagamento,
+      total_xof: registo.total,
+      qr_url: registo.qr_url
+    };
+
+    // 1) Endpoint próprio / Supabase Edge Function
+    if (EMAIL_CONFIG.endpoint) {
+      const headers = { "Content-Type": "application/json" };
+      if (EMAIL_CONFIG.apiKey) headers.Authorization = `Bearer ${EMAIL_CONFIG.apiKey}`;
+      const res = await fetch(EMAIL_CONFIG.endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return { ok: true, canal: "API/Edge Function" };
+    }
+
+    // 2) EmailJS se configurado e carregado na página
+    if (
+      window.emailjs &&
+      EMAIL_CONFIG.emailjsPublicKey &&
+      EMAIL_CONFIG.emailjsServiceId &&
+      EMAIL_CONFIG.emailjsTemplateId
+    ) {
+      if (typeof window.emailjs.init === "function") {
+        window.emailjs.init({ publicKey: EMAIL_CONFIG.emailjsPublicKey });
+      }
+      await window.emailjs.send(
+        EMAIL_CONFIG.emailjsServiceId,
+        EMAIL_CONFIG.emailjsTemplateId,
+        payload
+      );
+      return { ok: true, canal: "EmailJS" };
+    }
+
+    // 3) Fallback local (não envia em background sem backend, mas prepara o rascunho)
+    const assunto = encodeURIComponent(`ROTA GB · Confirmação de Reserva — ${registo.ref}`);
+    const corpo = encodeURIComponent(
+      [
+        `Olá ${registo.nome},`,
+        `Reserva de voo confirmada no ROTA GB:`,
+        `Referência: ${registo.ref}`,
+        `Rota: ${registo.origem} -> ${registo.destino} (${registo.modo})`,
+        `Partida: ${registo.partida || "N/D"}${registo.regresso ? ` | Regresso: ${registo.regresso}` : ""}`,
+        `Total: ${registo.total.toLocaleString("pt-PT")} XOF`,
+        `Pagamento: ${registo.pagamento_mascarado} (${registo.estado_pagamento})`
+      ].join("\n")
+    );
+    const para = encodeURIComponent(registo.email || EMAIL_CONFIG.copiaGuiche);
+    return {
+      ok: false,
+      canal: "Sem backend de e-mail configurado",
+      mailto: `mailto:${para}?subject=${assunto}&body=${corpo}`
+    };
+  }
+
+  window.enviarEmailReservaVoo = enviarEmailReserva;
 
   function encontrarBotoesFinais(modal) {
     const botoes = Array.from(modal.querySelectorAll("button"));
@@ -11059,9 +11152,7 @@ function criarElementoImagemFarmacia(farmacia) {
       painel.querySelector("#rgbVooOrigem")?.addEventListener("change", () => {
         const orig = painel.querySelector("#rgbVooOrigem");
         const dest = painel.querySelector("#rgbVooDestino");
-        if (orig && dest && orig.value !== "OXB" && !dest.value) {
-          dest.value = "OXB";
-        }
+        if (orig && dest && orig.value !== "OXB" && !dest.value) dest.value = "OXB";
         atualizarPreco();
       });
 
@@ -11097,11 +11188,12 @@ function criarElementoImagemFarmacia(farmacia) {
       btnConfirmar.dataset.rgbBound = "1";
       btnConfirmar.addEventListener(
         "click",
-        (ev) => {
+        async (ev) => {
           const selOrig = painel.querySelector("#rgbVooOrigem");
           const selDest = painel.querySelector("#rgbVooDestino");
           const erroEl = painel.querySelector("#rgbPayErro");
           const nome = (painel.querySelector("#rgbPaxNome")?.value || "").trim();
+          const email = (painel.querySelector("#rgbPaxEmail")?.value || "").trim();
           const metodo = painel.querySelector("#rgbPayMetodo")?.value || "Orange Money / Telecel";
           const isCard = /cartão/i.test(metodo);
           const phone = (painel.querySelector("#rgbPayPhone")?.value || "").replace(/\D/g, "");
@@ -11117,20 +11209,12 @@ function criarElementoImagemFarmacia(farmacia) {
             }
           };
 
-          if (!selDest || !selDest.value) {
-            return mostrarErro("Selecione um destino antes de confirmar o pagamento.");
-          }
-          if (selOrig?.value === selDest.value) {
-            return mostrarErro("A origem e o destino têm de ser diferentes.");
-          }
-          if (!nome) {
-            return mostrarErro("Preencha o nome completo do passageiro.");
-          }
-          if (!isCard && phone.length < 7) {
-            return mostrarErro("Indique o número Orange Money / Telecel para pagar antes de emitir o QR.");
-          }
+          if (!selDest || !selDest.value) return mostrarErro("Selecione um destino antes de confirmar.");
+          if (selOrig?.value === selDest.value) return mostrarErro("A origem e o destino têm de ser diferentes.");
+          if (!nome) return mostrarErro("Preencha o nome completo do passageiro.");
+          if (!isCard && phone.length < 7) return mostrarErro("Indique o número Orange Money / Telecel.");
           if (isCard && (cardNum.length < 13 || cvv.length < 3)) {
-            return mostrarErro("Preencha os dados do cartão (número e CVV) para pagar antes de emitir o QR.");
+            return mostrarErro("Preencha os dados do cartão (número e CVV).");
           }
 
           if (erroEl) erroEl.style.display = "none";
@@ -11142,6 +11226,8 @@ function criarElementoImagemFarmacia(farmacia) {
           const total = window.__ROTAGB_VOO_TOTAL_XOF__ || calcularBaseRota(origCode, destCode);
           const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
           const ref = "RGB-VOO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+          const payload = `ROTA GB|${ref}|${nome}|${origCode}-${destCode}|${total}XOF|PAGO`;
+          const imagemQr = qrUrl(payload);
 
           const estadoBadge = painel.querySelector("#rgbEstadoPagamento");
           if (estadoBadge) {
@@ -11154,7 +11240,7 @@ function criarElementoImagemFarmacia(farmacia) {
             ref,
             nome,
             doc: (painel.querySelector("#rgbPaxDoc")?.value || "").trim(),
-            email: (painel.querySelector("#rgbPaxEmail")?.value || "").trim(),
+            email,
             tel: (painel.querySelector("#rgbPaxTel")?.value || "").trim(),
             origem: origLabel,
             destino: destLabel,
@@ -11163,8 +11249,10 @@ function criarElementoImagemFarmacia(farmacia) {
             partida: painel.querySelector("#rgbVooPartida")?.value || "",
             regresso: modo === "Só ida" ? "" : painel.querySelector("#rgbVooRegresso")?.value || "",
             pagamento: metodo,
+            pagamento_mascarado: mascararPagamento(metodo, phone, cardNum),
             estado_pagamento: "PAGO",
             total,
+            qr_url: imagemQr,
             data: new Date().toISOString()
           };
 
@@ -11176,13 +11264,32 @@ function criarElementoImagemFarmacia(farmacia) {
 
           window.__ROTAGB_ULTIMA_RESERVA_VOO__ = registo;
 
-          const payload = `ROTA GB|${ref}|${nome}|${origCode}-${destCode}|${total}XOF|PAGO`;
+          let statusEmail = "A enviar confirmação por e-mail...";
+          let linkMailto = "";
+          try {
+            const r = await enviarEmailReserva(registo);
+            if (r.ok) {
+              statusEmail = `Confirmação enviada por e-mail (${r.canal}).`;
+            } else {
+              statusEmail = "E-mail automático não configurado no servidor.";
+              linkMailto = r.mailto || "";
+            }
+          } catch (e) {
+            statusEmail = `Falha no envio automático de e-mail (${e?.message || "erro"}).`;
+          }
+
           saidaQr.innerHTML = `
             <div style="background:#fff;border:1.5px dashed #16a34a;border-radius:12px;padding:10px;text-align:center;">
               <div style="font-size:10px;font-weight:800;color:#166534;letter-spacing:.5px;">PAGAMENTO CONFIRMADO · ${metodo.toUpperCase()}</div>
               <div style="font-size:12px;font-weight:800;color:#0369a1;margin-top:2px;">REF: ${ref} · ${nome}</div>
               <div style="font-size:11px;color:#334155;margin:2px 0 8px;">${origCode} → ${destCode} (${modo}) — ${total.toLocaleString("pt-PT")} XOF</div>
-              <img src="${qrUrl(payload)}" alt="QR Code do bilhete" style="width:148px;height:148px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;" />
+              <img src="${imagemQr}" alt="QR Code do bilhete" style="width:148px;height:148px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;" />
+              <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:8px;">${statusEmail}</div>
+              ${
+                linkMailto
+                  ? `<a href="${linkMailto}" style="display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:#0284c7;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Abrir rascunho de e-mail</a>`
+                  : ""
+              }
             </div>
           `;
         },
