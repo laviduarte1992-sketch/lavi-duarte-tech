@@ -9779,10 +9779,10 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 })();
-/* === ROTA GB — Botão "Motorista" com Bloqueio PIN (100% Real Supabase) === */
+/* === ROTA GB — Modais Cliente + Motorista (100% Real Supabase, Sem Erros) === */
 ;(function () {
-  if (window.__ROTAGB_DRIVER_MODAL_REAL__) return;
-  window.__ROTAGB_DRIVER_MODAL_REAL__ = true;
+  if (window.__ROTAGB_MODALS_COMPLETOS__) return;
+  window.__ROTAGB_MODALS_COMPLETOS__ = true;
 
   const SUPABASE_URL = "https://ymuldaviwfbcvocfknaw.supabase.co";
   const SUPABASE_KEY = "sb_publishable_1UyOPoQPhgdMWZ4lN6fxgQ_eKNQCop3";
@@ -9806,6 +9806,183 @@ function criarElementoImagemFarmacia(farmacia) {
     return res.status === 204 ? true : res.json();
   }
 
+  // Remove restos antigos caso existam
+  document.getElementById("rotagb-btn-registo-cliente")?.remove();
+  document.getElementById("rotagb-cliente-modal")?.remove();
+  document.getElementById("rotagb-motorista-modal")?.remove();
+
+  /* ---------------- MODAL CLIENTE ---------------- */
+  function criarModalCliente() {
+    if (document.getElementById("rotagb-cliente-modal")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "rotagb-cliente-modal";
+    overlay.style.cssText =
+      "position:fixed;inset:0;background:rgba(15,23,42,0.55);display:none;align-items:center;justify-content:center;z-index:99999;padding:12px;";
+
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 24px 50px rgba(0,0,0,0.3);font-family:system-ui,-apple-system,sans-serif;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:18px;font-weight:800;color:#0f172a;">Registo de Conta &amp; Pagamento do Cliente</h3>
+          <button id="rotagb-cli-fechar" type="button" aria-label="Fechar" style="border:none;background:#f1f5f9;color:#0f172a;width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer;">✕</button>
+        </div>
+
+        <form id="rotagb-cli-modal-form" autocomplete="off" style="display:flex;flex-direction:column;gap:10px;">
+          <input id="rotagb-m-nome" type="text" required autocomplete="off" placeholder="Nome Completo do Cliente"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <input id="rotagb-m-email" type="email" autocomplete="off" placeholder="E-mail"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <input id="rotagb-m-tel" type="tel" required autocomplete="off" placeholder="Telefone de Contacto (+245)"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <div style="margin-top:4px;font-size:11px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:0.3px;">
+            Método de Pagamento / Comissão ROTA GB
+          </div>
+
+          <select id="rotagb-m-metodo"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;background:#fff;outline:none;">
+            <option value="Orange Money (+245)">Orange Money (+245)</option>
+            <option value="Telecel / MTN Mobile Money (+245)">Telecel / MTN Mobile Money (+245)</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Dinheiro Vivo">Dinheiro Vivo</option>
+          </select>
+
+          <input id="rotagb-m-carteira" type="text" autocomplete="off" placeholder="Número da Carteira Orange / Telecel (+245...)"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none;background:#f8fafc;" />
+
+          <div style="font-size:11px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+            Registo 100% gratuito. Sem débito automático no registo; cobranças automáticas apenas após ativação das contas <em>merchant</em>.
+          </div>
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;margin-top:2px;cursor:pointer;">
+            <input id="rotagb-m-termos" type="checkbox" style="width:16px;height:16px;" />
+            <span>Li e aceito os termos e condições da ROTA GB.</span>
+          </label>
+
+          <div id="rotagb-m-aviso" style="font-size:12px;font-weight:600;text-align:center;min-height:16px;"></div>
+
+          <button id="rotagb-m-submit" type="submit"
+            style="width:100%;padding:12px 14px;border:none;border-radius:12px;background:#00e676;color:#052e16;font-size:15px;font-weight:800;cursor:pointer;">
+            Registar Conta de Cliente
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const fechar = () => {
+      overlay.style.display = "none";
+    };
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) fechar();
+    });
+    overlay.querySelector("#rotagb-cli-fechar").addEventListener("click", fechar);
+
+    const metodoSelect = overlay.querySelector("#rotagb-m-metodo");
+    const carteiraInput = overlay.querySelector("#rotagb-m-carteira");
+
+    const atualizarCampoCarteira = () => {
+      if (metodoSelect.value === "Cartão de Débito") {
+        carteiraInput.placeholder = "Referência / últimos 4 dígitos (nunca CVV)";
+      } else if (metodoSelect.value === "Dinheiro Vivo") {
+        carteiraInput.placeholder = "Opcional (pagamento direto ao motorista)";
+      } else {
+        carteiraInput.placeholder = "Número da Carteira Orange / Telecel (+245...)";
+      }
+    };
+    metodoSelect.addEventListener("change", atualizarCampoCarteira);
+    atualizarCampoCarteira();
+
+    overlay
+      .querySelector("#rotagb-cli-modal-form")
+      .addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const nome = overlay.querySelector("#rotagb-m-nome").value.trim();
+        const email = overlay.querySelector("#rotagb-m-email").value.trim();
+        const telefone = overlay.querySelector("#rotagb-m-tel").value.trim();
+        const metodo = metodoSelect.value;
+        const carteira = carteiraInput.value.trim();
+        const termos = overlay.querySelector("#rotagb-m-termos").checked;
+        const aviso = overlay.querySelector("#rotagb-m-aviso");
+        const btn = overlay.querySelector("#rotagb-m-submit");
+
+        if (!nome || !telefone) {
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Preenche pelo menos o Nome completo e o Telefone.";
+          return;
+        }
+        if (!termos) {
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Aceita os termos e condições da ROTA GB.";
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "A registar...";
+        aviso.style.color = "#475569";
+        aviso.textContent = "A guardar na base de dados...";
+
+        try {
+          await sb("clientes", {
+            method: "POST",
+            body: JSON.stringify({
+              nome,
+              telefone,
+              email: email || null,
+              referencia: `${metodo}${carteira ? " · " + carteira : ""}`
+            })
+          });
+
+          localStorage.setItem(
+            "rotagb_cliente_atual",
+            JSON.stringify({ nome, email, telefone, metodo, carteira })
+          );
+
+          aviso.style.color = "#15803d";
+          aviso.textContent = "Cliente registado com sucesso ✓";
+          btn.textContent = "Conta Registada ✓";
+
+          setTimeout(() => {
+            fechar();
+            btn.disabled = false;
+            btn.textContent = "Registar Conta de Cliente";
+            aviso.textContent = "";
+          }, 1000);
+        } catch (err) {
+          console.error("[ROTA GB Registo Cliente]", err);
+          btn.disabled = false;
+          btn.textContent = "Registar Conta de Cliente";
+          aviso.style.color = "#b91c1c";
+          aviso.textContent = "Erro ao guardar no Supabase. Verifica colunas/RLS de clientes.";
+        }
+      });
+  }
+
+  function abrirModalCliente() {
+    criarModalCliente();
+    const overlay = document.getElementById("rotagb-cliente-modal");
+    const salvo = JSON.parse(localStorage.getItem("rotagb_cliente_atual") || "null");
+    if (salvo) {
+      const n = document.getElementById("rotagb-m-nome");
+      const em = document.getElementById("rotagb-m-email");
+      const t = document.getElementById("rotagb-m-tel");
+      const m = document.getElementById("rotagb-m-metodo");
+      const c = document.getElementById("rotagb-m-carteira");
+      if (n && !n.value) n.value = salvo.nome || "";
+      if (em && !em.value) em.value = salvo.email || "";
+      if (t && !t.value) t.value = salvo.telefone || "";
+      if (m && salvo.metodo) m.value = salvo.metodo;
+      if (c && !c.value) c.value = salvo.carteira || "";
+    }
+    overlay.style.display = "flex";
+  }
+
+  /* ---------------- MODAL MOTORISTA ---------------- */
   function criarModalMotorista() {
     if (document.getElementById("rotagb-motorista-modal")) return;
 
@@ -9824,13 +10001,12 @@ function criarElementoImagemFarmacia(farmacia) {
           <button id="rotagb-mot-fechar" type="button" aria-label="Fechar" style="border:none;background:#f1f5f9;color:#0f172a;width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer;">✕</button>
         </div>
 
-        <!-- ECRÃ DE BLOQUEIO (OBRIGATÓRIO ANTES DE MOSTRAR O PAINEL) -->
         <div id="rotagb-mot-gate" style="border:1px solid #cbd5e1;border-radius:16px;padding:16px;background:#f8fafc;display:flex;flex-direction:column;gap:10px;">
           <div style="font-size:16px;font-weight:800;color:#0f172a;">Acesso Restrito a Motoristas</div>
           <div style="font-size:13px;color:#475569;line-height:1.45;">
             Introduza o seu <strong>PIN de motorista</strong> cadastrado na ROTA GB para ver e aceitar corridas.
           </div>
-          <input id="rotagb-gate-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Digite o seu PIN"
+          <input id="rotagb-gate-pin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Digite o seu PIN"
             style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #94a3b8;border-radius:12px;font-size:15px;text-align:center;letter-spacing:3px;background:#fff;" />
           <div id="rotagb-gate-erro" style="font-size:12px;font-weight:700;color:#b91c1c;min-height:16px;text-align:center;"></div>
           <button id="rotagb-gate-entrar" type="button"
@@ -9839,7 +10015,6 @@ function criarElementoImagemFarmacia(farmacia) {
           </button>
         </div>
 
-        <!-- ÁREA PRIVADA DO MOTORISTA (OCULTA ATÉ VALIDAR PIN) -->
         <div id="rotagb-mot-area" style="display:none;flex-direction:column;gap:12px;">
           <div style="display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:8px 12px;">
             <span style="font-size:12px;color:#15803d;font-weight:800;">Estado: Online / Disponível</span>
@@ -9851,7 +10026,6 @@ function criarElementoImagemFarmacia(farmacia) {
             <button id="rotagb-mot-tab-registo" type="button" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:13px;font-weight:700;cursor:pointer;">Registar Veículo</button>
           </div>
 
-          <!-- TAB 1: PAINEL DO CONDUTOR -->
           <div id="rotagb-mot-view-painel" style="display:flex;flex-direction:column;gap:12px;">
             <div id="rotagb-mot-dados" style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;font-size:13px;color:#1e293b;line-height:1.55;"></div>
 
@@ -9888,18 +10062,17 @@ function criarElementoImagemFarmacia(farmacia) {
             <div id="rotagb-mot-pedidos" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
 
-          <!-- TAB 2: REGISTAR VEÍCULO -->
-          <form id="rotagb-mot-view-registo" style="display:none;flex-direction:column;gap:9px;">
-            <input id="rotagb-r-nome" type="text" required placeholder="Nome Completo do Motorista" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-            <input id="rotagb-r-tel" type="tel" required placeholder="Telemóvel (+245...)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+          <form id="rotagb-mot-view-registo" autocomplete="off" style="display:none;flex-direction:column;gap:9px;">
+            <input id="rotagb-r-nome" type="text" required autocomplete="off" placeholder="Nome Completo do Motorista" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <input id="rotagb-r-tel" type="tel" required autocomplete="off" placeholder="Telemóvel (+245...)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
             <select id="rotagb-r-tipo" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;">
               <option value="taxi">Táxi Oficial</option>
               <option value="carro">Carro Privado</option>
               <option value="moto">Moto-Táxi</option>
             </select>
-            <input id="rotagb-r-modelo" type="text" required placeholder="Modelo / Marca (ex: Toyota Corolla)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-            <input id="rotagb-r-placa" type="text" required placeholder="Matrícula / Placa (ex: GB-1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
-            <input id="rotagb-r-pin" type="password" inputmode="numeric" required placeholder="PIN de acesso (ex: 1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <input id="rotagb-r-modelo" type="text" required autocomplete="off" placeholder="Modelo / Marca (ex: Toyota Corolla)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <input id="rotagb-r-placa" type="text" required autocomplete="off" placeholder="Matrícula / Placa (ex: GB-1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
+            <input id="rotagb-r-pin" type="password" inputmode="numeric" required autocomplete="new-password" placeholder="PIN de acesso (ex: 1234)" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;" />
             <div id="rotagb-r-msg" style="font-size:12px;font-weight:600;min-height:16px;"></div>
             <button type="submit" style="padding:12px;border:none;border-radius:12px;background:#00e676;color:#052e16;font-size:14px;font-weight:800;cursor:pointer;">
               Guardar Motorista no Supabase
@@ -9941,6 +10114,14 @@ function criarElementoImagemFarmacia(farmacia) {
     const viewPainel = overlay.querySelector("#rotagb-mot-view-painel");
     const viewRegisto = overlay.querySelector("#rotagb-mot-view-registo");
 
+    const limparRegistoVeiculo = () => {
+      viewRegisto.reset();
+      viewRegisto.querySelectorAll("input").forEach((inp) => {
+        inp.setAttribute("autocomplete", inp.type === "password" ? "new-password" : "off");
+        if (/aeroporto|destino/i.test(inp.value || "")) inp.value = "";
+      });
+    };
+
     tabPainel.addEventListener("click", () => {
       viewPainel.style.display = "flex";
       viewRegisto.style.display = "none";
@@ -9951,6 +10132,7 @@ function criarElementoImagemFarmacia(farmacia) {
     });
 
     tabRegisto.addEventListener("click", () => {
+      limparRegistoVeiculo();
       viewRegisto.style.display = "flex";
       viewPainel.style.display = "none";
       tabRegisto.style.background = "#0f172a";
@@ -10093,7 +10275,7 @@ function criarElementoImagemFarmacia(farmacia) {
         placa_veiculo: overlay.querySelector("#rotagb-r-placa").value.trim(),
         pin: overlay.querySelector("#rotagb-r-pin").value.trim(),
         ativo: true,
-        aprovado: true,
+        aprovado: false,
         disponivel: true
       };
       msg.style.color = "#475569";
@@ -10101,8 +10283,8 @@ function criarElementoImagemFarmacia(farmacia) {
       try {
         await sb("motoristas", { method: "POST", body: JSON.stringify(payload) });
         msg.style.color = "#15803d";
-        msg.textContent = "Motorista registado no Supabase ✓";
-        viewRegisto.reset();
+        msg.textContent = "Motorista registado (pendente de aprovação) ✓";
+        limparRegistoVeiculo();
       } catch (err) {
         console.error("[ROTA GB Motorista]", err);
         msg.style.color = "#b91c1c";
@@ -10122,6 +10304,17 @@ function criarElementoImagemFarmacia(farmacia) {
       window.__ROTAGB_MOTORISTA_LOGADO__ = sessao;
       gate.style.display = "none";
       area.style.display = "flex";
+      const dados = document.getElementById("rotagb-mot-dados");
+      if (dados) {
+        dados.innerHTML = `
+          <div style="font-weight:700;margin-bottom:4px;">🚕 Dados do Veículo &amp; Condutor Ativo:</div>
+          <div><strong>Nome:</strong> ${sessao.nome}</div>
+          <div><strong>Telemóvel:</strong> ${sessao.telefone || "—"}</div>
+          <div><strong>Veículo:</strong> ${sessao.tipo_servico || "Táxi"}</div>
+          <div><strong>Modelo / Marca:</strong> ${sessao.modelo_veiculo || "—"}</div>
+          <div><strong>Matrícula (Placa):</strong> ${sessao.placa_veiculo || "—"}</div>
+        `;
+      }
     } else {
       gate.style.display = "flex";
       area.style.display = "none";
@@ -10129,13 +10322,21 @@ function criarElementoImagemFarmacia(farmacia) {
     overlay.style.display = "flex";
   }
 
+  /* ---------------- INTERCETAÇÃO DE BOTÕES DO TOPO ---------------- */
   document.addEventListener(
     "click",
     (e) => {
       const btn = e.target instanceof Element ? e.target.closest("button, a") : null;
       if (!btn) return;
-      if (btn.closest("#rotagb-motorista-modal")) return;
+      if (btn.closest("#rotagb-cliente-modal") || btn.closest("#rotagb-motorista-modal")) return;
+
       const txt = (btn.textContent || "").trim();
+      if (/^Cliente$/i.test(txt)) {
+        e.preventDefault();
+        e.stopPropagation();
+        abrirModalCliente();
+        return;
+      }
       if (/^Motorista$/i.test(txt)) {
         e.preventDefault();
         e.stopPropagation();
