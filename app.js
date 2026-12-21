@@ -10782,8 +10782,8 @@ function criarElementoImagemFarmacia(farmacia) {
   };
 })();
 ;(function () {
-  if (window.__ROTAGB_VOOS_COMPLETO_V1__) return;
-  window.__ROTAGB_VOOS_COMPLETO_V1__ = true;
+  if (window.__ROTAGB_VOOS_COMPLETO_V2__) return;
+  window.__ROTAGB_VOOS_COMPLETO_V2__ = true;
 
   const DESTINOS_VOOS = [
     { label: "Lisboa (LIS) — TAP / EuroAtlantic", base: 295000 },
@@ -10798,6 +10798,17 @@ function criarElementoImagemFarmacia(farmacia) {
 
   const qrUrl = (txt) =>
     "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(txt);
+
+  // Neutraliza o alert antigo de destino vazio se o painel novo já tiver destino selecionado
+  const nativeAlert = window.alert.bind(window);
+  window.alert = function (msg) {
+    const painel = document.getElementById("rgb-voos-painel-completo");
+    const selNovo = painel?.querySelector("#rgbVooDestino");
+    if (/indique o destino do voo/i.test(String(msg || "")) && selNovo && selNovo.value) {
+      return;
+    }
+    return nativeAlert(msg);
+  };
 
   function encontrarBotoesFinais(modal) {
     const botoes = Array.from(modal.querySelectorAll("button"));
@@ -10875,12 +10886,12 @@ function criarElementoImagemFarmacia(farmacia) {
             ${DESTINOS_VOOS.map((d) => `<option value="${d.base}">${d.label}</option>`).join("")}
           </select>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div id="rgbDatasGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
             <div>
               <label for="rgbVooPartida" style="font-size:10px;font-weight:800;color:#64748b;">PARTIDA</label>
               <input type="date" id="rgbVooPartida" value="2026-12-28" style="width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #cbd5e1;">
             </div>
-            <div>
+            <div id="rgbRegressoBox">
               <label for="rgbVooRegresso" style="font-size:10px;font-weight:800;color:#64748b;">REGRESSO</label>
               <input type="date" id="rgbVooRegresso" value="2027-01-05" style="width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #cbd5e1;">
             </div>
@@ -10903,13 +10914,35 @@ function criarElementoImagemFarmacia(farmacia) {
           Selecione o destino para calcular o preço em XOF.
         </div>
 
-        <div style="background:#fff;border:1.5px solid #0284c7;border-radius:12px;padding:10px;">
+        <div style="background:#fff;border:1.5px solid #0284c7;border-radius:12px;padding:10px;margin-bottom:10px;">
           <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:8px;">Dados do passageiro</div>
           <input id="rgbPaxNome" placeholder="Nome completo" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
           <input id="rgbPaxDoc" placeholder="Passaporte / BI" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
           <input id="rgbPaxEmail" type="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
           <input id="rgbPaxTel" placeholder="Telefone (+245...)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
           <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;">POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE</div>
+        </div>
+
+        <div style="background:#fff;border:1.5px solid #f59e0b;border-radius:12px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:800;color:#0f172a;">Pagamento do bilhete</span>
+            <span id="rgbEstadoPagamento" style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;background:#fef3c7;color:#92400e;">PAGAMENTO PENDENTE</span>
+          </div>
+          <select id="rgbPayMetodo" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;background:#fff;">
+            <option value="Orange Money / Telecel">Orange Money / Telecel</option>
+            <option value="Cartão de Débito / Crédito">Cartão de Débito / Crédito</option>
+          </select>
+          <div id="rgbPayMobileBox">
+            <input id="rgbPayPhone" placeholder="Número Orange / Telecel (+245...)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+          <div id="rgbPayCardBox" style="display:none;">
+            <input id="rgbPayCard" maxlength="19" placeholder="Número do cartão (16 dígitos)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <input id="rgbPayExp" placeholder="MM/AA" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+              <input id="rgbPayCvv" type="password" maxlength="4" placeholder="CVV" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+            </div>
+          </div>
+          <div id="rgbPayErro" style="display:none;margin-top:6px;font-size:11px;font-weight:700;color:#b91c1c;"></div>
         </div>
       `;
 
@@ -10934,6 +10967,30 @@ function criarElementoImagemFarmacia(farmacia) {
 
     limparBlocosAntigos(modal, painel, btnConfirmar, btnCancelar);
 
+    const atualizarModoData = () => {
+      const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
+      const regBox = painel.querySelector("#rgbRegressoBox");
+      const datasGrid = painel.querySelector("#rgbDatasGrid");
+      const regInput = painel.querySelector("#rgbVooRegresso");
+      const soIda = modo === "Só ida";
+      if (regBox) regBox.style.display = soIda ? "none" : "";
+      if (regInput) {
+        regInput.disabled = soIda;
+        if (soIda) regInput.value = "";
+        else if (!regInput.value) regInput.value = "2027-01-05";
+      }
+      if (datasGrid) datasGrid.style.gridTemplateColumns = soIda ? "1fr" : "1fr 1fr";
+    };
+
+    const atualizarMetodoPagamento = () => {
+      const metodo = painel.querySelector("#rgbPayMetodo")?.value || "Orange Money / Telecel";
+      const isCard = /cartão/i.test(metodo);
+      const mob = painel.querySelector("#rgbPayMobileBox");
+      const cardBox = painel.querySelector("#rgbPayCardBox");
+      if (mob) mob.style.display = isCard ? "none" : "";
+      if (cardBox) cardBox.style.display = isCard ? "" : "none";
+    };
+
     const atualizarPreco = () => {
       const sel = painel.querySelector("#rgbVooDestino");
       const base = Number(sel?.value || 0);
@@ -10954,6 +11011,9 @@ function criarElementoImagemFarmacia(farmacia) {
       window.__ROTAGB_VOO_TOTAL_XOF__ = total;
     };
 
+    atualizarModoData();
+    atualizarMetodoPagamento();
+
     if (!painel.dataset.rgbBound) {
       painel.dataset.rgbBound = "1";
 
@@ -10969,53 +11029,100 @@ function criarElementoImagemFarmacia(farmacia) {
         painel.querySelector(s)?.addEventListener("change", atualizarPreco)
       );
       painel.querySelectorAll('input[name="rgbVooModo"]').forEach((r) =>
-        r.addEventListener("change", atualizarPreco)
+        r.addEventListener("change", () => {
+          atualizarModoData();
+          atualizarPreco();
+        })
       );
+      painel.querySelector("#rgbPayMetodo")?.addEventListener("change", atualizarMetodoPagamento);
     }
 
     if (btnConfirmar && !btnConfirmar.dataset.rgbBound) {
       btnConfirmar.dataset.rgbBound = "1";
-      btnConfirmar.addEventListener("click", () => {
-        const nome = (painel.querySelector("#rgbPaxNome")?.value || "").trim() || "Passageiro";
-        const doc = (painel.querySelector("#rgbPaxDoc")?.value || "").trim();
-        const email = (painel.querySelector("#rgbPaxEmail")?.value || "").trim();
-        const tel = (painel.querySelector("#rgbPaxTel")?.value || "").trim();
-        const sel = painel.querySelector("#rgbVooDestino");
-        const destino = sel?.options[sel.selectedIndex]?.text || "Destino";
-        const total = window.__ROTAGB_VOO_TOTAL_XOF__ || Number(sel?.value || 0);
-        const ref = "RGB-VOO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      btnConfirmar.addEventListener(
+        "click",
+        (ev) => {
+          const sel = painel.querySelector("#rgbVooDestino");
+          const erroEl = painel.querySelector("#rgbPayErro");
+          const nome = (painel.querySelector("#rgbPaxNome")?.value || "").trim();
+          const metodo = painel.querySelector("#rgbPayMetodo")?.value || "Orange Money / Telecel";
+          const isCard = /cartão/i.test(metodo);
+          const phone = (painel.querySelector("#rgbPayPhone")?.value || "").replace(/\D/g, "");
+          const cardNum = (painel.querySelector("#rgbPayCard")?.value || "").replace(/\D/g, "");
+          const cvv = (painel.querySelector("#rgbPayCvv")?.value || "").replace(/\D/g, "");
 
-        const registo = {
-          ref,
-          nome,
-          doc,
-          email,
-          tel,
-          origem: painel.querySelector("#rgbVooOrigem")?.value || "OXB · Bissau",
-          destino,
-          partida: painel.querySelector("#rgbVooPartida")?.value || "",
-          regresso: painel.querySelector("#rgbVooRegresso")?.value || "",
-          total,
-          data: new Date().toISOString()
-        };
+          const mostrarErro = (txt) => {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            if (erroEl) {
+              erroEl.textContent = txt;
+              erroEl.style.display = "block";
+            }
+          };
 
-        try {
-          const hist = JSON.parse(localStorage.getItem("rotagb_reservas_voos") || "[]");
-          hist.unshift(registo);
-          localStorage.setItem("rotagb_reservas_voos", JSON.stringify(hist));
-        } catch (_) {}
+          if (!sel || !sel.value) {
+            return mostrarErro("Selecione um destino antes de confirmar o pagamento.");
+          }
+          if (!nome) {
+            return mostrarErro("Preencha o nome completo do passageiro.");
+          }
+          if (!isCard && phone.length < 7) {
+            return mostrarErro("Indique o número Orange Money / Telecel para pagar antes de emitir o QR.");
+          }
+          if (isCard && (cardNum.length < 13 || cvv.length < 3)) {
+            return mostrarErro("Preencha os dados do cartão (número e CVV) para pagar antes de emitir o QR.");
+          }
 
-        window.__ROTAGB_ULTIMA_RESERVA_VOO__ = registo;
+          if (erroEl) erroEl.style.display = "none";
 
-        const payload = `ROTA GB|${ref}|${nome}|${destino}|${total}XOF`;
-        saidaQr.innerHTML = `
-          <div style="background:#fff;border:1.5px dashed #0284c7;border-radius:12px;padding:10px;text-align:center;">
-            <div style="font-size:12px;font-weight:800;color:#0369a1;">REF: ${ref} · ${nome}</div>
-            <div style="font-size:11px;color:#334155;margin:2px 0 8px;">${destino} — ${total.toLocaleString("pt-PT")} XOF</div>
-            <img src="${qrUrl(payload)}" alt="QR Code do bilhete" style="width:148px;height:148px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;" />
-          </div>
-        `;
-      });
+          const destino = sel.options[sel.selectedIndex]?.text || "Destino";
+          const total = window.__ROTAGB_VOO_TOTAL_XOF__ || Number(sel.value || 0);
+          const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
+          const ref = "RGB-VOO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+          const estadoBadge = painel.querySelector("#rgbEstadoPagamento");
+          if (estadoBadge) {
+            estadoBadge.textContent = "PAGO · EMITIDO";
+            estadoBadge.style.background = "#dcfce7";
+            estadoBadge.style.color = "#166534";
+          }
+
+          const registo = {
+            ref,
+            nome,
+            doc: (painel.querySelector("#rgbPaxDoc")?.value || "").trim(),
+            email: (painel.querySelector("#rgbPaxEmail")?.value || "").trim(),
+            tel: (painel.querySelector("#rgbPaxTel")?.value || "").trim(),
+            origem: painel.querySelector("#rgbVooOrigem")?.value || "OXB · Bissau",
+            destino,
+            modo,
+            partida: painel.querySelector("#rgbVooPartida")?.value || "",
+            regresso: modo === "Só ida" ? "" : painel.querySelector("#rgbVooRegresso")?.value || "",
+            pagamento: metodo,
+            estado_pagamento: "PAGO",
+            total,
+            data: new Date().toISOString()
+          };
+
+          try {
+            const hist = JSON.parse(localStorage.getItem("rotagb_reservas_voos") || "[]");
+            hist.unshift(registo);
+            localStorage.setItem("rotagb_reservas_voos", JSON.stringify(hist));
+          } catch (_) {}
+
+          window.__ROTAGB_ULTIMA_RESERVA_VOO__ = registo;
+
+          const payload = `ROTA GB|${ref}|${nome}|${destino}|${total}XOF|PAGO`;
+          saidaQr.innerHTML = `
+            <div style="background:#fff;border:1.5px dashed #16a34a;border-radius:12px;padding:10px;text-align:center;">
+              <div style="font-size:10px;font-weight:800;color:#166534;letter-spacing:.5px;">PAGAMENTO CONFIRMADO · ${metodo.toUpperCase()}</div>
+              <div style="font-size:12px;font-weight:800;color:#0369a1;margin-top:2px;">REF: ${ref} · ${nome}</div>
+              <div style="font-size:11px;color:#334155;margin:2px 0 8px;">${destino} (${modo}) — ${total.toLocaleString("pt-PT")} XOF</div>
+              <img src="${qrUrl(payload)}" alt="QR Code do bilhete" style="width:148px;height:148px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;" />
+            </div>
+          `;
+        },
+        true
+      );
     }
   }
 
