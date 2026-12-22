@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V3__) return;
-  window.__ROTAGB_RESTAURANTES_V3__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V4__) return;
+  window.__ROTAGB_RESTAURANTES_V4__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
@@ -11522,44 +11522,71 @@ function criarElementoImagemFarmacia(farmacia) {
   let ativoId = "padeira-africana";
   const qtds = new Map();
   let emExecucao = false;
+  let rafId = null;
 
-  const RE_RESTAURANTE = /restaurantes principais em bissau|padeira africana|galinha cafriela|pratos locais|n[ôo] kau|o bistro|papa loca|g[ãa] mela|coqueiros bissau/i;
+  const RE_RESTAURANTE =
+    /restaurantes principais em bissau|padeira africana|galinha cafriela|pratos locais|n[ôo] kau|o bistro|papa loca|g[ãa] mela|coqueiros bissau/i;
+
+  function formatXOF(valor) {
+    return `${Number(valor || 0).toLocaleString("pt-PT")} XOF`;
+  }
 
   function visivel(el) {
-    if (!el) return false;
+    if (!el || !(el instanceof Element)) return false;
     const st = getComputedStyle(el);
-    return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
+    if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 40 && rect.height > 40;
+  }
+
+  function encontrarModaisAtivos() {
+    const sel = "[id$='Modal'], [id*='modal' i], .modal, [role='dialog'], dialog";
+    return Array.from(document.querySelectorAll(sel)).filter((el) => {
+      if (!visivel(el)) return false;
+      const txt = el.innerText || el.textContent || "";
+      return txt.trim().length > 0;
+    });
   }
 
   function esconderCamposTransporte(modal) {
-    // Esconde qualquer <select> de destino de viagem e o seu contentor mais próximo
     modal.querySelectorAll("select").forEach((sel) => {
-      const txt = Array.from(sel.options || []).map((o) => o.textContent || "").join(" ");
+      if (sel.closest("#rgbMenuRestauranteBox")) return;
+      const txt = Array.from(sel.options || [])
+        .map((o) => o.textContent || "")
+        .join(" ");
       if (/aeroporto osvaldo vieira|mercado de bandim|1 dia em bissau|1 dia \(24h\)/i.test(txt)) {
-        const box = sel.closest("div, fieldset, .form-group") || sel;
+        const box = sel.closest("div, fieldset, .form-group, label") || sel;
         if (box && box !== modal && !box.id?.startsWith("rgbMenu")) {
           box.style.setProperty("display", "none", "important");
         }
       }
     });
 
-    // Esconde botões antigos de Confirmar & Pagar / Aluguer / Diária dentro do modal de restaurantes
-    modal.querySelectorAll("button").forEach((btn) => {
+    modal.querySelectorAll("button, input[type='submit']").forEach((btn) => {
       if (btn.closest("#rgbMenuRestauranteBox")) return;
-      const t = (btn.textContent || "").trim();
+      const t = (btn.innerText || btn.value || btn.textContent || "").trim();
       if (/confirmar\s*&\s*pagar|confirmar\s+(aluguer|di[áa]ria)/i.test(t)) {
         btn.style.setProperty("display", "none", "important");
       }
     });
 
-    // Esconde blocos de Toca-toca se existirem
     modal.querySelectorAll("div, section, fieldset").forEach((el) => {
-      if (el === modal || el.id === "rgbMenuRestauranteBox" || el.closest("#rgbMenuRestauranteBox")) return;
-      if (el.querySelector("#rgbMenuRestauranteBox")) return;
+      if (
+        el === modal ||
+        el.id === "rgbMenuRestauranteBox" ||
+        el.closest("#rgbMenuRestauranteBox") ||
+        el.querySelector("#rgbMenuRestauranteBox")
+      ) {
+        return;
+      }
       const t = (el.innerText || el.textContent || "").trim();
-      if (t.length > 0 && t.length < 400 && /tipo de servi[çc]o de toca-toca|escolher destino da viagem/i.test(t)) {
+      if (t.length > 0 && t.length < 450 && /tipo de servi[çc]o de toca-toca|escolher destino da viagem/i.test(t)) {
         el.style.setProperty("display", "none", "important");
       }
+    });
+
+    modal.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
+      el.style.setProperty("display", "none", "important");
     });
   }
 
@@ -11568,7 +11595,36 @@ function criarElementoImagemFarmacia(farmacia) {
     if (img && img.parentElement && img.parentElement !== modal) {
       return img.parentElement;
     }
-    return modal.firstElementChild || modal;
+    return modal.firstElementChild || null;
+  }
+
+  function enviarWhatsApp(modal, rest, comida, entrega, total) {
+    const linhas = rest.itens
+      .filter((it) => (qtds.get(it.id) || 0) > 0)
+      .map((it) => {
+        const q = qtds.get(it.id) || 0;
+        return `- ${q}x ${it.nome} (${formatXOF(q * it.preco)})`;
+      });
+
+    if (!linhas.length) {
+      const aviso = modal.querySelector("#rgbRestAviso");
+      if (aviso) aviso.textContent = "Adiciona pelo menos 1 item antes de enviar no WhatsApp.";
+      return;
+    }
+
+    const telCliente =
+      (modal.querySelector("input[placeholder*='telefone' i], input[type='tel']")?.value || "").trim() || "N/D";
+
+    const texto = [
+      `ROTA GB · ${rest.nome}`,
+      `Tel Cliente: ${telCliente}`,
+      ...linhas,
+      `Entrega (Mototáxi): ${formatXOF(entrega)}`,
+      `Total: ${formatXOF(total)}`
+    ].join("\n");
+
+    const url = `https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(texto)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   function renderPainel(modal) {
@@ -11576,8 +11632,18 @@ function criarElementoImagemFarmacia(farmacia) {
     if (!box) {
       box = document.createElement("div");
       box.id = "rgbMenuRestauranteBox";
-      box.style.cssText =
-        "margin:10px 0 14px;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;";
+      box.style.cssText = [
+        "margin:10px 0 14px",
+        "padding:12px",
+        "border:1.5px solid #0284c7",
+        "border-radius:14px",
+        "background:#f8fafc",
+        "font-family:inherit",
+        "box-sizing:border-box",
+        "position:relative",
+        "z-index:5"
+      ].join(";");
+
       const alvo = acharAlvoInsercao(modal);
       if (alvo && alvo.parentNode) {
         alvo.parentNode.insertBefore(box, alvo.nextSibling);
@@ -11596,16 +11662,17 @@ function criarElementoImagemFarmacia(farmacia) {
         ROTA GB · RESTAURANTES EM BISSAU (6)
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-        ${RESTAURANTES.map(
-          (r) => `
-          <button type="button" data-rest-id="${r.id}" style="padding:6px 10px;border-radius:999px;border:1px solid ${
-            r.id === rest.id ? "#005792" : "#cbd5e1"
-          };background:${r.id === rest.id ? "#005792" : "#fff"};color:${
-            r.id === rest.id ? "#fde047" : "#0f172a"
-          };font-size:11px;font-weight:800;cursor:pointer;">
-            ${r.nome}
-          </button>`
-        ).join("")}
+        ${RESTAURANTES.map((r) => {
+          const ativo = r.id === rest.id;
+          return `
+            <button type="button" data-rest-id="${r.id}" style="padding:6px 10px;border-radius:999px;border:1px solid ${
+              ativo ? "#005792" : "#cbd5e1"
+            };background:${ativo ? "#005792" : "#fff"};color:${
+              ativo ? "#fde047" : "#0f172a"
+            };font-size:11px;font-weight:800;cursor:pointer;">
+              ${r.nome}
+            </button>`;
+        }).join("")}
       </div>
 
       <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:2px;">
@@ -11619,30 +11686,32 @@ function criarElementoImagemFarmacia(farmacia) {
         .map((it) => {
           const q = qtds.get(it.id) || 0;
           return `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e2e8f0;">
-            <div>
-              <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
-              <div style="font-size:11px;color:#64748b;">${it.desc}</div>
-              <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${it.preco.toLocaleString("pt-PT")} XOF</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" data-menos="${it.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
-              <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
-              <button type="button" data-mais="${it.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
-            </div>
-          </div>`;
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e2e8f0;">
+              <div>
+                <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
+                <div style="font-size:11px;color:#64748b;">${it.desc}</div>
+                <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${formatXOF(it.preco)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" data-menos="${it.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
+                <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
+                <button type="button" data-mais="${it.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
+              </div>
+            </div>`;
         })
         .join("")}
 
       <div style="margin-top:10px;font-size:12px;color:#334155;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Comida:</span><b>${comida.toLocaleString("pt-PT")} XOF</b></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Entrega (Mototáxi):</span><b>${entrega.toLocaleString("pt-PT")} XOF</b></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Comida:</span><b>${formatXOF(comida)}</b></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Entrega (Mototáxi):</span><b>${formatXOF(entrega)}</b></div>
         <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#0f172a;border-top:1px dashed #cbd5e1;padding-top:6px;">
-          <span>Total a Pagar:</span><span>${total.toLocaleString("pt-PT")} XOF</span>
+          <span>Total a Pagar:</span><span>${formatXOF(total)}</span>
         </div>
       </div>
 
-      <button type="button" id="rgbPedirRestWhats" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">
+      <div id="rgbRestAviso" style="font-size:11px;color:#b91c1c;font-weight:700;margin-top:6px;min-height:14px;"></div>
+
+      <button type="button" id="rgbPedirRestWhats" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">
         Pedir no WhatsApp
       </button>
       <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;margin-top:8px;">
@@ -11650,38 +11719,32 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
     `;
 
-    box.querySelectorAll("[data-rest-id]").forEach((btn) =>
+    box.querySelectorAll("[data-rest-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        ativoId = btn.dataset.restId;
+        ativoId = btn.dataset.restId || RESTAURANTES[0].id;
         renderPainel(modal);
-      })
-    );
+      });
+    });
 
-    box.querySelectorAll("[data-mais]").forEach((b) =>
-      b.addEventListener("click", () => {
-        qtds.set(b.dataset.mais, (qtds.get(b.dataset.mais) || 0) + 1);
+    box.querySelectorAll("[data-mais]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.mais;
+        qtds.set(id, (qtds.get(id) || 0) + 1);
         renderPainel(modal);
-      })
-    );
+      });
+    });
 
-    box.querySelectorAll("[data-menos]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const atual = qtds.get(b.dataset.menos) || 0;
-        if (atual > 0) qtds.set(b.dataset.menos, atual - 1);
+    box.querySelectorAll("[data-menos]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.menos;
+        const atual = qtds.get(id) || 0;
+        if (atual > 0) qtds.set(id, atual - 1);
         renderPainel(modal);
-      })
-    );
+      });
+    });
 
     box.querySelector("#rgbPedirRestWhats")?.addEventListener("click", () => {
-      const linhas = rest.itens
-        .filter((it) => (qtds.get(it.id) || 0) > 0)
-        .map((it) => `- ${qtds.get(it.id)}x ${it.nome} (${(qtds.get(it.id) * it.preco).toLocaleString("pt-PT")} XOF)`);
-      if (!linhas.length) return;
-      const telCliente = (modal.querySelector('input[placeholder*="telefone" i]')?.value || "").trim() || "N/D";
-      const msg = encodeURIComponent(
-        `ROTA GB · ${rest.nome}\nTel Cliente: ${telCliente}\n${linhas.join("\n")}\nEntrega (Mototáxi): ${entrega.toLocaleString("pt-PT")} XOF\nTotal: ${total.toLocaleString("pt-PT")} XOF`
-      );
-      window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${msg}`, "_blank", "noopener");
+      enviarWhatsApp(modal, rest, comida, entrega, total);
     });
   }
 
@@ -11689,12 +11752,19 @@ function criarElementoImagemFarmacia(farmacia) {
     if (emExecucao) return;
     emExecucao = true;
     try {
-      const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']")).filter(visivel);
+      const modais = encontrarModaisAtivos();
       const topo = modais[modais.length - 1];
       if (!topo) return;
 
       const txt = topo.innerText || topo.textContent || "";
       if (!RE_RESTAURANTE.test(txt)) return;
+
+      if (/padeira africana/i.test(txt)) ativoId = "padeira-africana";
+      else if (/n[ôo] kau/i.test(txt)) ativoId = "no-kau";
+      else if (/o bistro/i.test(txt)) ativoId = "o-bistro";
+      else if (/papa loca/i.test(txt)) ativoId = "papa-loca";
+      else if (/g[ãa] mela/i.test(txt)) ativoId = "ga-mela";
+      else if (/coqueiros/i.test(txt)) ativoId = "coqueiros-bissau";
 
       esconderCamposTransporte(topo);
       renderPainel(topo);
@@ -11703,17 +11773,54 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   }
 
+  function agendarSincronizacao() {
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      sincronizar();
+    });
+  }
+
   document.addEventListener(
     "click",
-    () => {
-      setTimeout(sincronizar, 20);
-      setTimeout(sincronizar, 150);
-      setTimeout(sincronizar, 400);
+    (ev) => {
+      const target = ev.target instanceof Element ? ev.target : null;
+      const btn = target?.closest("button, input[type='submit']");
+      if (btn && !btn.closest("#rgbMenuRestauranteBox")) {
+        const modal = btn.closest("[id$='Modal'], [id*='modal' i], .modal, [role='dialog'], dialog");
+        const txt = modal ? modal.innerText || "" : "";
+        const label = (btn.innerText || btn.value || btn.textContent || "").trim();
+        if (modal && RE_RESTAURANTE.test(txt) && /confirmar\s*&\s*pagar|confirmar\s+(aluguer|di[áa]ria)/i.test(label)) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          esconderCamposTransporte(modal);
+          renderPainel(modal);
+          return;
+        }
+      }
+      setTimeout(sincronizar, 30);
+      setTimeout(sincronizar, 180);
+      setTimeout(sincronizar, 450);
     },
     true
   );
 
-  const obs = new MutationObserver(() => requestAnimationFrame(sincronizar));
+  document.addEventListener(
+    "submit",
+    (ev) => {
+      const form = ev.target instanceof Element ? ev.target : null;
+      const modal = form?.closest("[id$='Modal'], [id*='modal' i], .modal, [role='dialog'], dialog");
+      if (modal && RE_RESTAURANTE.test(modal.innerText || "")) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        esconderCamposTransporte(modal);
+        renderPainel(modal);
+      }
+    },
+    true
+  );
+
+  const obs = new MutationObserver(agendarSincronizacao);
   const iniciar = () => {
     sincronizar();
     obs.observe(document.body, {
