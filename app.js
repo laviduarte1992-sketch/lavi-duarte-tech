@@ -11452,49 +11452,51 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_MODULOS_ISOLADOS_V3__) return;
-  window.__ROTAGB_MODULOS_ISOLADOS_V3__ = true;
+  if (window.__ROTAGB_ISOLAMENTO_GLOBAL_V5__) return;
+  window.__ROTAGB_ISOLAMENTO_GLOBAL_V5__ = true;
 
-  const MODULOS = {
+  const REGRAS_POR_MODULO = {
     taxi: {
-      reModal: /taxiModal|táxi oficial|corridas urbanas/i,
-      bloquear: ["toca", "voos", "restaurantes", "mercado"]
+      detectar: /taximodal|táxi oficial|corridas urbanas/i,
+      bloquear: ["aluguer", "toca", "voos", "restaurantes", "mercado"]
     },
     aluguer: {
-      reModal: /aluguerModal|aluguer de viaturas/i,
-      bloquear: ["toca", "voos", "restaurantes", "mercado", "destinoViagem"]
+      detectar: /aluguermodal|aluguer de viaturas/i,
+      bloquear: ["taxi", "toca", "voos", "restaurantes", "mercado", "destinoViagem"]
     },
     toca: {
-      reModal: /tocaModal|toca-toca linha/i,
-      bloquear: ["voos", "restaurantes", "mercado", "destinoViagem"]
+      detectar: /tocamodal|toca-toca linha|terminal tub/i,
+      bloquear: ["taxi", "aluguer", "voos", "restaurantes", "mercado", "destinoViagem"]
     },
     voos: {
-      reModal: /voosModal|voos internacionais/i,
-      bloquear: ["toca", "restaurantes", "mercado", "destinoViagem"]
+      detectar: /voosmodal|voos internacionais|pesquisa de voos/i,
+      bloquear: ["taxi", "aluguer", "toca", "restaurantes", "mercado", "destinoViagem"]
     },
     restaurantes: {
-      reModal: /restauran|padeira africana|galinha cafriela|pratos locais/i,
-      bloquear: ["toca", "voos", "mercado", "destinoViagem"]
+      detectar: /restauran|padeira africana|galinha cafriela|pratos locais/i,
+      bloquear: ["taxi", "aluguer", "toca", "voos", "mercado", "destinoViagem"]
     },
     mercado: {
-      reModal: /mercado|cabaz|banca|hortícolas/i,
-      bloquear: ["toca", "voos", "restaurantes", "destinoViagem"]
+      detectar: /mercado|cabaz|banca|hortícolas/i,
+      bloquear: ["taxi", "aluguer", "toca", "voos", "restaurantes", "destinoViagem"]
     },
     viagem: {
-      reModal: /pedirViagem|escolher viagem/i,
-      bloquear: ["toca", "voos", "restaurantes", "mercado"]
+      detectar: /pedirviagem|escolher viagem/i,
+      bloquear: ["aluguer", "toca", "voos", "restaurantes", "mercado"]
     }
   };
 
-  const PADROES_BLOQUEIO = {
+  const PADROES = {
+    taxi: /confirmar diária|15\.000 xof|corridas urbanas/i,
+    aluguer: /aluguer de viaturas|reservar viatura por dia/i,
     toca: /tipo de serviço de toca-toca|aluguer diário.*35\s*000|finalidade.*funeral|terminal tub/i,
     voos: /pesquisa de voos|explorar outras datas de partida|royal air maroc.*at 578/i,
     restaurantes: /a padeira africana|galinha cafriela/i,
     mercado: /cabaz familiar|banca frescos/i,
-    destinoViagem: /escolher destino da viagem|aeroporto osvaldo vieira.*xof|mercado de bandim.*xof/i
+    destinoViagem: /escolher destino da viagem|1 dia \(24h\)|aeroporto osvaldo vieira.*xof|mercado de bandim.*xof/i
   };
 
-  let emLimpeza = false;
+  let emExecucao = false;
 
   function estaVisivel(el) {
     if (!el) return false;
@@ -11502,95 +11504,90 @@ function criarElementoImagemFarmacia(farmacia) {
     return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
   }
 
-  function detectarModulo(modal) {
+  function identificarModulo(modal) {
     const chave = [
       modal.id || "",
       modal.getAttribute("aria-label") || "",
-      (modal.innerText || modal.textContent || "").slice(0, 240)
+      (modal.innerText || modal.textContent || "").slice(0, 260)
     ].join(" ");
 
-    // Prioridade para Restaurantes / Mercado antes de regras genéricas
-    if (MODULOS.restaurantes.reModal.test(chave)) return "restaurantes";
-    if (MODULOS.mercado.reModal.test(chave)) return "mercado";
-    if (MODULOS.voos.reModal.test(chave)) return "voos";
-    if (MODULOS.toca.reModal.test(chave)) return "toca";
-    if (MODULOS.aluguer.reModal.test(chave)) return "aluguer";
-    if (MODULOS.taxi.reModal.test(chave)) return "taxi";
-    if (MODULOS.viagem.reModal.test(chave)) return "viagem";
+    // Ordem específica primeiro para não confundir com modais genéricos
+    const ordem = ["restaurantes", "mercado", "voos", "toca", "aluguer", "taxi", "viagem"];
+    for (const key of ordem) {
+      if (REGRAS_POR_MODULO[key].detectar.test(chave)) return key;
+    }
     return null;
   }
 
-  function limparBloqueados(modal, moduloKey) {
-    const cfg = MODULOS[moduloKey];
-    if (!modal || !cfg) return;
+  function limparForaDoModulo(modal, moduloKey) {
+    const regra = REGRAS_POR_MODULO[moduloKey];
+    if (!modal || !regra) return;
 
-    // Remove/esconde painéis injetados de outros módulos
-    modal.querySelectorAll("[data-rgb-modulo]").forEach((el) => {
-      if (el.dataset.rgbModulo !== moduloKey) {
-        el.style.setProperty("display", "none", "important");
-      }
-    });
-
-    if (moduloKey !== "voos") {
-      modal.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
-        el.style.setProperty("display", "none", "important");
+    // 1. Oculta painéis injetados que não pertençam ao módulo ativo
+    modal
+      .querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida, [data-rgb-modulo]")
+      .forEach((el) => {
+        const dono = el.dataset?.rgbModulo;
+        const eVoos = el.id === "rgb-voos-painel-completo" || el.id === "rgbVooQrSaida";
+        if ((eVoos && moduloKey !== "voos") || (dono && dono !== moduloKey)) {
+          el.style.setProperty("display", "none", "important");
+        }
       });
-    }
 
-    cfg.bloquear.forEach((chaveBloqueio) => {
-      const re = PADROES_BLOQUEIO[chaveBloqueio];
+    // 2. Oculta blocos/botões de outros módulos dentro do modal aberto
+    const candidatos = Array.from(modal.querySelectorAll("div, section, fieldset, button, label, select"));
+    regra.bloquear.forEach((alvoKey) => {
+      const re = PADROES[alvoKey];
       if (!re) return;
-      modal.querySelectorAll("div, section, fieldset, .form-group, .campo").forEach((bloco) => {
-        if (bloco === modal || bloco.querySelectorAll("button").length > 1) return;
-        const txt = (bloco.innerText || bloco.textContent || "").trim();
-        if (txt.length > 0 && txt.length < 480 && re.test(txt)) {
-          bloco.style.setProperty("display", "none", "important");
+
+      candidatos.forEach((el) => {
+        if (el === modal) return;
+        const txt = (el.innerText || el.textContent || "").trim();
+        if (!txt || txt.length > 380 || !re.test(txt)) return;
+
+        // Nunca esconde o botão principal do próprio fluxo
+        if (/^confirmar & pagar$/i.test(txt) || /^cancelar$/i.test(txt) || /^fechar$/i.test(txt)) return;
+
+        const alvo =
+          el.tagName === "BUTTON"
+            ? el
+            : el.querySelectorAll("button").length <= 1
+              ? el
+              : null;
+
+        if (alvo && alvo !== modal) {
+          alvo.style.setProperty("display", "none", "important");
+          alvo.dataset.rgbIsolado = alvoKey;
         }
       });
     });
   }
 
-  function sincronizarModais() {
-    if (emLimpeza) return;
-    emLimpeza = true;
+  function sincronizar() {
+    if (emExecucao) return;
+    emExecucao = true;
     try {
       const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']"));
       const visiveis = modais.filter(estaVisivel);
       const topo = visiveis[visiveis.length - 1];
       if (!topo) return;
 
-      // Fecha/oculta modais antigos que ficaram abertos por baixo
-      visiveis.slice(0, -1).forEach((m) => {
-        m.style.setProperty("display", "none", "important");
-      });
+      // Garante que apenas o modal de topo fica aberto
+      visiveis.slice(0, -1).forEach((m) => m.style.setProperty("display", "none", "important"));
 
-      const moduloKey = detectarModulo(topo);
+      const moduloKey = identificarModulo(topo);
       if (moduloKey) {
         topo.dataset.rgbModuloAtivo = moduloKey;
-        limparBloqueados(topo, moduloKey);
+        limparForaDoModulo(topo, moduloKey);
       }
     } finally {
-      emLimpeza = false;
+      emExecucao = false;
     }
   }
 
-  window.ROTAGB_abrirModuloIsolado = function (modalId, moduloKey) {
-    document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']").forEach((m) => {
-      if (m.id !== modalId) m.style.setProperty("display", "none", "important");
-    });
-    const modal = document.getElementById(modalId);
-    if (!modal) return;
-    modal.style.setProperty("display", "block", "important");
-    if (moduloKey && MODULOS[moduloKey]) {
-      modal.dataset.rgbModuloAtivo = moduloKey;
-      limparBloqueados(modal, moduloKey);
-    }
-    sincronizarModais();
-  };
-
   function iniciar() {
-    sincronizarModais();
-    const obs = new MutationObserver(() => requestAnimationFrame(sincronizarModais));
+    sincronizar();
+    const obs = new MutationObserver(() => requestAnimationFrame(sincronizar));
     obs.observe(document.body, {
       attributes: true,
       childList: true,
