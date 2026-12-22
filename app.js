@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V4__) return;
-  window.__ROTAGB_RESTAURANTES_V4__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V5__) return;
+  window.__ROTAGB_RESTAURANTES_V5__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
@@ -11462,7 +11462,9 @@ function criarElementoImagemFarmacia(farmacia) {
     {
       id: "no-kau",
       nome: "Nô Kau",
+      subtitulo: "Grelhados, Pizzas e Cozinha Internacional",
       tel: "+245 957 616 701",
+      foto: "/assets/restaurantes/no-kau.jpg",
       itens: [
         { id: "nk1", nome: "Bife Nô Kau", desc: "Batata frita, salada e molho verde", preco: 9000 },
         { id: "nk2", nome: "Cordon Bleu", desc: "Arroz, batata frita e salada", preco: 10000 },
@@ -11473,7 +11475,9 @@ function criarElementoImagemFarmacia(farmacia) {
     {
       id: "padeira-africana",
       nome: "A Padeira Africana",
+      subtitulo: "Galinha Cafriela e Pratos Locais",
       tel: "+245 966 131 393",
+      foto: "/assets/restaurantes/padeira-africana.jpg",
       itens: [
         { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita (estimado)", preco: 4500 },
         { id: "pa2", nome: "Meia Galinha Cafriela", desc: "Porção individual (estimado)", preco: 2500 },
@@ -11484,7 +11488,9 @@ function criarElementoImagemFarmacia(farmacia) {
     {
       id: "o-bistro",
       nome: "O Bistro",
+      subtitulo: "Massas, Pizzas e Esplanada em Bissau",
       tel: "+245 955 389 520",
+      foto: "/assets/restaurantes/o-bistro.jpg",
       itens: [
         { id: "ob1", nome: "Massas / Pizzas da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
         { id: "ob2", nome: "Prato Europeu do Dia", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 }
@@ -11493,7 +11499,9 @@ function criarElementoImagemFarmacia(farmacia) {
     {
       id: "papa-loca",
       nome: "Restaurante Papa Loca",
+      subtitulo: "Carnes, Grelhados e Pizzas",
       tel: "+245 955 382 004",
+      foto: "/assets/restaurantes/papa-loca.jpg",
       itens: [
         { id: "pl1", nome: "Bife / Grelhados da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7500 },
         { id: "pl2", nome: "Pizza da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 5500 }
@@ -11502,7 +11510,9 @@ function criarElementoImagemFarmacia(farmacia) {
     {
       id: "ga-mela",
       nome: "Gã Mela",
+      subtitulo: "Cozinha de Referência em Bissau",
       tel: "+245 956 601 817",
+      foto: "/assets/restaurantes/ga-mela.jpg",
       itens: [
         { id: "gm1", nome: "Prato da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 },
         { id: "gm2", nome: "Acompanhamento + Bebida", desc: "Confirmar disponibilidade diária (estimado)", preco: 2000 }
@@ -11511,7 +11521,9 @@ function criarElementoImagemFarmacia(farmacia) {
     {
       id: "coqueiros-bissau",
       nome: "Coqueiros Bissau",
+      subtitulo: "Bar, Esplanada e Pratos Tradicionais",
       tel: "+245 966 202 174",
+      foto: "/assets/restaurantes/coqueiros-bissau.jpg",
       itens: [
         { id: "cq1", nome: "Prato Tradicional / Grelhado", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
         { id: "cq2", nome: "Petisco / Bebida Fresca", desc: "Confirmar disponibilidade diária (estimado)", preco: 1500 }
@@ -11520,6 +11532,9 @@ function criarElementoImagemFarmacia(farmacia) {
   ];
 
   let ativoId = "padeira-africana";
+  let bloqueioAutoAte = 0;
+  let fotoFallbackOriginal = "";
+  let ultimoModalAberto = null;
   const qtds = new Map();
   let emExecucao = false;
   let rafId = null;
@@ -11590,6 +11605,36 @@ function criarElementoImagemFarmacia(farmacia) {
     });
   }
 
+  function atualizarCabecalhoOriginal(modal, rest) {
+    const img = modal.querySelector("img:not([data-rgb-rest-img])");
+    if (img) {
+      if (!fotoFallbackOriginal && img.getAttribute("src")) {
+        fotoFallbackOriginal = img.getAttribute("src");
+      }
+      img.onerror = () => {
+        if (fotoFallbackOriginal && img.src !== fotoFallbackOriginal) {
+          img.src = fotoFallbackOriginal;
+        }
+      };
+      if (rest.foto && img.getAttribute("src") !== rest.foto) {
+        img.src = rest.foto;
+      }
+      img.alt = `${rest.nome} — ${rest.subtitulo}`;
+    }
+
+    // Atualiza o cabeçalho legível de "A Padeira Africana — ..." se existir fora do nosso painel
+    modal.querySelectorAll("h1, h2, h3, h4, p, div, a").forEach((el) => {
+      if (el.closest("#rgbMenuRestauranteBox") || el.querySelector("#rgbMenuRestauranteBox")) return;
+      if (el.children.length > 0) return;
+      const t = (el.textContent || "").trim();
+      if (/^A Padeira Africana\s*[—-]/i.test(t)) {
+        el.textContent = `${rest.nome} — ${rest.subtitulo}`;
+      } else if (/^\+245\s*966\s*131\s*393$/i.test(t)) {
+        el.textContent = rest.tel;
+      }
+    });
+  }
+
   function acharAlvoInsercao(modal) {
     const img = modal.querySelector("img");
     if (img && img.parentElement && img.parentElement !== modal) {
@@ -11617,6 +11662,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
     const texto = [
       `ROTA GB · ${rest.nome}`,
+      `Tel Restaurante: ${rest.tel}`,
       `Tel Cliente: ${telCliente}`,
       ...linhas,
       `Entrega (Mototáxi): ${formatXOF(entrega)}`,
@@ -11653,33 +11699,37 @@ function criarElementoImagemFarmacia(farmacia) {
     }
 
     const rest = RESTAURANTES.find((r) => r.id === ativoId) || RESTAURANTES[0];
+    atualizarCabecalhoOriginal(modal, rest);
+
     const comida = rest.itens.reduce((acc, it) => acc + (qtds.get(it.id) || 0) * it.preco, 0);
     const entrega = comida > 0 ? TAXA_MOTOTAXI : 0;
     const total = comida + entrega;
 
     box.innerHTML = `
       <div style="font-size:11px;font-weight:800;color:#005792;letter-spacing:.4px;margin-bottom:6px;">
-        ROTA GB · RESTAURANTES EM BISSAU (6)
+        ROTA GB · ESCOLHE O RESTAURANTE (6)
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;">
         ${RESTAURANTES.map((r) => {
           const ativo = r.id === rest.id;
           return `
-            <button type="button" data-rest-id="${r.id}" style="padding:6px 10px;border-radius:999px;border:1px solid ${
+            <button type="button" data-rest-id="${r.id}" style="padding:8px;border-radius:10px;border:1.5px solid ${
               ativo ? "#005792" : "#cbd5e1"
             };background:${ativo ? "#005792" : "#fff"};color:${
               ativo ? "#fde047" : "#0f172a"
-            };font-size:11px;font-weight:800;cursor:pointer;">
-              ${r.nome}
+            };font-size:11px;font-weight:800;cursor:pointer;text-align:left;">
+              <div>${r.nome}</div>
+              <div style="font-size:9px;opacity:.85;font-weight:600;">${r.tel}</div>
             </button>`;
         }).join("")}
       </div>
 
-      <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:2px;">
-        Menu — ${rest.nome}
-      </div>
-      <div style="font-size:11px;color:#0284c7;font-weight:700;margin-bottom:8px;">
-        Tel: ${rest.tel}
+      <div style="border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;">
+        <img data-rgb-rest-img="1" src="${rest.foto}" alt="${rest.nome}" style="width:100%;height:125px;object-fit:cover;display:block;" onerror="this.style.display='none';" />
+        <div style="padding:8px 10px;">
+          <div style="font-size:13px;font-weight:900;color:#0f172a;">Menu — ${rest.nome}</div>
+          <div style="font-size:11px;color:#64748b;">${rest.subtitulo} · Tel: <span style="color:#0284c7;font-weight:700;">${rest.tel}</span></div>
+        </div>
       </div>
 
       ${rest.itens
@@ -11712,7 +11762,7 @@ function criarElementoImagemFarmacia(farmacia) {
       <div id="rgbRestAviso" style="font-size:11px;color:#b91c1c;font-weight:700;margin-top:6px;min-height:14px;"></div>
 
       <button type="button" id="rgbPedirRestWhats" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">
-        Pedir no WhatsApp
+        Pedir no WhatsApp · ${rest.nome}
       </button>
       <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;margin-top:8px;">
         POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
@@ -11722,6 +11772,7 @@ function criarElementoImagemFarmacia(farmacia) {
     box.querySelectorAll("[data-rest-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         ativoId = btn.dataset.restId || RESTAURANTES[0].id;
+        bloqueioAutoAte = Date.now() + 8000;
         renderPainel(modal);
       });
     });
@@ -11730,6 +11781,7 @@ function criarElementoImagemFarmacia(farmacia) {
       btn.addEventListener("click", () => {
         const id = btn.dataset.mais;
         qtds.set(id, (qtds.get(id) || 0) + 1);
+        bloqueioAutoAte = Date.now() + 8000;
         renderPainel(modal);
       });
     });
@@ -11739,6 +11791,7 @@ function criarElementoImagemFarmacia(farmacia) {
         const id = btn.dataset.menos;
         const atual = qtds.get(id) || 0;
         if (atual > 0) qtds.set(id, atual - 1);
+        bloqueioAutoAte = Date.now() + 8000;
         renderPainel(modal);
       });
     });
@@ -11759,12 +11812,17 @@ function criarElementoImagemFarmacia(farmacia) {
       const txt = topo.innerText || topo.textContent || "";
       if (!RE_RESTAURANTE.test(txt)) return;
 
-      if (/padeira africana/i.test(txt)) ativoId = "padeira-africana";
-      else if (/n[ôo] kau/i.test(txt)) ativoId = "no-kau";
-      else if (/o bistro/i.test(txt)) ativoId = "o-bistro";
-      else if (/papa loca/i.test(txt)) ativoId = "papa-loca";
-      else if (/g[ãa] mela/i.test(txt)) ativoId = "ga-mela";
-      else if (/coqueiros/i.test(txt)) ativoId = "coqueiros-bissau";
+      if (topo !== ultimoModalAberto) {
+        ultimoModalAberto = topo;
+        if (Date.now() > bloqueioAutoAte) {
+          if (/n[ôo] kau/i.test(txt)) ativoId = "no-kau";
+          else if (/o bistro/i.test(txt)) ativoId = "o-bistro";
+          else if (/papa loca/i.test(txt)) ativoId = "papa-loca";
+          else if (/g[ãa] mela/i.test(txt)) ativoId = "ga-mela";
+          else if (/coqueiros/i.test(txt)) ativoId = "coqueiros-bissau";
+          else ativoId = "padeira-africana";
+        }
+      }
 
       esconderCamposTransporte(topo);
       renderPainel(topo);
