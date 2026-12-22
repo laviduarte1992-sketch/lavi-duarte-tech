@@ -11452,14 +11452,79 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_ISOLAMENTO_V6__) return;
-  window.__ROTAGB_ISOLAMENTO_V6__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V2__) return;
+  window.__ROTAGB_RESTAURANTES_V2__ = true;
 
-  const RE_ENTREGA = /restauran|padeira africana|galinha cafriela|pratos locais|mercado|cabaz|banca|farmac|conveni/i;
-  const RE_TOCA_BLOCO = /tipo de servi[çc]o de toca-toca|aluguer di[áa]rio\s*\/\s*eventos|valor estimado:\s*35\s*000/i;
-  const RE_TAXI_BLOCO = /escolher destino da viagem|confirmar di[áa]ria/i;
+  const TAXA_MOTOTAXI = 1500;
+  const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
 
-  let agendamento = null;
+  const RESTAURANTES = [
+    {
+      id: "no-kau",
+      nome: "Nô Kau",
+      tel: "+245 957 616 701",
+      itens: [
+        { id: "nk1", nome: "Bife Nô Kau", desc: "Batata frita, salada e molho verde", preco: 9000 },
+        { id: "nk2", nome: "Cordon Bleu", desc: "Arroz, batata frita e salada", preco: 10000 },
+        { id: "nk3", nome: "Cafriela", desc: "Com batata frita e salada", preco: 7500 },
+        { id: "nk4", nome: "Pizza Média (Frango / Atum)", desc: "Forno / take-away", preco: 5000 }
+      ]
+    },
+    {
+      id: "padeira-africana",
+      nome: "A Padeira Africana",
+      tel: "+245 966 131 393",
+      itens: [
+        { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita (estimado)", preco: 4500 },
+        { id: "pa2", nome: "Meia Galinha Cafriela", desc: "Porção individual (estimado)", preco: 2500 },
+        { id: "pa3", nome: "Peixe Grelhado do Dia", desc: "Com arroz e salada (estimado)", preco: 4000 },
+        { id: "pa4", nome: "Sumo Natural / Refrigerante", desc: "330ml bem gelado (estimado)", preco: 750 }
+      ]
+    },
+    {
+      id: "o-bistro",
+      nome: "O Bistro",
+      tel: "+245 955 389 520",
+      itens: [
+        { id: "ob1", nome: "Massas / Pizzas da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
+        { id: "ob2", nome: "Prato Europeu do Dia", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 }
+      ]
+    },
+    {
+      id: "papa-loca",
+      nome: "Restaurante Papa Loca",
+      tel: "+245 955 382 004",
+      itens: [
+        { id: "pl1", nome: "Bife / Grelhados da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7500 },
+        { id: "pl2", nome: "Pizza da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 5500 }
+      ]
+    },
+    {
+      id: "ga-mela",
+      nome: "Gã Mela",
+      tel: "+245 956 601 817",
+      itens: [
+        { id: "gm1", nome: "Prato da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 },
+        { id: "gm2", nome: "Acompanhamento + Bebida", desc: "Confirmar disponibilidade diária (estimado)", preco: 2000 }
+      ]
+    },
+    {
+      id: "coqueiros-bissau",
+      nome: "Coqueiros Bissau",
+      tel: "+245 966 202 174",
+      itens: [
+        { id: "cq1", nome: "Prato Tradicional / Grelhado", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
+        { id: "cq2", nome: "Petisco / Bebida Fresca", desc: "Confirmar disponibilidade diária (estimado)", preco: 1500 }
+      ]
+    }
+  ];
+
+  let ativoId = "padeira-africana";
+  const qtds = new Map();
+  let emExecucao = false;
+
+  const RE_RESTAURANTE = /restaurantes principais em bissau|padeira africana|galinha cafriela|pratos locais|n[ôo] kau|o bistro|papa loca|g[ãa] mela|coqueiros bissau/i;
+  const RE_INTRUSO = /escolher destino da viagem|confirmar aluguer|confirmar di[áa]ria|1 dia em bissau|1 dia \(24h\)|tipo de servi[çc]o de toca-toca|aluguer di[áa]rio|finalidade.*funeral|destino:\s*aeroporto/i;
 
   function visivel(el) {
     if (!el) return false;
@@ -11467,73 +11532,158 @@ function criarElementoImagemFarmacia(farmacia) {
     return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
   }
 
-  function eModalEntrega(modal) {
-    const chave = [
-      modal.id || "",
-      modal.getAttribute("aria-label") || "",
-      (modal.innerText || modal.textContent || "").slice(0, 320)
-    ].join(" ");
-    return RE_ENTREGA.test(chave);
-  }
-
-  function purgarEmEntrega(modal) {
-    if (!modal || !eModalEntrega(modal)) return;
-
-    // 1. Remove blocos de Toca-toca e Táxi/Diária que tenham sido anexados ao modal de entrega
-    const candidatos = Array.from(modal.querySelectorAll("div, section, fieldset, form > div"));
-    for (let i = candidatos.length - 1; i >= 0; i--) {
-      const el = candidatos[i];
-      if (el === modal || el.contains(modal)) continue;
+  function limparIntrusos(modal) {
+    modal.querySelectorAll("div, section, fieldset, button, label, p").forEach((el) => {
+      if (el === modal || el.id === "rgbMenuRestauranteBox" || el.closest("#rgbMenuRestauranteBox")) return;
       const txt = (el.innerText || el.textContent || "").trim();
-      if (!txt || txt.length > 600) continue;
-      if (RE_TOCA_BLOCO.test(txt) || RE_TAXI_BLOCO.test(txt)) {
-        // Garante que não apaga o cartão inteiro do restaurante
-        if (/a padeira africana/i.test(txt) && el.querySelector("img")) continue;
-        el.remove();
+      if (!txt || txt.length > 420) return;
+      if (RE_INTRUSO.test(txt)) {
+        if (el.tagName === "BUTTON" || el.querySelectorAll("button").length <= 1) {
+          el.remove();
+        }
       }
-    }
-
-    // 2. Remove botões soltos de "Confirmar Diária"
-    modal.querySelectorAll("button").forEach((btn) => {
-      if (/confirmar di[áa]ria/i.test((btn.textContent || "").trim())) btn.remove();
+    });
+    modal.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
+      el.style.setProperty("display", "none", "important");
     });
   }
 
-  function executar() {
-    agendamento = null;
-    const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']")).filter(visivel);
-    const topo = modais[modais.length - 1];
-    if (!topo) return;
+  function renderPainel(modal) {
+    let box = modal.querySelector("#rgbMenuRestauranteBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "rgbMenuRestauranteBox";
+      box.style.cssText =
+        "margin:12px 0;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;";
+      modal.appendChild(box);
+    }
 
-    modais.slice(0, -1).forEach((m) => m.style.setProperty("display", "none", "important"));
-    purgarEmEntrega(topo);
+    const rest = RESTAURANTES.find((r) => r.id === ativoId) || RESTAURANTES[0];
+    const comida = rest.itens.reduce((acc, it) => acc + (qtds.get(it.id) || 0) * it.preco, 0);
+    const entrega = comida > 0 ? TAXA_MOTOTAXI : 0;
+    const total = comida + entrega;
+
+    box.innerHTML = `
+      <div style="font-size:11px;font-weight:800;color:#005792;letter-spacing:.4px;margin-bottom:6px;">
+        ROTA GB · RESTAURANTES EM BISSAU
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        ${RESTAURANTES.map(
+          (r) => `
+          <button type="button" data-rest-id="${r.id}" style="padding:6px 10px;border-radius:999px;border:1px solid ${
+            r.id === rest.id ? "#005792" : "#cbd5e1"
+          };background:${r.id === rest.id ? "#005792" : "#fff"};color:${
+            r.id === rest.id ? "#fde047" : "#0f172a"
+          };font-size:11px;font-weight:800;cursor:pointer;">
+            ${r.nome}
+          </button>`
+        ).join("")}
+      </div>
+
+      <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:2px;">
+        Menu — ${rest.nome}
+      </div>
+      <div style="font-size:11px;color:#0284c7;font-weight:700;margin-bottom:8px;">
+        Tel: ${rest.tel}
+      </div>
+
+      ${rest.itens
+        .map((it) => {
+          const q = qtds.get(it.id) || 0;
+          return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;">
+            <div>
+              <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
+              <div style="font-size:11px;color:#64748b;">${it.desc}</div>
+              <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${it.preco.toLocaleString("pt-PT")} XOF</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" data-menos="${it.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
+              <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
+              <button type="button" data-mais="${it.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
+            </div>
+          </div>`;
+        })
+        .join("")}
+
+      <div style="margin-top:10px;font-size:12px;color:#334155;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Comida:</span><b>${comida.toLocaleString("pt-PT")} XOF</b></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Entrega (Mototáxi):</span><b>${entrega.toLocaleString("pt-PT")} XOF</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#0f172a;border-top:1px dashed #cbd5e1;padding-top:6px;">
+          <span>Total a Pagar:</span><span>${total.toLocaleString("pt-PT")} XOF</span>
+        </div>
+      </div>
+
+      <button type="button" id="rgbPedirRestWhats" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">
+        Pedir no WhatsApp
+      </button>
+      <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;margin-top:8px;">
+        POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
+      </div>
+    `;
+
+    box.querySelectorAll("[data-rest-id]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        ativoId = btn.dataset.restId;
+        renderPainel(modal);
+      })
+    );
+
+    box.querySelectorAll("[data-mais]").forEach((b) =>
+      b.addEventListener("click", () => {
+        qtds.set(b.dataset.mais, (qtds.get(b.dataset.mais) || 0) + 1);
+        renderPainel(modal);
+      })
+    );
+
+    box.querySelectorAll("[data-menos]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const atual = qtds.get(b.dataset.menos) || 0;
+        if (atual > 0) qtds.set(b.dataset.menos, atual - 1);
+        renderPainel(modal);
+      })
+    );
+
+    box.querySelector("#rgbPedirRestWhats")?.addEventListener("click", () => {
+      const linhas = rest.itens
+        .filter((it) => (qtds.get(it.id) || 0) > 0)
+        .map((it) => `- ${qtds.get(it.id)}x ${it.nome} (${(qtds.get(it.id) * it.preco).toLocaleString("pt-PT")} XOF)`);
+      if (!linhas.length) return;
+      const telCliente = (modal.querySelector('input[placeholder*="telefone" i]')?.value || "").trim() || "N/D";
+      const msg = encodeURIComponent(
+        `ROTA GB · ${rest.nome}\nTel Cliente: ${telCliente}\n${linhas.join("\n")}\nEntrega (Mototáxi): ${entrega.toLocaleString("pt-PT")} XOF\nTotal: ${total.toLocaleString("pt-PT")} XOF`
+      );
+      window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${msg}`, "_blank", "noopener");
+    });
   }
 
-  function marcarExecucao() {
-    if (agendamento) return;
-    agendamento = requestAnimationFrame(executar);
+  function sincronizar() {
+    if (emExecucao) return;
+    emExecucao = true;
+    try {
+      const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']")).filter(visivel);
+      const topo = modais[modais.length - 1];
+      if (!topo) return;
+
+      const txt = topo.innerText || topo.textContent || "";
+      if (!RE_RESTAURANTE.test(txt)) return;
+
+      limparIntrusos(topo);
+      renderPainel(topo);
+    } finally {
+      emExecucao = false;
+    }
   }
 
-  // Intercepta aberturas comuns de modal no app.js, se existirem
-  const origOpen = window.abrirModal;
-  if (typeof origOpen === "function") {
-    window.abrirModal = function (...args) {
-      const res = origOpen.apply(this, args);
-      setTimeout(executar, 0);
-      setTimeout(executar, 80);
-      return res;
-    };
-  }
-
-  document.addEventListener("click", () => {
-    setTimeout(executar, 30);
-    setTimeout(executar, 180);
-  }, true);
-
-  const obs = new MutationObserver(marcarExecucao);
+  const obs = new MutationObserver(() => requestAnimationFrame(sincronizar));
   const iniciar = () => {
-    executar();
-    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "open"] });
+    sincronizar();
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class", "open"]
+    });
   };
 
   if (document.readyState === "loading") {
