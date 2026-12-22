@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V5__) return;
-  window.__ROTAGB_RESTAURANTES_V5__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V6__) return;
+  window.__ROTAGB_RESTAURANTES_V6__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
@@ -11533,45 +11533,43 @@ function criarElementoImagemFarmacia(farmacia) {
 
   let ativoId = "padeira-africana";
   let bloqueioAutoAte = 0;
-  let fotoFallbackOriginal = "";
-  let ultimoModalAberto = null;
-  const qtds = new Map();
+  let ultimoModal = null;
+  let ultimoRenderAssinatura = "";
   let emExecucao = false;
-  let rafId = null;
+  let timerSync = null;
+  const fotosFalhadas = new Set();
 
   const RE_RESTAURANTE =
     /restaurantes principais em bissau|padeira africana|galinha cafriela|pratos locais|n[ôo] kau|o bistro|papa loca|g[ãa] mela|coqueiros bissau/i;
 
-  function formatXOF(valor) {
-    return `${Number(valor || 0).toLocaleString("pt-PT")} XOF`;
+  function formatXOF(v) {
+    return `${Number(v || 0).toLocaleString("pt-PT")} XOF`;
   }
 
   function visivel(el) {
     if (!el || !(el instanceof Element)) return false;
     const st = getComputedStyle(el);
     if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 40 && rect.height > 40;
+    const r = el.getBoundingClientRect();
+    return r.width > 40 && r.height > 40;
   }
 
-  function encontrarModaisAtivos() {
+  function encontrarModalTopo() {
     const sel = "[id$='Modal'], [id*='modal' i], .modal, [role='dialog'], dialog";
-    return Array.from(document.querySelectorAll(sel)).filter((el) => {
+    const ativos = Array.from(document.querySelectorAll(sel)).filter((el) => {
       if (!visivel(el)) return false;
-      const txt = el.innerText || el.textContent || "";
-      return txt.trim().length > 0;
+      return (el.innerText || el.textContent || "").trim().length > 0;
     });
+    return ativos[ativos.length - 1] || null;
   }
 
-  function esconderCamposTransporte(modal) {
+  function esconderTransporte(modal) {
     modal.querySelectorAll("select").forEach((sel) => {
       if (sel.closest("#rgbMenuRestauranteBox")) return;
-      const txt = Array.from(sel.options || [])
-        .map((o) => o.textContent || "")
-        .join(" ");
-      if (/aeroporto osvaldo vieira|mercado de bandim|1 dia em bissau|1 dia \(24h\)/i.test(txt)) {
+      const opts = Array.from(sel.options || []).map((o) => o.textContent || "").join(" ");
+      if (/aeroporto osvaldo vieira|mercado de bandim|1 dia em bissau|1 dia \(24h\)/i.test(opts)) {
         const box = sel.closest("div, fieldset, .form-group, label") || sel;
-        if (box && box !== modal && !box.id?.startsWith("rgbMenu")) {
+        if (box && box !== modal && box.style.display !== "none") {
           box.style.setProperty("display", "none", "important");
         }
       }
@@ -11580,131 +11578,67 @@ function criarElementoImagemFarmacia(farmacia) {
     modal.querySelectorAll("button, input[type='submit']").forEach((btn) => {
       if (btn.closest("#rgbMenuRestauranteBox")) return;
       const t = (btn.innerText || btn.value || btn.textContent || "").trim();
-      if (/confirmar\s*&\s*pagar|confirmar\s+(aluguer|di[áa]ria)/i.test(t)) {
+      if (/confirmar\s*&\s*pagar|confirmar\s+(aluguer|di[áa]ria)/i.test(t) && btn.style.display !== "none") {
         btn.style.setProperty("display", "none", "important");
       }
     });
 
-    modal.querySelectorAll("div, section, fieldset").forEach((el) => {
-      if (
-        el === modal ||
-        el.id === "rgbMenuRestauranteBox" ||
-        el.closest("#rgbMenuRestauranteBox") ||
-        el.querySelector("#rgbMenuRestauranteBox")
-      ) {
-        return;
-      }
-      const t = (el.innerText || el.textContent || "").trim();
-      if (t.length > 0 && t.length < 450 && /tipo de servi[çc]o de toca-toca|escolher destino da viagem/i.test(t)) {
-        el.style.setProperty("display", "none", "important");
-      }
-    });
-
     modal.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
-      el.style.setProperty("display", "none", "important");
+      if (el.style.display !== "none") el.style.setProperty("display", "none", "important");
     });
   }
 
-  function atualizarCabecalhoOriginal(modal, rest) {
-    const img = modal.querySelector("img:not([data-rgb-rest-img])");
-    if (img) {
-      if (!fotoFallbackOriginal && img.getAttribute("src")) {
-        fotoFallbackOriginal = img.getAttribute("src");
-      }
-      img.onerror = () => {
-        if (fotoFallbackOriginal && img.src !== fotoFallbackOriginal) {
-          img.src = fotoFallbackOriginal;
-        }
-      };
-      if (rest.foto && img.getAttribute("src") !== rest.foto) {
-        img.src = rest.foto;
-      }
-      img.alt = `${rest.nome} — ${rest.subtitulo}`;
-    }
-
-    // Atualiza o cabeçalho legível de "A Padeira Africana — ..." se existir fora do nosso painel
-    modal.querySelectorAll("h1, h2, h3, h4, p, div, a").forEach((el) => {
-      if (el.closest("#rgbMenuRestauranteBox") || el.querySelector("#rgbMenuRestauranteBox")) return;
-      if (el.children.length > 0) return;
-      const t = (el.textContent || "").trim();
-      if (/^A Padeira Africana\s*[—-]/i.test(t)) {
-        el.textContent = `${rest.nome} — ${rest.subtitulo}`;
-      } else if (/^\+245\s*966\s*131\s*393$/i.test(t)) {
-        el.textContent = rest.tel;
-      }
-    });
-  }
-
-  function acharAlvoInsercao(modal) {
-    const img = modal.querySelector("img");
-    if (img && img.parentElement && img.parentElement !== modal) {
-      return img.parentElement;
-    }
-    return modal.firstElementChild || null;
-  }
-
-  function enviarWhatsApp(modal, rest, comida, entrega, total) {
-    const linhas = rest.itens
-      .filter((it) => (qtds.get(it.id) || 0) > 0)
-      .map((it) => {
-        const q = qtds.get(it.id) || 0;
-        return `- ${q}x ${it.nome} (${formatXOF(q * it.preco)})`;
-      });
-
-    if (!linhas.length) {
-      const aviso = modal.querySelector("#rgbRestAviso");
-      if (aviso) aviso.textContent = "Adiciona pelo menos 1 item antes de enviar no WhatsApp.";
-      return;
-    }
-
-    const telCliente =
-      (modal.querySelector("input[placeholder*='telefone' i], input[type='tel']")?.value || "").trim() || "N/D";
-
-    const texto = [
-      `ROTA GB · ${rest.nome}`,
-      `Tel Restaurante: ${rest.tel}`,
-      `Tel Cliente: ${telCliente}`,
-      ...linhas,
-      `Entrega (Mototáxi): ${formatXOF(entrega)}`,
-      `Total: ${formatXOF(total)}`
-    ].join("\n");
-
-    const url = `https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(texto)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-
-  function renderPainel(modal) {
+  function criarOuObterBox(modal) {
     let box = modal.querySelector("#rgbMenuRestauranteBox");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "rgbMenuRestauranteBox";
-      box.style.cssText = [
-        "margin:10px 0 14px",
-        "padding:12px",
-        "border:1.5px solid #0284c7",
-        "border-radius:14px",
-        "background:#f8fafc",
-        "font-family:inherit",
-        "box-sizing:border-box",
-        "position:relative",
-        "z-index:5"
-      ].join(";");
+    if (box) return box;
+    box = document.createElement("div");
+    box.id = "rgbMenuRestauranteBox";
+    box.style.cssText =
+      "margin:10px 0 14px;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;position:relative;z-index:5;";
 
-      const alvo = acharAlvoInsercao(modal);
-      if (alvo && alvo.parentNode) {
-        alvo.parentNode.insertBefore(box, alvo.nextSibling);
-      } else {
-        modal.appendChild(box);
-      }
+    const img = modal.querySelector("img");
+    const alvo = img && img.parentElement && img.parentElement !== modal ? img.parentElement : modal.firstElementChild;
+    if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(box, alvo.nextSibling);
+    else modal.appendChild(box);
+    return box;
+  }
+
+  const qtds = new Map();
+
+  function atualizarCabecalhoSeguro(modal, rest) {
+    const img = modal.querySelector("img:not([data-rgb-rest-img])");
+    if (img && rest.foto && !fotosFalhadas.has(rest.foto) && img.getAttribute("src") !== rest.foto) {
+      img.dataset.rgbTentou = rest.foto;
+      img.addEventListener(
+        "error",
+        () => {
+          fotosFalhadas.add(rest.foto);
+        },
+        { once: true }
+      );
+      img.src = rest.foto;
     }
+  }
 
+  function renderRestaurante(modal, forcar) {
     const rest = RESTAURANTES.find((r) => r.id === ativoId) || RESTAURANTES[0];
-    atualizarCabecalhoOriginal(modal, rest);
+    const box = criarOuObterBox(modal);
 
-    const comida = rest.itens.reduce((acc, it) => acc + (qtds.get(it.id) || 0) * it.preco, 0);
+    const comida = rest.itens.reduce((s, it) => s + (qtds.get(it.id) || 0) * it.preco, 0);
     const entrega = comida > 0 ? TAXA_MOTOTAXI : 0;
     const total = comida + entrega;
+    const qSig = rest.itens.map((it) => `${it.id}:${qtds.get(it.id) || 0}`).join(",");
+    const assinatura = `${modal.id || "m"}|${rest.id}|${qSig}`;
 
+    if (!forcar && assinatura === ultimoRenderAssinatura && box.dataset.ready === "1") {
+      return;
+    }
+    ultimoRenderAssinatura = assinatura;
+    atualizarCabecalhoSeguro(modal, rest);
+
+    const mostrarFotoInterna = rest.foto && !fotosFalhadas.has(rest.foto);
+
+    box.dataset.ready = "1";
     box.innerHTML = `
       <div style="font-size:11px;font-weight:800;color:#005792;letter-spacing:.4px;margin-bottom:6px;">
         ROTA GB · ESCOLHE O RESTAURANTE (6)
@@ -11725,7 +11659,11 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
 
       <div style="border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;">
-        <img data-rgb-rest-img="1" src="${rest.foto}" alt="${rest.nome}" style="width:100%;height:125px;object-fit:cover;display:block;" onerror="this.style.display='none';" />
+        ${
+          mostrarFotoInterna
+            ? `<img data-rgb-rest-img="1" src="${rest.foto}" alt="${rest.nome}" style="width:100%;height:120px;object-fit:cover;display:block;" />`
+            : ""
+        }
         <div style="padding:8px 10px;">
           <div style="font-size:13px;font-weight:900;color:#0f172a;">Menu — ${rest.nome}</div>
           <div style="font-size:11px;color:#64748b;">${rest.subtitulo} · Tel: <span style="color:#0284c7;font-weight:700;">${rest.tel}</span></div>
@@ -11769,35 +11707,71 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
     `;
 
+    const imgInterna = box.querySelector("[data-rgb-rest-img='1']");
+    if (imgInterna) {
+      imgInterna.addEventListener(
+        "error",
+        () => {
+          fotosFalhadas.add(rest.foto);
+          imgInterna.remove();
+        },
+        { once: true }
+      );
+    }
+
     box.querySelectorAll("[data-rest-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         ativoId = btn.dataset.restId || RESTAURANTES[0].id;
-        bloqueioAutoAte = Date.now() + 8000;
-        renderPainel(modal);
+        bloqueioAutoAte = Date.now() + 30000;
+        renderRestaurante(modal, true);
       });
     });
 
     box.querySelectorAll("[data-mais]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const id = btn.dataset.mais;
         qtds.set(id, (qtds.get(id) || 0) + 1);
-        bloqueioAutoAte = Date.now() + 8000;
-        renderPainel(modal);
+        bloqueioAutoAte = Date.now() + 30000;
+        renderRestaurante(modal, true);
       });
     });
 
     box.querySelectorAll("[data-menos]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const id = btn.dataset.menos;
         const atual = qtds.get(id) || 0;
         if (atual > 0) qtds.set(id, atual - 1);
-        bloqueioAutoAte = Date.now() + 8000;
-        renderPainel(modal);
+        bloqueioAutoAte = Date.now() + 30000;
+        renderRestaurante(modal, true);
       });
     });
 
     box.querySelector("#rgbPedirRestWhats")?.addEventListener("click", () => {
-      enviarWhatsApp(modal, rest, comida, entrega, total);
+      const linhas = rest.itens
+        .filter((it) => (qtds.get(it.id) || 0) > 0)
+        .map((it) => `- ${qtds.get(it.id)}x ${it.nome} (${formatXOF((qtds.get(it.id) || 0) * it.preco)})`);
+      if (!linhas.length) {
+        const av = box.querySelector("#rgbRestAviso");
+        if (av) av.textContent = "Adiciona pelo menos 1 item antes de enviar no WhatsApp.";
+        return;
+      }
+      const telCliente =
+        (modal.querySelector("input[placeholder*='telefone' i], input[type='tel']")?.value || "").trim() || "N/D";
+      const texto = [
+        `ROTA GB · ${rest.nome}`,
+        `Tel Restaurante: ${rest.tel}`,
+        `Tel Cliente: ${telCliente}`,
+        ...linhas,
+        `Entrega (Mototáxi): ${formatXOF(entrega)}`,
+        `Total: ${formatXOF(total)}`
+      ].join("\n");
+      window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
     });
   }
 
@@ -11805,15 +11779,14 @@ function criarElementoImagemFarmacia(farmacia) {
     if (emExecucao) return;
     emExecucao = true;
     try {
-      const modais = encontrarModaisAtivos();
-      const topo = modais[modais.length - 1];
+      const topo = encontrarModalTopo();
       if (!topo) return;
-
       const txt = topo.innerText || topo.textContent || "";
       if (!RE_RESTAURANTE.test(txt)) return;
 
-      if (topo !== ultimoModalAberto) {
-        ultimoModalAberto = topo;
+      if (topo !== ultimoModal) {
+        ultimoModal = topo;
+        ultimoRenderAssinatura = "";
         if (Date.now() > bloqueioAutoAte) {
           if (/n[ôo] kau/i.test(txt)) ativoId = "no-kau";
           else if (/o bistro/i.test(txt)) ativoId = "o-bistro";
@@ -11824,61 +11797,49 @@ function criarElementoImagemFarmacia(farmacia) {
         }
       }
 
-      esconderCamposTransporte(topo);
-      renderPainel(topo);
+      esconderTransporte(topo);
+      renderRestaurante(topo, false);
     } finally {
       emExecucao = false;
     }
   }
 
-  function agendarSincronizacao() {
-    if (rafId !== null) return;
-    rafId = requestAnimationFrame(() => {
-      rafId = null;
-      sincronizar();
-    });
+  function agendar(delay = 120) {
+    clearTimeout(timerSync);
+    timerSync = setTimeout(sincronizar, delay);
   }
 
   document.addEventListener(
     "click",
     (ev) => {
-      const target = ev.target instanceof Element ? ev.target : null;
-      const btn = target?.closest("button, input[type='submit']");
-      if (btn && !btn.closest("#rgbMenuRestauranteBox")) {
+      const t = ev.target instanceof Element ? ev.target : null;
+      if (t?.closest("#rgbMenuRestauranteBox")) return;
+      const btn = t?.closest("button, input[type='submit']");
+      if (btn) {
         const modal = btn.closest("[id$='Modal'], [id*='modal' i], .modal, [role='dialog'], dialog");
-        const txt = modal ? modal.innerText || "" : "";
         const label = (btn.innerText || btn.value || btn.textContent || "").trim();
-        if (modal && RE_RESTAURANTE.test(txt) && /confirmar\s*&\s*pagar|confirmar\s+(aluguer|di[áa]ria)/i.test(label)) {
+        if (modal && RE_RESTAURANTE.test(modal.innerText || "") && /confirmar\s*&\s*pagar/i.test(label)) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
-          esconderCamposTransporte(modal);
-          renderPainel(modal);
+          esconderTransporte(modal);
+          renderRestaurante(modal, true);
           return;
         }
       }
-      setTimeout(sincronizar, 30);
-      setTimeout(sincronizar, 180);
-      setTimeout(sincronizar, 450);
+      agendar(160);
     },
     true
   );
 
-  document.addEventListener(
-    "submit",
-    (ev) => {
-      const form = ev.target instanceof Element ? ev.target : null;
-      const modal = form?.closest("[id$='Modal'], [id*='modal' i], .modal, [role='dialog'], dialog");
-      if (modal && RE_RESTAURANTE.test(modal.innerText || "")) {
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-        esconderCamposTransporte(modal);
-        renderPainel(modal);
-      }
-    },
-    true
-  );
+  const obs = new MutationObserver((mutations) => {
+    const sóNosso = mutations.every((m) => {
+      const target = m.target instanceof Element ? m.target : null;
+      return target && (target.id === "rgbMenuRestauranteBox" || target.closest("#rgbMenuRestauranteBox"));
+    });
+    if (sóNosso) return;
+    agendar(180);
+  });
 
-  const obs = new MutationObserver(agendarSincronizacao);
   const iniciar = () => {
     sincronizar();
     obs.observe(document.body, {
