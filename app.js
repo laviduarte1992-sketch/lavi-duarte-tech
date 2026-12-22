@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V2__) return;
-  window.__ROTAGB_RESTAURANTES_V2__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V3__) return;
+  window.__ROTAGB_RESTAURANTES_V3__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
@@ -11524,7 +11524,6 @@ function criarElementoImagemFarmacia(farmacia) {
   let emExecucao = false;
 
   const RE_RESTAURANTE = /restaurantes principais em bissau|padeira africana|galinha cafriela|pratos locais|n[ôo] kau|o bistro|papa loca|g[ãa] mela|coqueiros bissau/i;
-  const RE_INTRUSO = /escolher destino da viagem|confirmar aluguer|confirmar di[áa]ria|1 dia em bissau|1 dia \(24h\)|tipo de servi[çc]o de toca-toca|aluguer di[áa]rio|finalidade.*funeral|destino:\s*aeroporto/i;
 
   function visivel(el) {
     if (!el) return false;
@@ -11532,20 +11531,44 @@ function criarElementoImagemFarmacia(farmacia) {
     return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
   }
 
-  function limparIntrusos(modal) {
-    modal.querySelectorAll("div, section, fieldset, button, label, p").forEach((el) => {
-      if (el === modal || el.id === "rgbMenuRestauranteBox" || el.closest("#rgbMenuRestauranteBox")) return;
-      const txt = (el.innerText || el.textContent || "").trim();
-      if (!txt || txt.length > 420) return;
-      if (RE_INTRUSO.test(txt)) {
-        if (el.tagName === "BUTTON" || el.querySelectorAll("button").length <= 1) {
-          el.remove();
+  function esconderCamposTransporte(modal) {
+    // Esconde qualquer <select> de destino de viagem e o seu contentor mais próximo
+    modal.querySelectorAll("select").forEach((sel) => {
+      const txt = Array.from(sel.options || []).map((o) => o.textContent || "").join(" ");
+      if (/aeroporto osvaldo vieira|mercado de bandim|1 dia em bissau|1 dia \(24h\)/i.test(txt)) {
+        const box = sel.closest("div, fieldset, .form-group") || sel;
+        if (box && box !== modal && !box.id?.startsWith("rgbMenu")) {
+          box.style.setProperty("display", "none", "important");
         }
       }
     });
-    modal.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
-      el.style.setProperty("display", "none", "important");
+
+    // Esconde botões antigos de Confirmar & Pagar / Aluguer / Diária dentro do modal de restaurantes
+    modal.querySelectorAll("button").forEach((btn) => {
+      if (btn.closest("#rgbMenuRestauranteBox")) return;
+      const t = (btn.textContent || "").trim();
+      if (/confirmar\s*&\s*pagar|confirmar\s+(aluguer|di[áa]ria)/i.test(t)) {
+        btn.style.setProperty("display", "none", "important");
+      }
     });
+
+    // Esconde blocos de Toca-toca se existirem
+    modal.querySelectorAll("div, section, fieldset").forEach((el) => {
+      if (el === modal || el.id === "rgbMenuRestauranteBox" || el.closest("#rgbMenuRestauranteBox")) return;
+      if (el.querySelector("#rgbMenuRestauranteBox")) return;
+      const t = (el.innerText || el.textContent || "").trim();
+      if (t.length > 0 && t.length < 400 && /tipo de servi[çc]o de toca-toca|escolher destino da viagem/i.test(t)) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  function acharAlvoInsercao(modal) {
+    const img = modal.querySelector("img");
+    if (img && img.parentElement && img.parentElement !== modal) {
+      return img.parentElement;
+    }
+    return modal.firstElementChild || modal;
   }
 
   function renderPainel(modal) {
@@ -11554,8 +11577,13 @@ function criarElementoImagemFarmacia(farmacia) {
       box = document.createElement("div");
       box.id = "rgbMenuRestauranteBox";
       box.style.cssText =
-        "margin:12px 0;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;";
-      modal.appendChild(box);
+        "margin:10px 0 14px;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;";
+      const alvo = acharAlvoInsercao(modal);
+      if (alvo && alvo.parentNode) {
+        alvo.parentNode.insertBefore(box, alvo.nextSibling);
+      } else {
+        modal.appendChild(box);
+      }
     }
 
     const rest = RESTAURANTES.find((r) => r.id === ativoId) || RESTAURANTES[0];
@@ -11565,7 +11593,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
     box.innerHTML = `
       <div style="font-size:11px;font-weight:800;color:#005792;letter-spacing:.4px;margin-bottom:6px;">
-        ROTA GB · RESTAURANTES EM BISSAU
+        ROTA GB · RESTAURANTES EM BISSAU (6)
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
         ${RESTAURANTES.map(
@@ -11591,7 +11619,7 @@ function criarElementoImagemFarmacia(farmacia) {
         .map((it) => {
           const q = qtds.get(it.id) || 0;
           return `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e2e8f0;">
             <div>
               <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
               <div style="font-size:11px;color:#64748b;">${it.desc}</div>
@@ -11668,12 +11696,22 @@ function criarElementoImagemFarmacia(farmacia) {
       const txt = topo.innerText || topo.textContent || "";
       if (!RE_RESTAURANTE.test(txt)) return;
 
-      limparIntrusos(topo);
+      esconderCamposTransporte(topo);
       renderPainel(topo);
     } finally {
       emExecucao = false;
     }
   }
+
+  document.addEventListener(
+    "click",
+    () => {
+      setTimeout(sincronizar, 20);
+      setTimeout(sincronizar, 150);
+      setTimeout(sincronizar, 400);
+    },
+    true
+  );
 
   const obs = new MutationObserver(() => requestAnimationFrame(sincronizar));
   const iniciar = () => {
