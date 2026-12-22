@@ -10782,8 +10782,8 @@ function criarElementoImagemFarmacia(farmacia) {
   };
 })();
 ;(function () {
-  if (window.__ROTAGB_VOOS_COMPLETO_V5__) return;
-  window.__ROTAGB_VOOS_COMPLETO_V5__ = true;
+  if (window.__ROTAGB_VOOS_COMPLETO_V6__) return;
+  window.__ROTAGB_VOOS_COMPLETO_V6__ = true;
 
   const EMAIL_CONFIG = {
     endpoint: "",
@@ -10795,7 +10795,7 @@ function criarElementoImagemFarmacia(farmacia) {
   };
 
   const AEROPORTOS_VOOS = [
-    { code: "OXB", label: "OXB · Bissau — Osvaldo Vieira", base: 110000 },
+    { code: "OXB", label: "OXB · Bissau — Osvaldo Vieira", base: 269000 },
     { code: "LIS", label: "Lisboa (LIS) — TAP / EuroAtlantic", base: 295000 },
     { code: "OPO", label: "Porto (OPO)", base: 305000 },
     { code: "CMN", label: "Casablanca (CMN · Marrocos)", base: 185000 },
@@ -10822,6 +10822,124 @@ function criarElementoImagemFarmacia(farmacia) {
     return `${metodo} (${phoneDigits || "N/D"})`;
   }
 
+  function calcularBaseRota(origemCode, destinoCode) {
+    const o = AEROPORTOS_VOOS.find((a) => a.code === origemCode);
+    const d = AEROPORTOS_VOOS.find((a) => a.code === destinoCode);
+    if (!o || !d || o.code === d.code) return 0;
+    const par = [o.code, d.code].sort().join("-");
+    const tabela = {
+      "LIS-OXB": 286500,
+      "OPO-OXB": 302000,
+      "CMN-OXB": 185000,
+      "DSS-OXB": 105000,
+      "OXB-RAI": 120000,
+      "MAD-OXB": 290000,
+      "CDG-OXB": 315000,
+      "LHR-OXB": 325000
+    };
+    return tabela[par] || Math.round((o.base + d.base) * 0.52);
+  }
+
+  function fatorPorData(dataStr) {
+    if (!dataStr) return { mult: 1, etiqueta: "Tarifa padrão" };
+    const d = new Date(dataStr + "T12:00:00");
+    if (Number.isNaN(d.getTime())) return { mult: 1, etiqueta: "Tarifa padrão" };
+    const diaSemana = d.getDay();
+    const mes = d.getMonth() + 1;
+    const dia = d.getDate();
+    let mult = 1;
+    const tags = [];
+    if ((mes === 12 && dia >= 18) || (mes === 1 && dia <= 7) || mes === 7 || mes === 8) {
+      mult *= 1.06;
+      tags.push("Época alta");
+    }
+    if (diaSemana === 0 || diaSemana === 5 || diaSemana === 6) {
+      mult *= 1.05;
+      tags.push("Fim de semana");
+    } else if (diaSemana === 2 || diaSemana === 3) {
+      mult *= 0.82;
+      tags.push("Meio da semana");
+    }
+    return { mult, etiqueta: tags.length ? tags.join(" · ") : "Tarifa regular" };
+  }
+
+  function gerarOpcoesCompanhias(origCode, destCode, dataStr, modo, pax, classe, apenasDiretos) {
+    const base = calcularBaseRota(origCode, destCode);
+    const infoData = fatorPorData(dataStr);
+    const multModo = modo === "Só ida" ? 0.94 : 1.78;
+    const escalaHub = origCode === "OXB" ? "CMN" : "OXB";
+
+    const lista = [
+      {
+        id: "RAM",
+        companhia: "Royal Air Maroc · AT 578",
+        bagagem: "2× 23kg incluídas",
+        partidaHora: "04:20",
+        chegadaHora: "13:15",
+        duracao: "7h 55m",
+        tipoVoo: `1 escala (${escalaHub})`,
+        direto: false,
+        fatorCia: 0.94
+      },
+      {
+        id: "EURO",
+        companhia: "EuroAtlantic Airways · YU 308",
+        bagagem: "1× 23kg incluída",
+        partidaHora: "22:30",
+        chegadaHora: "04:05+1",
+        duracao: "4h 35m",
+        tipoVoo: "Direto",
+        direto: true,
+        fatorCia: 1.0
+      },
+      {
+        id: "TAP",
+        companhia: "TAP Air Portugal · TP 1492",
+        bagagem: "1× 23kg incluída",
+        partidaHora: "23:45",
+        chegadaHora: "05:10+1",
+        duracao: "4h 25m",
+        tipoVoo: "Direto",
+        direto: true,
+        fatorCia: 1.08
+      }
+    ];
+
+    const filtrada = apenasDiretos ? lista.filter((v) => v.direto) : lista;
+    const fonte = filtrada.length ? filtrada : lista;
+
+    return fonte.map((v) => {
+      const preco =
+        Math.round((base * multModo * pax * classe * infoData.mult * v.fatorCia) / 500) * 500;
+      return { ...v, preco, etiquetaData: infoData.etiqueta };
+    });
+  }
+
+  function gerarDatasExploracao(origCode, destCode, dataStr, modo, pax, classe, apenasDiretos) {
+    const baseDate = new Date((dataStr || "2026-12-28") + "T12:00:00");
+    const diasPt = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const mesesPt = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    const offsets = [-2, -1, 0, 1, 2];
+
+    const itens = offsets.map((off) => {
+      const dt = new Date(baseDate);
+      dt.setDate(dt.getDate() + off);
+      const iso = dt.toISOString().slice(0, 10);
+      const opcoes = gerarOpcoesCompanhias(origCode, destCode, iso, modo, pax, classe, apenasDiretos);
+      const minPreco = Math.min(...opcoes.map((o) => o.preco));
+      return {
+        iso,
+        selected: off === 0,
+        diaLabel: `${diasPt[dt.getDay()]}, ${dt.getDate()} ${mesesPt[dt.getMonth()]}`,
+        precoK: Math.round(minPreco / 1000) + "k",
+        minPreco
+      };
+    });
+
+    const menor = Math.min(...itens.map((i) => i.minPreco));
+    return itens.map((i) => ({ ...i, maisBarato: i.minPreco === menor }));
+  }
+
   async function enviarEmailReserva(registo) {
     const payload = {
       ref: registo.ref,
@@ -10830,13 +10948,13 @@ function criarElementoImagemFarmacia(farmacia) {
       copia_guiche: EMAIL_CONFIG.copiaGuiche,
       doc: registo.doc,
       tel: registo.tel,
+      companhia: registo.companhia,
       origem: registo.origem,
       destino: registo.destino,
       rota: registo.rota,
       modo: registo.modo,
       partida: registo.partida,
       regresso: registo.regresso,
-      hora_voo: registo.hora_voo,
       pagamento: registo.pagamento_mascarado,
       estado_pagamento: registo.estado_pagamento,
       total_xof: registo.total,
@@ -10864,35 +10982,12 @@ function criarElementoImagemFarmacia(farmacia) {
       if (typeof window.emailjs.init === "function") {
         window.emailjs.init({ publicKey: EMAIL_CONFIG.emailjsPublicKey });
       }
-      await window.emailjs.send(
-        EMAIL_CONFIG.emailjsServiceId,
-        EMAIL_CONFIG.emailjsTemplateId,
-        payload
-      );
+      await window.emailjs.send(EMAIL_CONFIG.emailjsServiceId, EMAIL_CONFIG.emailjsTemplateId, payload);
       return { ok: true, canal: "EmailJS" };
     }
 
-    const assunto = encodeURIComponent(`ROTA GB · Confirmação de Reserva — ${registo.ref}`);
-    const corpo = encodeURIComponent(
-      [
-        `Olá ${registo.nome},`,
-        `Reserva de voo confirmada no ROTA GB:`,
-        `Referência: ${registo.ref}`,
-        `Rota: ${registo.origem} -> ${registo.destino} (${registo.modo})`,
-        `Partida: ${registo.partida || "N/D"} (${registo.hora_voo || ""})${registo.regresso ? ` | Regresso: ${registo.regresso}` : ""}`,
-        `Total: ${registo.total.toLocaleString("pt-PT")} XOF`,
-        `Pagamento: ${registo.pagamento_mascarado} (${registo.estado_pagamento})`
-      ].join("\n")
-    );
-    const para = encodeURIComponent(registo.email || EMAIL_CONFIG.copiaGuiche);
-    return {
-      ok: false,
-      canal: "Sem backend de e-mail configurado",
-      mailto: `mailto:${para}?subject=${assunto}&body=${corpo}`
-    };
+    return { ok: false, canal: "Pendente de endpoint" };
   }
-
-  window.enviarEmailReservaVoo = enviarEmailReserva;
 
   function encontrarBotoesFinais(modal) {
     const botoes = Array.from(modal.querySelectorAll("button"));
@@ -10910,57 +11005,12 @@ function criarElementoImagemFarmacia(farmacia) {
     if (!modal || !painel) return;
     const card = painel.parentElement;
     if (!card) return;
-
     Array.from(card.children).forEach((el) => {
       if (el === painel || el.id === "rgbVooQrSaida" || el.contains(painel)) return;
       if (btnConfirmar && (el === btnConfirmar || el.contains(btnConfirmar))) return;
       if (btnCancelar && (el === btnCancelar || el.contains(btnCancelar))) return;
       el.style.display = "none";
     });
-  }
-
-  function calcularBaseRota(origemCode, destinoCode) {
-    const o = AEROPORTOS_VOOS.find((a) => a.code === origemCode);
-    const d = AEROPORTOS_VOOS.find((a) => a.code === destinoCode);
-    if (!o || !d || o.code === d.code) return 0;
-
-    const par = [o.code, d.code].sort().join("-");
-    const tabela = {
-      "DSS-OXB": 105000,
-      "OXB-RAI": 120000,
-      "CMN-OXB": 185000,
-      "LIS-OXB": 295000,
-      "MAD-OXB": 290000,
-      "OPO-OXB": 305000,
-      "CDG-OXB": 315000,
-      "LHR-OXB": 325000
-    };
-    return tabela[par] || Math.round((o.base + d.base) * 0.65);
-  }
-
-  function fatorPorData(dataStr) {
-    if (!dataStr) return { mult: 1, etiqueta: "Tarifa padrão" };
-    const d = new Date(dataStr + "T12:00:00");
-    if (Number.isNaN(d.getTime())) return { mult: 1, etiqueta: "Tarifa padrão" };
-
-    const diaSemana = d.getDay();
-    const mes = d.getMonth() + 1;
-    const dia = d.getDate();
-    let mult = 1;
-    const tags = [];
-
-    if ((mes === 12 && dia >= 18) || (mes === 1 && dia <= 7) || mes === 7 || mes === 8) {
-      mult *= 1.18;
-      tags.push("Época alta");
-    }
-    if (diaSemana === 0 || diaSemana === 5 || diaSemana === 6) {
-      mult *= 1.1;
-      tags.push("Fim de semana");
-    } else if (diaSemana === 2 || diaSemana === 3) {
-      mult *= 0.93;
-      tags.push("Meio da semana");
-    }
-    return { mult, etiqueta: tags.length ? tags.join(" · ") : "Tarifa regular" };
   }
 
   function montarPainelVoos() {
@@ -10989,7 +11039,7 @@ function criarElementoImagemFarmacia(farmacia) {
             <div style="font-size:10px;letter-spacing:.5px;color:#fde047;font-weight:700;">ROTA GB · VOOS & BILHETES</div>
             <div style="font-size:15px;font-weight:800;">Pesquisa de Voos</div>
           </div>
-          <span style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.45);">XOF · DINÂMICO</span>
+          <span style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.45);">XOF · COMPNHIAS</span>
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:10px;">
@@ -11022,16 +11072,6 @@ function criarElementoImagemFarmacia(farmacia) {
             </div>
           </div>
 
-          <div style="margin-bottom:8px;">
-            <label for="rgbVooHora" style="font-size:10px;font-weight:800;color:#64748b;display:block;">HORA DO VOO</label>
-            <select id="rgbVooHora" style="width:100%;box-sizing:border-box;padding:7px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;">
-              <option value="0.92">06:15 — Madrugada (Tarifa Económica)</option>
-              <option value="1.00" selected>10:40 — Manhã (Tarifa Normal)</option>
-              <option value="1.08">15:30 — Tarde (Procura Média)</option>
-              <option value="1.15">21:10 — Noite / Direto (Alta Procura)</option>
-            </select>
-          </div>
-
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <select id="rgbVooPax" style="padding:7px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;">
               <option value="1">1 adulto</option>
@@ -11045,9 +11085,8 @@ function criarElementoImagemFarmacia(farmacia) {
           </div>
         </div>
 
-        <div id="rgbVooPrecoBox" style="background:#e0f2fe;color:#0369a1;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:10px;text-align:center;">
-          Selecione origem e destino para calcular o preço em XOF.
-        </div>
+        <div id="rgbDatasExplorarBox" style="margin-bottom:10px;"></div>
+        <div id="rgbVoosListaBox" style="margin-bottom:10px;"></div>
 
         <div style="background:#fff;border:1.5px solid #0284c7;border-radius:12px;padding:10px;margin-bottom:10px;">
           <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:8px;">Dados do passageiro</div>
@@ -11126,43 +11165,112 @@ function criarElementoImagemFarmacia(farmacia) {
       if (cardBox) cardBox.style.display = isCard ? "" : "none";
     };
 
-    const atualizarPreco = () => {
-      const selOrig = painel.querySelector("#rgbVooOrigem");
-      const selDest = painel.querySelector("#rgbVooDestino");
-      const origCode = selOrig?.value || "OXB";
-      const destCode = selDest?.value || "";
-      const box = painel.querySelector("#rgbVooPrecoBox");
-      if (!box) return;
-
-      if (!destCode) {
-        box.textContent = "Selecione origem e destino para calcular o preço em XOF.";
-        window.__ROTAGB_VOO_TOTAL_XOF__ = 0;
-        return;
-      }
-      if (origCode === destCode) {
-        box.textContent = "A origem e o destino têm de ser diferentes.";
-        window.__ROTAGB_VOO_TOTAL_XOF__ = 0;
-        return;
-      }
-
-      const base = calcularBaseRota(origCode, destCode);
+    const renderVoos = () => {
+      const origCode = painel.querySelector("#rgbVooOrigem")?.value || "OXB";
+      const destCode = painel.querySelector("#rgbVooDestino")?.value || "";
+      const dataStr = painel.querySelector("#rgbVooPartida")?.value || "2026-12-28";
       const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
       const pax = Number(painel.querySelector("#rgbVooPax")?.value || 1);
       const classe = Number(painel.querySelector("#rgbVooClasse")?.value || 1);
-      const direto = painel.querySelector("#rgbVooDireto")?.checked ? 1.08 : 1;
-      const multModo = modo === "Só ida" ? 0.65 : 1;
-      const infoData = fatorPorData(painel.querySelector("#rgbVooPartida")?.value || "");
-      const fatorHora = Number(painel.querySelector("#rgbVooHora")?.value || 1);
+      const apenasDiretos = Boolean(painel.querySelector("#rgbVooDireto")?.checked);
 
-      const total =
-        Math.round((base * multModo * pax * classe * direto * infoData.mult * fatorHora) / 1000) * 1000;
-      box.textContent = `${origCode} → ${destCode} · ${total.toLocaleString("pt-PT")} XOF (${modo}, ${pax} pax · ${infoData.etiqueta})`;
-      window.__ROTAGB_VOO_TOTAL_XOF__ = total;
+      const boxDatas = painel.querySelector("#rgbDatasExplorarBox");
+      const boxLista = painel.querySelector("#rgbVoosListaBox");
+      if (!boxDatas || !boxLista) return;
+
+      if (!destCode || origCode === destCode) {
+        boxDatas.innerHTML = "";
+        boxLista.innerHTML = `<div style="background:#e0f2fe;color:#0369a1;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;text-align:center;">Escolha origem e destino diferentes para ver companhias e datas.</div>`;
+        return;
+      }
+
+      const datas = gerarDatasExploracao(origCode, destCode, dataStr, modo, pax, classe, apenasDiretos);
+      boxDatas.innerHTML = `
+        <div style="font-size:11px;font-weight:800;color:#0f172a;margin-bottom:6px;">Explorar outras datas de partida</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">
+          ${datas
+            .map(
+              (d) => `
+            <button type="button" data-iso="${d.iso}" class="rgb-data-chip" style="border:1.5px solid ${
+                d.selected ? "#0284c7" : "#cbd5e1"
+              };background:#fff;border-radius:9px;padding:6px 4px;cursor:pointer;text-align:center;">
+              <div style="font-size:11px;font-weight:800;color:#0f172a;">${d.precoK}</div>
+              <div style="font-size:9px;color:#475569;line-height:1.15;">${d.diaLabel}</div>
+              ${d.maisBarato ? `<div style="font-size:8px;font-weight:800;color:#15803d;margin-top:2px;">MAIS BARATO</div>` : ""}
+            </button>`
+            )
+            .join("")}
+        </div>
+      `;
+
+      const opcoes = gerarOpcoesCompanhias(origCode, destCode, dataStr, modo, pax, classe, apenasDiretos);
+      if (!window.__ROTAGB_VOO_ESCOLHIDO__ || !opcoes.some((o) => o.id === window.__ROTAGB_VOO_ESCOLHIDO__.id)) {
+        window.__ROTAGB_VOO_ESCOLHIDO__ = opcoes[0];
+      }
+
+      boxLista.innerHTML = `
+        <div style="font-size:11px;font-weight:800;color:#0f172a;margin-bottom:6px;">${opcoes.length} opções de voo (${origCode} → ${destCode})</div>
+        ${opcoes
+          .map((v) => {
+            const ativo = window.__ROTAGB_VOO_ESCOLHIDO__?.id === v.id;
+            return `
+            <div style="background:#fff;border:1.5px solid ${
+              ativo ? "#0284c7" : "#cbd5e1"
+            };border-radius:12px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:12px;font-weight:800;color:#0f172a;">${v.companhia}</div>
+              <span style="display:inline-block;margin:4px 0 8px;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#334155;font-size:10px;font-weight:700;">${v.bagagem} · Económica</span>
+              <div style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-bottom:8px;">
+                <div>
+                  <div style="font-size:13px;font-weight:800;color:#0f172a;">${v.partidaHora}</div>
+                  <div style="font-size:10px;color:#64748b;">${origCode}</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px;color:#64748b;">${v.duracao}</div>
+                  <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:${
+                    v.direto ? "#dcfce7" : "#e2e8f0"
+                  };color:${v.direto ? "#166534" : "#334155"};font-size:10px;font-weight:700;">${v.tipoVoo}</span>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:13px;font-weight:800;color:#0f172a;">${v.chegadaHora}</div>
+                  <div style="font-size:10px;color:#64748b;">${destCode}</div>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div style="font-size:10px;color:#64748b;">${modo} · ${pax} pax</div>
+                  <div style="font-size:14px;font-weight:900;color:#0f172a;">${v.preco.toLocaleString("pt-PT")} XOF</div>
+                </div>
+                <button type="button" data-voo-id="${v.id}" class="rgb-sel-voo" style="padding:8px 14px;border-radius:9px;border:none;background:${
+                  ativo ? "#005792" : "#0284c7"
+                };color:#fff;font-weight:800;font-size:12px;cursor:pointer;">${ativo ? "Selecionado" : "Selecionar voo"}</button>
+              </div>
+            </div>`;
+          })
+          .join("")}
+      `;
+
+      boxDatas.querySelectorAll(".rgb-data-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inp = painel.querySelector("#rgbVooPartida");
+          if (inp && btn.dataset.iso) inp.value = btn.dataset.iso;
+          renderVoos();
+        });
+      });
+
+      boxLista.querySelectorAll(".rgb-sel-voo").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const escolhido = opcoes.find((o) => o.id === btn.dataset.vooId);
+          if (escolhido) {
+            window.__ROTAGB_VOO_ESCOLHIDO__ = escolhido;
+            renderVoos();
+          }
+        });
+      });
     };
 
     atualizarModoData();
     atualizarMetodoPagamento();
-    atualizarPreco();
+    renderVoos();
 
     if (!painel.dataset.rgbBound) {
       painel.dataset.rgbBound = "1";
@@ -11171,7 +11279,7 @@ function criarElementoImagemFarmacia(farmacia) {
         const orig = painel.querySelector("#rgbVooOrigem");
         const dest = painel.querySelector("#rgbVooDestino");
         if (orig && dest && orig.value !== "OXB" && !dest.value) dest.value = "OXB";
-        atualizarPreco();
+        renderVoos();
       });
 
       painel.querySelector("#rgbTrocarRota")?.addEventListener("click", () => {
@@ -11180,32 +11288,22 @@ function criarElementoImagemFarmacia(farmacia) {
         if (!orig || !dest) return;
         const oldOrig = orig.value;
         const oldDest = dest.value;
-        if (oldDest) {
-          orig.value = oldDest;
-          dest.value = oldOrig;
-        } else {
-          orig.value = oldOrig === "OXB" ? "LIS" : "OXB";
-          dest.value = oldOrig === "OXB" ? "OXB" : "LIS";
-        }
-        atualizarPreco();
+        orig.value = oldDest || (oldOrig === "OXB" ? "LIS" : "OXB");
+        dest.value = oldDest ? oldOrig : oldOrig === "OXB" ? "OXB" : "LIS";
+        renderVoos();
       });
 
-      [
-        "#rgbVooDestino",
-        "#rgbVooPax",
-        "#rgbVooClasse",
-        "#rgbVooDireto",
-        "#rgbVooPartida",
-        "#rgbVooRegresso",
-        "#rgbVooHora"
-      ].forEach((s) => painel.querySelector(s)?.addEventListener("change", atualizarPreco));
+      ["#rgbVooDestino", "#rgbVooPax", "#rgbVooClasse", "#rgbVooDireto", "#rgbVooPartida", "#rgbVooRegresso"].forEach(
+        (s) => painel.querySelector(s)?.addEventListener("change", renderVoos)
+      );
 
       painel.querySelectorAll('input[name="rgbVooModo"]').forEach((r) =>
         r.addEventListener("change", () => {
           atualizarModoData();
-          atualizarPreco();
+          renderVoos();
         })
       );
+
       painel.querySelector("#rgbPayMetodo")?.addEventListener("change", atualizarMetodoPagamento);
     }
 
@@ -11234,7 +11332,7 @@ function criarElementoImagemFarmacia(farmacia) {
             }
           };
 
-          if (!selDest || !selDest.value) return mostrarErro("Selecione um destino antes de confirmar.");
+          if (!selDest?.value) return mostrarErro("Selecione um destino antes de confirmar.");
           if (selOrig?.value === selDest.value) return mostrarErro("A origem e o destino têm de ser diferentes.");
           if (!nome) return mostrarErro("Preencha o nome completo do passageiro.");
           if (!isCard && phone.length < 7) return mostrarErro("Indique o número Orange Money / Telecel.");
@@ -11246,14 +11344,16 @@ function criarElementoImagemFarmacia(farmacia) {
 
           const origCode = selOrig?.value || "OXB";
           const destCode = selDest.value;
-          const origLabel = selOrig?.options[selOrig.selectedIndex]?.text || origCode;
-          const destLabel = selDest.options[selDest.selectedIndex]?.text || destCode;
-          const total = window.__ROTAGB_VOO_TOTAL_XOF__ || calcularBaseRota(origCode, destCode);
+          const voo = window.__ROTAGB_VOO_ESCOLHIDO__ || {
+            companhia: "Royal Air Maroc · AT 578",
+            preco: calcularBaseRota(origCode, destCode)
+          };
           const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
-          const horaSel = painel.querySelector("#rgbVooHora");
-          const horaVoo = horaSel?.options[horaSel.selectedIndex]?.text || "";
-          const ref = "RGB-VOO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-          const payload = `ROTA GB|${ref}|${nome}|${origCode}-${destCode}|${total}XOF|PAGO`;
+          const partida = painel.querySelector("#rgbVooPartida")?.value || "";
+          const regresso = modo === "Só ida" ? "" : painel.querySelector("#rgbVooRegresso")?.value || "";
+          const ref = "RGB-" + Math.floor(100000 + Math.random() * 900000);
+          const total = voo.preco;
+          const payload = `ROTA GB|${ref}|${nome}|${voo.companhia}|${origCode}-${destCode}|${total}XOF|PAGO`;
           const imagemQr = qrUrl(payload);
 
           const estadoBadge = painel.querySelector("#rgbEstadoPagamento");
@@ -11269,13 +11369,13 @@ function criarElementoImagemFarmacia(farmacia) {
             doc: (painel.querySelector("#rgbPaxDoc")?.value || "").trim(),
             email,
             tel: (painel.querySelector("#rgbPaxTel")?.value || "").trim(),
-            origem: origLabel,
-            destino: destLabel,
-            rota: `${origCode}-${destCode}`,
+            companhia: voo.companhia,
+            origem: origCode,
+            destino: destCode,
+            rota: `${origCode} → ${destCode}`,
             modo,
-            partida: painel.querySelector("#rgbVooPartida")?.value || "",
-            regresso: modo === "Só ida" ? "" : painel.querySelector("#rgbVooRegresso")?.value || "",
-            hora_voo: horaVoo,
+            partida,
+            regresso,
             pagamento: metodo,
             pagamento_mascarado: mascararPagamento(metodo, phone, cardNum),
             estado_pagamento: "PAGO",
@@ -11290,34 +11390,47 @@ function criarElementoImagemFarmacia(farmacia) {
             localStorage.setItem("rotagb_reservas_voos", JSON.stringify(hist));
           } catch (_) {}
 
-          window.__ROTAGB_ULTIMA_RESERVA_VOO__ = registo;
-
-          let statusEmail = "A enviar confirmação por e-mail...";
-          let linkMailto = "";
+          let emailMsg = email
+            ? `E-mail de confirmação pendente de endpoint para ${email}.`
+            : "Sem e-mail indicado.";
           try {
             const r = await enviarEmailReserva(registo);
-            statusEmail = r.ok
-              ? `Confirmação enviada por e-mail (${r.canal}).`
-              : "E-mail automático não configurado no servidor.";
-            linkMailto = r.mailto || "";
-          } catch (e) {
-            statusEmail = `Falha no envio automático de e-mail (${e?.message || "erro"}).`;
-          }
+            if (r.ok) emailMsg = `E-mail de confirmação enviado para ${email}.`;
+          } catch (_) {}
+
+          const textoWhats = encodeURIComponent(
+            `ROTA GB · Reserva ${ref}\nPassageiro: ${nome}\n${voo.companhia} · ${origCode} → ${destCode} · ${partida}\nTotal: ${total.toLocaleString("pt-PT")} XOF (PAGO)`
+          );
 
           saidaQr.innerHTML = `
-            <div style="background:#fff;border:1.5px dashed #16a34a;border-radius:12px;padding:10px;text-align:center;">
-              <div style="font-size:10px;font-weight:800;color:#166534;letter-spacing:.5px;">PAGAMENTO CONFIRMADO · ${metodo.toUpperCase()}</div>
-              <div style="font-size:12px;font-weight:800;color:#0369a1;margin-top:2px;">REF: ${ref} · ${nome}</div>
-              <div style="font-size:11px;color:#334155;margin:2px 0 8px;">${origCode} → ${destCode} (${modo}) — ${total.toLocaleString("pt-PT")} XOF</div>
-              <img src="${imagemQr}" alt="QR Code do bilhete" style="width:148px;height:148px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px;" />
-              <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:8px;">${statusEmail}</div>
-              ${
-                linkMailto
-                  ? `<a href="${linkMailto}" style="display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:#0284c7;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Abrir rascunho de e-mail</a>`
-                  : ""
-              }
+            <div style="background:#071733;color:#fff;border-radius:16px;overflow:hidden;border:2px solid #0284c7;">
+              <div style="background:#0284c7;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div style="font-size:10px;font-weight:800;color:#fde047;letter-spacing:.5px;">ROTA GB · RESERVA GRAVADA</div>
+                  <div style="font-size:17px;font-weight:900;">PEDIDO REGISTADO</div>
+                </div>
+                <span style="background:#fff;color:#0f172a;font-size:12px;font-weight:900;padding:5px 10px;border-radius:10px;">${ref}</span>
+              </div>
+              <div style="padding:14px;">
+                <div style="font-size:10px;color:#94a3b8;font-weight:800;">PASSAGEIRO</div>
+                <div style="font-size:16px;font-weight:900;text-transform:uppercase;">${nome}</div>
+                <div style="font-size:11px;color:#cbd5e1;margin-bottom:10px;">Doc: ${registo.doc || "-"} · Tel: ${registo.tel || "-"} · ${email || "-"}</div>
+                <div style="background:#152544;padding:10px;border-radius:10px;font-size:12px;margin-bottom:10px;">
+                  ${voo.companhia} · ${origCode} → ${destCode} · ${partida || "-"} · <b>${total.toLocaleString("pt-PT")} XOF</b>
+                </div>
+                <div style="text-align:center;margin-bottom:10px;">
+                  <img src="${imagemQr}" alt="QR Code da reserva" style="width:136px;height:136px;border-radius:8px;background:#fff;padding:4px;" />
+                </div>
+                <div style="font-size:11px;color:#cbd5e1;margin-bottom:12px;">Pagamento: <b style="color:#4ade80;">Pago</b> · ${emailMsg}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button type="button" id="rgbBtnPdfReserva" style="padding:10px;border-radius:10px;border:none;background:#fff;color:#0f172a;font-weight:900;cursor:pointer;">Guardar / PDF</button>
+                  <a href="https://wa.me/?text=${textoWhats}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;padding:10px;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;text-decoration:none;text-align:center;">Partilhar WhatsApp</a>
+                </div>
+              </div>
             </div>
           `;
+
+          saidaQr.querySelector("#rgbBtnPdfReserva")?.addEventListener("click", () => window.print());
         },
         true
       );
