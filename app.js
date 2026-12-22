@@ -11452,149 +11452,89 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_ISOLAMENTO_GLOBAL_V5__) return;
-  window.__ROTAGB_ISOLAMENTO_GLOBAL_V5__ = true;
+  if (window.__ROTAGB_ISOLAMENTO_V6__) return;
+  window.__ROTAGB_ISOLAMENTO_V6__ = true;
 
-  const REGRAS_POR_MODULO = {
-    taxi: {
-      detectar: /taximodal|táxi oficial|corridas urbanas/i,
-      bloquear: ["aluguer", "toca", "voos", "restaurantes", "mercado"]
-    },
-    aluguer: {
-      detectar: /aluguermodal|aluguer de viaturas/i,
-      bloquear: ["taxi", "toca", "voos", "restaurantes", "mercado", "destinoViagem"]
-    },
-    toca: {
-      detectar: /tocamodal|toca-toca linha|terminal tub/i,
-      bloquear: ["taxi", "aluguer", "voos", "restaurantes", "mercado", "destinoViagem"]
-    },
-    voos: {
-      detectar: /voosmodal|voos internacionais|pesquisa de voos/i,
-      bloquear: ["taxi", "aluguer", "toca", "restaurantes", "mercado", "destinoViagem"]
-    },
-    restaurantes: {
-      detectar: /restauran|padeira africana|galinha cafriela|pratos locais/i,
-      bloquear: ["taxi", "aluguer", "toca", "voos", "mercado", "destinoViagem"]
-    },
-    mercado: {
-      detectar: /mercado|cabaz|banca|hortícolas/i,
-      bloquear: ["taxi", "aluguer", "toca", "voos", "restaurantes", "destinoViagem"]
-    },
-    viagem: {
-      detectar: /pedirviagem|escolher viagem/i,
-      bloquear: ["aluguer", "toca", "voos", "restaurantes", "mercado"]
-    }
-  };
+  const RE_ENTREGA = /restauran|padeira africana|galinha cafriela|pratos locais|mercado|cabaz|banca|farmac|conveni/i;
+  const RE_TOCA_BLOCO = /tipo de servi[çc]o de toca-toca|aluguer di[áa]rio\s*\/\s*eventos|valor estimado:\s*35\s*000/i;
+  const RE_TAXI_BLOCO = /escolher destino da viagem|confirmar di[áa]ria/i;
 
-  const PADROES = {
-    taxi: /confirmar diária|15\.000 xof|corridas urbanas/i,
-    aluguer: /aluguer de viaturas|reservar viatura por dia/i,
-    toca: /tipo de serviço de toca-toca|aluguer diário.*35\s*000|finalidade.*funeral|terminal tub/i,
-    voos: /pesquisa de voos|explorar outras datas de partida|royal air maroc.*at 578/i,
-    restaurantes: /a padeira africana|galinha cafriela/i,
-    mercado: /cabaz familiar|banca frescos/i,
-    destinoViagem: /escolher destino da viagem|1 dia \(24h\)|aeroporto osvaldo vieira.*xof|mercado de bandim.*xof/i
-  };
+  let agendamento = null;
 
-  let emExecucao = false;
-
-  function estaVisivel(el) {
+  function visivel(el) {
     if (!el) return false;
     const st = getComputedStyle(el);
     return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
   }
 
-  function identificarModulo(modal) {
+  function eModalEntrega(modal) {
     const chave = [
       modal.id || "",
       modal.getAttribute("aria-label") || "",
-      (modal.innerText || modal.textContent || "").slice(0, 260)
+      (modal.innerText || modal.textContent || "").slice(0, 320)
     ].join(" ");
-
-    // Ordem específica primeiro para não confundir com modais genéricos
-    const ordem = ["restaurantes", "mercado", "voos", "toca", "aluguer", "taxi", "viagem"];
-    for (const key of ordem) {
-      if (REGRAS_POR_MODULO[key].detectar.test(chave)) return key;
-    }
-    return null;
+    return RE_ENTREGA.test(chave);
   }
 
-  function limparForaDoModulo(modal, moduloKey) {
-    const regra = REGRAS_POR_MODULO[moduloKey];
-    if (!modal || !regra) return;
+  function purgarEmEntrega(modal) {
+    if (!modal || !eModalEntrega(modal)) return;
 
-    // 1. Oculta painéis injetados que não pertençam ao módulo ativo
-    modal
-      .querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida, [data-rgb-modulo]")
-      .forEach((el) => {
-        const dono = el.dataset?.rgbModulo;
-        const eVoos = el.id === "rgb-voos-painel-completo" || el.id === "rgbVooQrSaida";
-        if ((eVoos && moduloKey !== "voos") || (dono && dono !== moduloKey)) {
-          el.style.setProperty("display", "none", "important");
-        }
-      });
-
-    // 2. Oculta blocos/botões de outros módulos dentro do modal aberto
-    const candidatos = Array.from(modal.querySelectorAll("div, section, fieldset, button, label, select"));
-    regra.bloquear.forEach((alvoKey) => {
-      const re = PADROES[alvoKey];
-      if (!re) return;
-
-      candidatos.forEach((el) => {
-        if (el === modal) return;
-        const txt = (el.innerText || el.textContent || "").trim();
-        if (!txt || txt.length > 380 || !re.test(txt)) return;
-
-        // Nunca esconde o botão principal do próprio fluxo
-        if (/^confirmar & pagar$/i.test(txt) || /^cancelar$/i.test(txt) || /^fechar$/i.test(txt)) return;
-
-        const alvo =
-          el.tagName === "BUTTON"
-            ? el
-            : el.querySelectorAll("button").length <= 1
-              ? el
-              : null;
-
-        if (alvo && alvo !== modal) {
-          alvo.style.setProperty("display", "none", "important");
-          alvo.dataset.rgbIsolado = alvoKey;
-        }
-      });
-    });
-  }
-
-  function sincronizar() {
-    if (emExecucao) return;
-    emExecucao = true;
-    try {
-      const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']"));
-      const visiveis = modais.filter(estaVisivel);
-      const topo = visiveis[visiveis.length - 1];
-      if (!topo) return;
-
-      // Garante que apenas o modal de topo fica aberto
-      visiveis.slice(0, -1).forEach((m) => m.style.setProperty("display", "none", "important"));
-
-      const moduloKey = identificarModulo(topo);
-      if (moduloKey) {
-        topo.dataset.rgbModuloAtivo = moduloKey;
-        limparForaDoModulo(topo, moduloKey);
+    // 1. Remove blocos de Toca-toca e Táxi/Diária que tenham sido anexados ao modal de entrega
+    const candidatos = Array.from(modal.querySelectorAll("div, section, fieldset, form > div"));
+    for (let i = candidatos.length - 1; i >= 0; i--) {
+      const el = candidatos[i];
+      if (el === modal || el.contains(modal)) continue;
+      const txt = (el.innerText || el.textContent || "").trim();
+      if (!txt || txt.length > 600) continue;
+      if (RE_TOCA_BLOCO.test(txt) || RE_TAXI_BLOCO.test(txt)) {
+        // Garante que não apaga o cartão inteiro do restaurante
+        if (/a padeira africana/i.test(txt) && el.querySelector("img")) continue;
+        el.remove();
       }
-    } finally {
-      emExecucao = false;
     }
-  }
 
-  function iniciar() {
-    sincronizar();
-    const obs = new MutationObserver(() => requestAnimationFrame(sincronizar));
-    obs.observe(document.body, {
-      attributes: true,
-      childList: true,
-      subtree: true,
-      attributeFilter: ["style", "class", "open"]
+    // 2. Remove botões soltos de "Confirmar Diária"
+    modal.querySelectorAll("button").forEach((btn) => {
+      if (/confirmar di[áa]ria/i.test((btn.textContent || "").trim())) btn.remove();
     });
   }
+
+  function executar() {
+    agendamento = null;
+    const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']")).filter(visivel);
+    const topo = modais[modais.length - 1];
+    if (!topo) return;
+
+    modais.slice(0, -1).forEach((m) => m.style.setProperty("display", "none", "important"));
+    purgarEmEntrega(topo);
+  }
+
+  function marcarExecucao() {
+    if (agendamento) return;
+    agendamento = requestAnimationFrame(executar);
+  }
+
+  // Intercepta aberturas comuns de modal no app.js, se existirem
+  const origOpen = window.abrirModal;
+  if (typeof origOpen === "function") {
+    window.abrirModal = function (...args) {
+      const res = origOpen.apply(this, args);
+      setTimeout(executar, 0);
+      setTimeout(executar, 80);
+      return res;
+    };
+  }
+
+  document.addEventListener("click", () => {
+    setTimeout(executar, 30);
+    setTimeout(executar, 180);
+  }, true);
+
+  const obs = new MutationObserver(marcarExecucao);
+  const iniciar = () => {
+    executar();
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "open"] });
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
