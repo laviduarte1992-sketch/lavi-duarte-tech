@@ -10782,14 +10782,12 @@ function criarElementoImagemFarmacia(farmacia) {
   };
 })();
 ;(function () {
-  if (window.__ROTAGB_VOOS_COMPLETO_V4__) return;
-  window.__ROTAGB_VOOS_COMPLETO_V4__ = true;
+  if (window.__ROTAGB_VOOS_COMPLETO_V5__) return;
+  window.__ROTAGB_VOOS_COMPLETO_V5__ = true;
 
-  // Configura aqui o teu endpoint de email (ex.: Supabase Edge Function ou Formspree/API própria)
-  // Se deixares vazio, usa EmailJS (se existir) ou abre o fallback mailto sem bloquear o QR.
   const EMAIL_CONFIG = {
-    endpoint: "", // ex.: "https://SEU-PROJETO.supabase.co/functions/v1/enviar-reserva-voo"
-    apiKey: "",   // opcional (Bearer token / anon key se necessário)
+    endpoint: "",
+    apiKey: "",
     emailjsPublicKey: "",
     emailjsServiceId: "",
     emailjsTemplateId: "",
@@ -10815,17 +10813,12 @@ function criarElementoImagemFarmacia(farmacia) {
   window.alert = function (msg) {
     const painel = document.getElementById("rgb-voos-painel-completo");
     const selNovo = painel?.querySelector("#rgbVooDestino");
-    if (/indique o destino do voo/i.test(String(msg || "")) && selNovo && selNovo.value) {
-      return;
-    }
+    if (/indique o destino do voo/i.test(String(msg || "")) && selNovo && selNovo.value) return;
     return nativeAlert(msg);
   };
 
   function mascararPagamento(metodo, phoneDigits, cardDigits) {
-    if (/cartão/i.test(metodo)) {
-      const ult4 = cardDigits.slice(-4) || "XXXX";
-      return `${metodo} (•••• ${ult4})`;
-    }
+    if (/cartão/i.test(metodo)) return `${metodo} (•••• ${cardDigits.slice(-4) || "XXXX"})`;
     return `${metodo} (${phoneDigits || "N/D"})`;
   }
 
@@ -10843,13 +10836,13 @@ function criarElementoImagemFarmacia(farmacia) {
       modo: registo.modo,
       partida: registo.partida,
       regresso: registo.regresso,
+      hora_voo: registo.hora_voo,
       pagamento: registo.pagamento_mascarado,
       estado_pagamento: registo.estado_pagamento,
       total_xof: registo.total,
       qr_url: registo.qr_url
     };
 
-    // 1) Endpoint próprio / Supabase Edge Function
     if (EMAIL_CONFIG.endpoint) {
       const headers = { "Content-Type": "application/json" };
       if (EMAIL_CONFIG.apiKey) headers.Authorization = `Bearer ${EMAIL_CONFIG.apiKey}`;
@@ -10862,7 +10855,6 @@ function criarElementoImagemFarmacia(farmacia) {
       return { ok: true, canal: "API/Edge Function" };
     }
 
-    // 2) EmailJS se configurado e carregado na página
     if (
       window.emailjs &&
       EMAIL_CONFIG.emailjsPublicKey &&
@@ -10880,7 +10872,6 @@ function criarElementoImagemFarmacia(farmacia) {
       return { ok: true, canal: "EmailJS" };
     }
 
-    // 3) Fallback local (não envia em background sem backend, mas prepara o rascunho)
     const assunto = encodeURIComponent(`ROTA GB · Confirmação de Reserva — ${registo.ref}`);
     const corpo = encodeURIComponent(
       [
@@ -10888,7 +10879,7 @@ function criarElementoImagemFarmacia(farmacia) {
         `Reserva de voo confirmada no ROTA GB:`,
         `Referência: ${registo.ref}`,
         `Rota: ${registo.origem} -> ${registo.destino} (${registo.modo})`,
-        `Partida: ${registo.partida || "N/D"}${registo.regresso ? ` | Regresso: ${registo.regresso}` : ""}`,
+        `Partida: ${registo.partida || "N/D"} (${registo.hora_voo || ""})${registo.regresso ? ` | Regresso: ${registo.regresso}` : ""}`,
         `Total: ${registo.total.toLocaleString("pt-PT")} XOF`,
         `Pagamento: ${registo.pagamento_mascarado} (${registo.estado_pagamento})`
       ].join("\n")
@@ -10909,11 +10900,9 @@ function criarElementoImagemFarmacia(farmacia) {
       modal.querySelector("#btnConfirmarPagarVoo") ||
       modal.querySelector('button[onclick*="confirmarReservaVoo"]') ||
       botoes.find((b) => /confirmar.*bilhete|confirmar.*pagar/i.test(b.textContent || ""));
-
     const btnCancelar =
       modal.querySelector('button[onclick*="fecharModalVoos"]') ||
       botoes.find((b) => /^\s*(cancelar|fechar)\s*$/i.test(b.textContent || ""));
-
     return { btnConfirmar, btnCancelar };
   }
 
@@ -10923,19 +10912,10 @@ function criarElementoImagemFarmacia(farmacia) {
     if (!card) return;
 
     Array.from(card.children).forEach((el) => {
-      if (el === painel || el.id === "rgbVooQrSaida") return;
-      if (el.contains(painel)) return;
+      if (el === painel || el.id === "rgbVooQrSaida" || el.contains(painel)) return;
       if (btnConfirmar && (el === btnConfirmar || el.contains(btnConfirmar))) return;
       if (btnCancelar && (el === btnCancelar || el.contains(btnCancelar))) return;
       el.style.display = "none";
-    });
-
-    card.querySelectorAll("select, label").forEach((node) => {
-      if (painel.contains(node)) return;
-      if (/escolher destino da viagem|xof/i.test(node.textContent || "")) {
-        const wrapper = node.closest("div") || node;
-        if (!wrapper.contains(painel)) wrapper.style.display = "none";
-      }
     });
   }
 
@@ -10945,16 +10925,42 @@ function criarElementoImagemFarmacia(farmacia) {
     if (!o || !d || o.code === d.code) return 0;
 
     const par = [o.code, d.code].sort().join("-");
-    if (par === "DSS-OXB") return 105000;
-    if (par === "OXB-RAI") return 120000;
-    if (par === "CMN-OXB") return 185000;
-    if (par === "LIS-OXB") return 295000;
-    if (par === "MAD-OXB") return 290000;
-    if (par === "OPO-OXB") return 305000;
-    if (par === "CDG-OXB") return 315000;
-    if (par === "LHR-OXB") return 325000;
+    const tabela = {
+      "DSS-OXB": 105000,
+      "OXB-RAI": 120000,
+      "CMN-OXB": 185000,
+      "LIS-OXB": 295000,
+      "MAD-OXB": 290000,
+      "OPO-OXB": 305000,
+      "CDG-OXB": 315000,
+      "LHR-OXB": 325000
+    };
+    return tabela[par] || Math.round((o.base + d.base) * 0.65);
+  }
 
-    return Math.round((o.base + d.base) * 0.65);
+  function fatorPorData(dataStr) {
+    if (!dataStr) return { mult: 1, etiqueta: "Tarifa padrão" };
+    const d = new Date(dataStr + "T12:00:00");
+    if (Number.isNaN(d.getTime())) return { mult: 1, etiqueta: "Tarifa padrão" };
+
+    const diaSemana = d.getDay();
+    const mes = d.getMonth() + 1;
+    const dia = d.getDate();
+    let mult = 1;
+    const tags = [];
+
+    if ((mes === 12 && dia >= 18) || (mes === 1 && dia <= 7) || mes === 7 || mes === 8) {
+      mult *= 1.18;
+      tags.push("Época alta");
+    }
+    if (diaSemana === 0 || diaSemana === 5 || diaSemana === 6) {
+      mult *= 1.1;
+      tags.push("Fim de semana");
+    } else if (diaSemana === 2 || diaSemana === 3) {
+      mult *= 0.93;
+      tags.push("Meio da semana");
+    }
+    return { mult, etiqueta: tags.length ? tags.join(" · ") : "Tarifa regular" };
   }
 
   function montarPainelVoos() {
@@ -10971,10 +10977,7 @@ function criarElementoImagemFarmacia(farmacia) {
       painel.style.cssText =
         "margin:10px 0;padding:12px;border:2px solid #0284c7;border-radius:14px;background:#f0f9ff;font-family:inherit;box-sizing:border-box;";
 
-      const optsOrigem = AEROPORTOS_VOOS.map(
-        (a) => `<option value="${a.code}">${a.label}</option>`
-      ).join("");
-
+      const optsOrigem = AEROPORTOS_VOOS.map((a) => `<option value="${a.code}">${a.label}</option>`).join("");
       const optsDestino = [
         `<option value="">Escolher destino...</option>`,
         ...AEROPORTOS_VOOS.map((a) => `<option value="${a.code}">${a.label}</option>`)
@@ -10986,7 +10989,7 @@ function criarElementoImagemFarmacia(farmacia) {
             <div style="font-size:10px;letter-spacing:.5px;color:#fde047;font-weight:700;">ROTA GB · VOOS & BILHETES</div>
             <div style="font-size:15px;font-weight:800;">Pesquisa de Voos</div>
           </div>
-          <span style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.45);">XOF · REAL</span>
+          <span style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.45);">XOF · DINÂMICO</span>
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#0f172a;margin-bottom:10px;">
@@ -11017,6 +11020,16 @@ function criarElementoImagemFarmacia(farmacia) {
               <label for="rgbVooRegresso" style="font-size:10px;font-weight:800;color:#64748b;">REGRESSO</label>
               <input type="date" id="rgbVooRegresso" value="2027-01-05" style="width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #cbd5e1;">
             </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <label for="rgbVooHora" style="font-size:10px;font-weight:800;color:#64748b;display:block;">HORA DO VOO</label>
+            <select id="rgbVooHora" style="width:100%;box-sizing:border-box;padding:7px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;">
+              <option value="0.92">06:15 — Madrugada (Tarifa Económica)</option>
+              <option value="1.00" selected>10:40 — Manhã (Tarifa Normal)</option>
+              <option value="1.08">15:30 — Tarde (Procura Média)</option>
+              <option value="1.15">21:10 — Noite / Direto (Alta Procura)</option>
+            </select>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -11137,14 +11150,19 @@ function criarElementoImagemFarmacia(farmacia) {
       const pax = Number(painel.querySelector("#rgbVooPax")?.value || 1);
       const classe = Number(painel.querySelector("#rgbVooClasse")?.value || 1);
       const direto = painel.querySelector("#rgbVooDireto")?.checked ? 1.08 : 1;
-      const mult = modo === "Só ida" ? 0.65 : 1;
-      const total = Math.round((base * mult * pax * classe * direto) / 1000) * 1000;
-      box.textContent = `${origCode} → ${destCode} · Estimativa: ${total.toLocaleString("pt-PT")} XOF (${modo}, ${pax} pax)`;
+      const multModo = modo === "Só ida" ? 0.65 : 1;
+      const infoData = fatorPorData(painel.querySelector("#rgbVooPartida")?.value || "");
+      const fatorHora = Number(painel.querySelector("#rgbVooHora")?.value || 1);
+
+      const total =
+        Math.round((base * multModo * pax * classe * direto * infoData.mult * fatorHora) / 1000) * 1000;
+      box.textContent = `${origCode} → ${destCode} · ${total.toLocaleString("pt-PT")} XOF (${modo}, ${pax} pax · ${infoData.etiqueta})`;
       window.__ROTAGB_VOO_TOTAL_XOF__ = total;
     };
 
     atualizarModoData();
     atualizarMetodoPagamento();
+    atualizarPreco();
 
     if (!painel.dataset.rgbBound) {
       painel.dataset.rgbBound = "1";
@@ -11172,9 +11190,16 @@ function criarElementoImagemFarmacia(farmacia) {
         atualizarPreco();
       });
 
-      ["#rgbVooDestino", "#rgbVooPax", "#rgbVooClasse", "#rgbVooDireto"].forEach((s) =>
-        painel.querySelector(s)?.addEventListener("change", atualizarPreco)
-      );
+      [
+        "#rgbVooDestino",
+        "#rgbVooPax",
+        "#rgbVooClasse",
+        "#rgbVooDireto",
+        "#rgbVooPartida",
+        "#rgbVooRegresso",
+        "#rgbVooHora"
+      ].forEach((s) => painel.querySelector(s)?.addEventListener("change", atualizarPreco));
+
       painel.querySelectorAll('input[name="rgbVooModo"]').forEach((r) =>
         r.addEventListener("change", () => {
           atualizarModoData();
@@ -11225,6 +11250,8 @@ function criarElementoImagemFarmacia(farmacia) {
           const destLabel = selDest.options[selDest.selectedIndex]?.text || destCode;
           const total = window.__ROTAGB_VOO_TOTAL_XOF__ || calcularBaseRota(origCode, destCode);
           const modo = painel.querySelector('input[name="rgbVooModo"]:checked')?.value || "Ida e volta";
+          const horaSel = painel.querySelector("#rgbVooHora");
+          const horaVoo = horaSel?.options[horaSel.selectedIndex]?.text || "";
           const ref = "RGB-VOO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
           const payload = `ROTA GB|${ref}|${nome}|${origCode}-${destCode}|${total}XOF|PAGO`;
           const imagemQr = qrUrl(payload);
@@ -11248,6 +11275,7 @@ function criarElementoImagemFarmacia(farmacia) {
             modo,
             partida: painel.querySelector("#rgbVooPartida")?.value || "",
             regresso: modo === "Só ida" ? "" : painel.querySelector("#rgbVooRegresso")?.value || "",
+            hora_voo: horaVoo,
             pagamento: metodo,
             pagamento_mascarado: mascararPagamento(metodo, phone, cardNum),
             estado_pagamento: "PAGO",
@@ -11268,12 +11296,10 @@ function criarElementoImagemFarmacia(farmacia) {
           let linkMailto = "";
           try {
             const r = await enviarEmailReserva(registo);
-            if (r.ok) {
-              statusEmail = `Confirmação enviada por e-mail (${r.canal}).`;
-            } else {
-              statusEmail = "E-mail automático não configurado no servidor.";
-              linkMailto = r.mailto || "";
-            }
+            statusEmail = r.ok
+              ? `Confirmação enviada por e-mail (${r.canal}).`
+              : "E-mail automático não configurado no servidor.";
+            linkMailto = r.mailto || "";
           } catch (e) {
             statusEmail = `Falha no envio automático de e-mail (${e?.message || "erro"}).`;
           }
