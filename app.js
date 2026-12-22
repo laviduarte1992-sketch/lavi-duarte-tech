@@ -11452,144 +11452,82 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_ENTREGAS_V1__) return;
-  window.__ROTAGB_ENTREGAS_V1__ = true;
+  if (window.__ROTAGB_ISOLAMENTO_MODULOS_V1__) return;
+  window.__ROTAGB_ISOLAMENTO_MODULOS_V1__ = true;
 
-  const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB em Bissau
+  const MODAIS_ENTREGAS = /restauran|mercado|farmac|conveni|entreg/i;
+  const MODAIS_TRANSPORTE = /voos|taxi|aluguer|toca|misto|transporte/i;
 
-  const CATALOGO = {
-    restaurantes: [
-      { id: "r1", nome: "Frango Grelhado + Arroz Jasmim", local: "Restaurante Bissau Centro", preco: 4500 },
-      { id: "r2", nome: "Caldo de Mancarra + Peixe", local: "Cozinha Tradicional Bandim", preco: 5000 },
-      { id: "r3", nome: "Menu Executivo + Sumo Natural", local: "Chão de Papel Grill", preco: 7500 }
-    ],
-    mercado: [
-      { id: "m1", nome: "Cabaz Familiar (5kg) — Granja Sintani", local: "Mercado Bandim / Sintani", preco: 12500 },
-      { id: "m2", nome: "Batatas, Cebola, Tomate & Alho", local: "Banca Frescos Bissau", preco: 6000 },
-      { id: "m3", nome: "Ovos Frescos (30 unid.)", local: "Avicultura Local", preco: 5500 }
-    ]
-  };
+  function modalEstaVisivel(el) {
+    if (!el) return false;
+    const st = getComputedStyle(el);
+    return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
+  }
 
-  let tipoAtivo = "restaurantes";
-  const carrinho = new Map();
-
-  function renderEntregas(container) {
-    if (!container) return;
-    const itens = CATALOGO[tipoAtivo] || [];
-    const sub = Array.from(carrinho.values()).reduce((acc, it) => acc + it.preco * it.qtd, 0);
-    const taxa = sub > 0 ? 1500 : 0;
-    const total = sub + taxa;
-
-    container.innerHTML = `
-      <div style="background:#005792;color:#fff;padding:10px 12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div>
-          <div style="font-size:10px;font-weight:800;color:#fde047;">ROTA GB · PEDIR ENTREGAS</div>
-          <div style="font-size:15px;font-weight:900;">Restaurantes & Mercado</div>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" data-tab="restaurantes" class="rgb-tab-ent" style="padding:6px 10px;border-radius:8px;border:none;font-weight:800;font-size:11px;cursor:pointer;background:${tipoAtivo === "restaurantes" ? "#fde047" : "#0284c7"};color:${tipoAtivo === "restaurantes" ? "#0f172a" : "#fff"};">Restaurantes</button>
-          <button type="button" data-tab="mercado" class="rgb-tab-ent" style="padding:6px 10px;border-radius:8px;border:none;font-weight:800;font-size:11px;cursor:pointer;background:${tipoAtivo === "mercado" ? "#fde047" : "#0284c7"};color:${tipoAtivo === "mercado" ? "#0f172a" : "#fff"};">Mercado</button>
-        </div>
-      </div>
-
-      ${itens
-        .map((it) => {
-          const qtd = carrinho.get(it.id)?.qtd || 0;
-          return `
-          <div style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div>
-              <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
-              <div style="font-size:11px;color:#475569;">${it.local} · <b>${it.preco.toLocaleString("pt-PT")} XOF</b></div>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <button type="button" data-menos="${it.id}" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:900;cursor:pointer;">-</button>
-              <span style="min-width:18px;text-align:center;font-weight:800;">${qtd}</span>
-              <button type="button" data-mais="${it.id}" style="width:28px;height:28px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:900;cursor:pointer;">+</button>
-            </div>
-          </div>`;
-        })
-        .join("")}
-
-      <div style="background:#f0f9ff;border:1.5px solid #0284c7;border-radius:12px;padding:10px;margin-top:8px;">
-        <input id="rgbEntRef" placeholder="Ponto de referência em Bissau (ex.: Bandim, Ecobank)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:6px;">
-        <input id="rgbEntTel" placeholder="Telefone / WhatsApp (+245...)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:8px;">
-          <span>Subtotal: ${sub.toLocaleString("pt-PT")} XOF · Entrega: ${taxa.toLocaleString("pt-PT")} XOF</span>
-          <span>Total: ${total.toLocaleString("pt-PT")} XOF</span>
-        </div>
-        <button type="button" id="rgbEnviarEntWhats" style="width:100%;padding:10px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">Confirmar & Enviar no WhatsApp</button>
-        <div id="rgbEntStatus" style="font-size:11px;font-weight:700;color:#0369a1;margin-top:6px;"></div>
-      </div>
-    `;
-
-    container.querySelectorAll(".rgb-tab-ent").forEach((b) =>
-      b.addEventListener("click", () => {
-        tipoAtivo = b.dataset.tab;
-        renderEntregas(container);
-      })
-    );
-
-    const todos = [...CATALOGO.restaurantes, ...CATALOGO.mercado];
-    container.querySelectorAll("[data-mais]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const item = todos.find((x) => x.id === b.dataset.mais);
-        if (!item) return;
-        const atual = carrinho.get(item.id) || { ...item, qtd: 0 };
-        atual.qtd += 1;
-        carrinho.set(item.id, atual);
-        renderEntregas(container);
-      })
-    );
-
-    container.querySelectorAll("[data-menos]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const atual = carrinho.get(b.dataset.menos);
-        if (!atual) return;
-        atual.qtd -= 1;
-        if (atual.qtd <= 0) carrinho.delete(b.dataset.menos);
-        else carrinho.set(b.dataset.menos, atual);
-        renderEntregas(container);
-      })
-    );
-
-    container.querySelector("#rgbEnviarEntWhats")?.addEventListener("click", () => {
-      const statusEl = container.querySelector("#rgbEntStatus");
-      if (!carrinho.size) {
-        if (statusEl) statusEl.textContent = "Adicione pelo menos 1 item antes de confirmar.";
-        return;
+  function limparDestinoViagemEmEntregas(modal) {
+    if (!modal) return;
+    const textos = Array.from(modal.querySelectorAll("label, div, p, span"));
+    textos.forEach((node) => {
+      const txt = (node.textContent || "").trim();
+      if (/^escolher destino da viagem$/i.test(txt)) {
+        const bloco = node.closest("div[style], section, .campo, .form-group") || node.parentElement;
+        if (bloco && bloco !== modal) bloco.style.display = "none";
       }
-      const refLocal = (container.querySelector("#rgbEntRef")?.value || "").trim() || "Bissau";
-      const tel = (container.querySelector("#rgbEntTel")?.value || "").trim() || "N/D";
-      const refPedido = "RGB-ENT-" + Math.floor(100000 + Math.random() * 900000);
-      const linhas = Array.from(carrinho.values()).map(
-        (i) => `- ${i.qtd}x ${i.nome} (${(i.preco * i.qtd).toLocaleString("pt-PT")} XOF)`
-      );
-      const pedido = {
-        ref: refPedido,
-        tipo: tipoAtivo,
-        refLocal,
-        tel,
-        total,
-        itens: Array.from(carrinho.values()),
-        data: new Date().toISOString()
-      };
-      try {
-        const hist = JSON.parse(localStorage.getItem("rotagb_pedidos_entregas") || "[]");
-        hist.unshift(pedido);
-        localStorage.setItem("rotagb_pedidos_entregas", JSON.stringify(hist));
-      } catch (_) {}
+    });
 
-      const msg = encodeURIComponent(
-        `ROTA GB · Pedido ${refPedido} (${tipoAtivo.toUpperCase()})\nReferência: ${refLocal}\nTel: ${tel}\n${linhas.join("\n")}\nTaxa entrega: ${taxa.toLocaleString("pt-PT")} XOF\nTotal: ${total.toLocaleString("pt-PT")} XOF`
-      );
-      if (statusEl) statusEl.textContent = `Pedido ${refPedido} gravado localmente.`;
-      window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${msg}`, "_blank", "noopener");
+    modal.querySelectorAll("select").forEach((sel) => {
+      const optsTxt = Array.from(sel.options || []).map((o) => o.textContent || "").join(" ");
+      if (/aeroporto osvaldo vieira|mercado de bandim.*xof|praça \/ centro da cidade/i.test(optsTxt)) {
+        const bloco = sel.closest("div[style], section, .campo, .form-group") || sel.parentElement;
+        if (bloco && bloco !== modal) bloco.style.display = "none";
+      }
     });
   }
 
-  window.ROTAGB_abrirEntregas = function (alvoId, tabInicial) {
-    if (tabInicial) tipoAtivo = tabInicial;
-    const el = document.getElementById(alvoId || "rgbEntregasContainer");
-    renderEntregas(el);
+  function limparRastoVoosForaDoModal(modalAtivo) {
+    document.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
+      const dono = el.closest("[id$='Modal'], .modal, [role='dialog']");
+      if (dono && dono !== modalAtivo) {
+        el.style.display = "none";
+      }
+    });
+  }
+
+  function aplicarIsolamento() {
+    const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']"));
+    const ativos = modais.filter(modalEstaVisivel);
+    const topo = ativos[ativos.length - 1] || null;
+    if (!topo) return;
+
+    const chave = `${topo.id || ""} ${topo.getAttribute("aria-label") || ""} ${(topo.textContent || "").slice(0, 120)}`;
+
+    limparRastoVoosForaDoModal(topo);
+
+    if (MODAIS_ENTREGAS.test(chave) && !MODAIS_TRANSPORTE.test(chave)) {
+      limparDestinoViagemEmEntregas(topo);
+    }
+  }
+
+  window.ROTAGB_isolarModulo = function (modalId) {
+    const m = modalId ? document.getElementById(modalId) : null;
+    if (m) {
+      limparRastoVoosForaDoModal(m);
+      const chave = `${m.id || ""} ${(m.textContent || "").slice(0, 120)}`;
+      if (MODAIS_ENTREGAS.test(chave) && !MODAIS_TRANSPORTE.test(chave)) {
+        limparDestinoViagemEmEntregas(m);
+      }
+    }
+    aplicarIsolamento();
   };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    aplicarIsolamento();
+    const obs = new MutationObserver(aplicarIsolamento);
+    obs.observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+      attributeFilter: ["style", "class", "open"]
+    });
+  });
 })();
