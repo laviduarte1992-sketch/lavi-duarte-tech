@@ -11452,82 +11452,156 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_ISOLAMENTO_MODULOS_V1__) return;
-  window.__ROTAGB_ISOLAMENTO_MODULOS_V1__ = true;
+  if (window.__ROTAGB_MODULOS_ISOLADOS_V3__) return;
+  window.__ROTAGB_MODULOS_ISOLADOS_V3__ = true;
 
-  const MODAIS_ENTREGAS = /restauran|mercado|farmac|conveni|entreg/i;
-  const MODAIS_TRANSPORTE = /voos|taxi|aluguer|toca|misto|transporte/i;
+  const MODULOS = {
+    taxi: {
+      reModal: /taxiModal|táxi oficial|corridas urbanas/i,
+      bloquear: ["toca", "voos", "restaurantes", "mercado"]
+    },
+    aluguer: {
+      reModal: /aluguerModal|aluguer de viaturas/i,
+      bloquear: ["toca", "voos", "restaurantes", "mercado", "destinoViagem"]
+    },
+    toca: {
+      reModal: /tocaModal|toca-toca linha/i,
+      bloquear: ["voos", "restaurantes", "mercado", "destinoViagem"]
+    },
+    voos: {
+      reModal: /voosModal|voos internacionais/i,
+      bloquear: ["toca", "restaurantes", "mercado", "destinoViagem"]
+    },
+    restaurantes: {
+      reModal: /restauran|padeira africana|galinha cafriela|pratos locais/i,
+      bloquear: ["toca", "voos", "mercado", "destinoViagem"]
+    },
+    mercado: {
+      reModal: /mercado|cabaz|banca|hortícolas/i,
+      bloquear: ["toca", "voos", "restaurantes", "destinoViagem"]
+    },
+    viagem: {
+      reModal: /pedirViagem|escolher viagem/i,
+      bloquear: ["toca", "voos", "restaurantes", "mercado"]
+    }
+  };
 
-  function modalEstaVisivel(el) {
+  const PADROES_BLOQUEIO = {
+    toca: /tipo de serviço de toca-toca|aluguer diário.*35\s*000|finalidade.*funeral|terminal tub/i,
+    voos: /pesquisa de voos|explorar outras datas de partida|royal air maroc.*at 578/i,
+    restaurantes: /a padeira africana|galinha cafriela/i,
+    mercado: /cabaz familiar|banca frescos/i,
+    destinoViagem: /escolher destino da viagem|aeroporto osvaldo vieira.*xof|mercado de bandim.*xof/i
+  };
+
+  let emLimpeza = false;
+
+  function estaVisivel(el) {
     if (!el) return false;
     const st = getComputedStyle(el);
     return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
   }
 
-  function limparDestinoViagemEmEntregas(modal) {
+  function detectarModulo(modal) {
+    const chave = [
+      modal.id || "",
+      modal.getAttribute("aria-label") || "",
+      (modal.innerText || modal.textContent || "").slice(0, 240)
+    ].join(" ");
+
+    // Prioridade para Restaurantes / Mercado antes de regras genéricas
+    if (MODULOS.restaurantes.reModal.test(chave)) return "restaurantes";
+    if (MODULOS.mercado.reModal.test(chave)) return "mercado";
+    if (MODULOS.voos.reModal.test(chave)) return "voos";
+    if (MODULOS.toca.reModal.test(chave)) return "toca";
+    if (MODULOS.aluguer.reModal.test(chave)) return "aluguer";
+    if (MODULOS.taxi.reModal.test(chave)) return "taxi";
+    if (MODULOS.viagem.reModal.test(chave)) return "viagem";
+    return null;
+  }
+
+  function limparBloqueados(modal, moduloKey) {
+    const cfg = MODULOS[moduloKey];
+    if (!modal || !cfg) return;
+
+    // Remove/esconde painéis injetados de outros módulos
+    modal.querySelectorAll("[data-rgb-modulo]").forEach((el) => {
+      if (el.dataset.rgbModulo !== moduloKey) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+
+    if (moduloKey !== "voos") {
+      modal.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
+        el.style.setProperty("display", "none", "important");
+      });
+    }
+
+    cfg.bloquear.forEach((chaveBloqueio) => {
+      const re = PADROES_BLOQUEIO[chaveBloqueio];
+      if (!re) return;
+      modal.querySelectorAll("div, section, fieldset, .form-group, .campo").forEach((bloco) => {
+        if (bloco === modal || bloco.querySelectorAll("button").length > 1) return;
+        const txt = (bloco.innerText || bloco.textContent || "").trim();
+        if (txt.length > 0 && txt.length < 480 && re.test(txt)) {
+          bloco.style.setProperty("display", "none", "important");
+        }
+      });
+    });
+  }
+
+  function sincronizarModais() {
+    if (emLimpeza) return;
+    emLimpeza = true;
+    try {
+      const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']"));
+      const visiveis = modais.filter(estaVisivel);
+      const topo = visiveis[visiveis.length - 1];
+      if (!topo) return;
+
+      // Fecha/oculta modais antigos que ficaram abertos por baixo
+      visiveis.slice(0, -1).forEach((m) => {
+        m.style.setProperty("display", "none", "important");
+      });
+
+      const moduloKey = detectarModulo(topo);
+      if (moduloKey) {
+        topo.dataset.rgbModuloAtivo = moduloKey;
+        limparBloqueados(topo, moduloKey);
+      }
+    } finally {
+      emLimpeza = false;
+    }
+  }
+
+  window.ROTAGB_abrirModuloIsolado = function (modalId, moduloKey) {
+    document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']").forEach((m) => {
+      if (m.id !== modalId) m.style.setProperty("display", "none", "important");
+    });
+    const modal = document.getElementById(modalId);
     if (!modal) return;
-    const textos = Array.from(modal.querySelectorAll("label, div, p, span"));
-    textos.forEach((node) => {
-      const txt = (node.textContent || "").trim();
-      if (/^escolher destino da viagem$/i.test(txt)) {
-        const bloco = node.closest("div[style], section, .campo, .form-group") || node.parentElement;
-        if (bloco && bloco !== modal) bloco.style.display = "none";
-      }
-    });
-
-    modal.querySelectorAll("select").forEach((sel) => {
-      const optsTxt = Array.from(sel.options || []).map((o) => o.textContent || "").join(" ");
-      if (/aeroporto osvaldo vieira|mercado de bandim.*xof|praça \/ centro da cidade/i.test(optsTxt)) {
-        const bloco = sel.closest("div[style], section, .campo, .form-group") || sel.parentElement;
-        if (bloco && bloco !== modal) bloco.style.display = "none";
-      }
-    });
-  }
-
-  function limparRastoVoosForaDoModal(modalAtivo) {
-    document.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
-      const dono = el.closest("[id$='Modal'], .modal, [role='dialog']");
-      if (dono && dono !== modalAtivo) {
-        el.style.display = "none";
-      }
-    });
-  }
-
-  function aplicarIsolamento() {
-    const modais = Array.from(document.querySelectorAll("[id$='Modal'], .modal, [role='dialog']"));
-    const ativos = modais.filter(modalEstaVisivel);
-    const topo = ativos[ativos.length - 1] || null;
-    if (!topo) return;
-
-    const chave = `${topo.id || ""} ${topo.getAttribute("aria-label") || ""} ${(topo.textContent || "").slice(0, 120)}`;
-
-    limparRastoVoosForaDoModal(topo);
-
-    if (MODAIS_ENTREGAS.test(chave) && !MODAIS_TRANSPORTE.test(chave)) {
-      limparDestinoViagemEmEntregas(topo);
+    modal.style.setProperty("display", "block", "important");
+    if (moduloKey && MODULOS[moduloKey]) {
+      modal.dataset.rgbModuloAtivo = moduloKey;
+      limparBloqueados(modal, moduloKey);
     }
-  }
-
-  window.ROTAGB_isolarModulo = function (modalId) {
-    const m = modalId ? document.getElementById(modalId) : null;
-    if (m) {
-      limparRastoVoosForaDoModal(m);
-      const chave = `${m.id || ""} ${(m.textContent || "").slice(0, 120)}`;
-      if (MODAIS_ENTREGAS.test(chave) && !MODAIS_TRANSPORTE.test(chave)) {
-        limparDestinoViagemEmEntregas(m);
-      }
-    }
-    aplicarIsolamento();
+    sincronizarModais();
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    aplicarIsolamento();
-    const obs = new MutationObserver(aplicarIsolamento);
+  function iniciar() {
+    sincronizarModais();
+    const obs = new MutationObserver(() => requestAnimationFrame(sincronizarModais));
     obs.observe(document.body, {
       attributes: true,
       childList: true,
       subtree: true,
       attributeFilter: ["style", "class", "open"]
     });
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciar);
+  } else {
+    iniciar();
+  }
 })();
