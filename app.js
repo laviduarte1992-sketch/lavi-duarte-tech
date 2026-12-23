@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V7__) return;
-  window.__ROTAGB_RESTAURANTES_V7__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V8__) return;
+  window.__ROTAGB_RESTAURANTES_V8__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
@@ -11465,6 +11465,7 @@ function criarElementoImagemFarmacia(farmacia) {
       subtitulo: "Grelhados, Pizzas e Cozinha Internacional",
       tel: "+245 957 616 701",
       foto: "/assets/restaurantes/no-kau.jpg",
+      cor: "#0f172a",
       itens: [
         { id: "nk1", nome: "Bife Nô Kau", desc: "Batata frita, salada e molho verde", preco: 9000 },
         { id: "nk2", nome: "Cordon Bleu", desc: "Arroz, batata frita e salada", preco: 10000 },
@@ -11478,6 +11479,7 @@ function criarElementoImagemFarmacia(farmacia) {
       subtitulo: "Galinha Cafriela e Pratos Locais",
       tel: "+245 966 131 393",
       foto: "/assets/restaurantes/padeira-africana.jpg",
+      cor: "#005792",
       itens: [
         { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita (estimado)", preco: 4500 },
         { id: "pa2", nome: "Meia Galinha Cafriela", desc: "Porção individual (estimado)", preco: 2500 },
@@ -11491,6 +11493,7 @@ function criarElementoImagemFarmacia(farmacia) {
       subtitulo: "Massas, Pizzas e Esplanada em Bissau",
       tel: "+245 955 389 520",
       foto: "/assets/restaurantes/o-bistro.jpg",
+      cor: "#1e3a8a",
       itens: [
         { id: "ob1", nome: "Massas / Pizzas da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
         { id: "ob2", nome: "Prato Europeu do Dia", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 }
@@ -11502,6 +11505,7 @@ function criarElementoImagemFarmacia(farmacia) {
       subtitulo: "Carnes, Grelhados e Pizzas",
       tel: "+245 955 382 004",
       foto: "/assets/restaurantes/papa-loca.jpg",
+      cor: "#991b1b",
       itens: [
         { id: "pl1", nome: "Bife / Grelhados da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7500 },
         { id: "pl2", nome: "Pizza da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 5500 }
@@ -11513,6 +11517,7 @@ function criarElementoImagemFarmacia(farmacia) {
       subtitulo: "Cozinha de Referência em Bissau",
       tel: "+245 956 601 817",
       foto: "/assets/restaurantes/ga-mela.jpg",
+      cor: "#166534",
       itens: [
         { id: "gm1", nome: "Prato da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 },
         { id: "gm2", nome: "Acompanhamento + Bebida", desc: "Confirmar disponibilidade diária (estimado)", preco: 2000 }
@@ -11524,6 +11529,7 @@ function criarElementoImagemFarmacia(farmacia) {
       subtitulo: "Bar, Esplanada e Pratos Tradicionais",
       tel: "+245 966 202 174",
       foto: "/assets/restaurantes/coqueiros-bissau.jpg",
+      cor: "#0369a1",
       itens: [
         { id: "cq1", nome: "Prato Tradicional / Grelhado", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
         { id: "cq2", nome: "Petisco / Bebida Fresca", desc: "Confirmar disponibilidade diária (estimado)", preco: 1500 }
@@ -11532,6 +11538,9 @@ function criarElementoImagemFarmacia(farmacia) {
   ];
 
   let ativoId = "padeira-africana";
+  let metodoPagamento = "Mobile Money (Orange / Telecel)";
+  let contaPagamento = "";
+  let telefoneCliente = "";
   let bloqueioAutoAte = 0;
   let ultimoModal = null;
   let ultimoRenderAssinatura = "";
@@ -11545,6 +11554,13 @@ function criarElementoImagemFarmacia(farmacia) {
 
   function formatXOF(v) {
     return `${Number(v || 0).toLocaleString("pt-PT")} XOF`;
+  }
+
+  function svgFallback(rest) {
+    const titulo = encodeURIComponent(rest.nome);
+    const sub = encodeURIComponent(rest.subtitulo);
+    const bg = encodeURIComponent(rest.cor || "#005792");
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='320'><rect width='100%25' height='100%25' fill='${bg}'/><text x='40' y='150' fill='%23fde047' font-size='44' font-family='Arial,sans-serif' font-weight='bold'>${titulo}</text><text x='40' y='205' fill='%23ffffff' font-size='24' font-family='Arial,sans-serif'>${sub}</text></svg>`;
   }
 
   function visivel(el) {
@@ -11579,7 +11595,7 @@ function criarElementoImagemFarmacia(farmacia) {
     modal.querySelectorAll("input").forEach((inp) => {
       if (inp.closest("#rgbMenuRestauranteBox")) return;
       const ph = (inp.placeholder || "").toLowerCase();
-      if (ph.includes("conta orange") || ph.includes("telecel")) {
+      if (ph.includes("conta orange") || ph.includes("telecel") || ph.includes("telefone em bissau")) {
         const box = inp.closest("div, fieldset, .form-group, label") || inp;
         if (box && box !== modal && box.style.display !== "none") {
           box.style.setProperty("display", "none", "important");
@@ -11603,23 +11619,18 @@ function criarElementoImagemFarmacia(farmacia) {
   function atualizarCabecalhoSeguro(modal, rest) {
     const img = modal.querySelector("img:not([data-rgb-rest-img])");
     if (!img) return;
-
-    if (rest.foto && !fotosFalhadas.has(rest.foto)) {
-      img.style.setProperty("display", "block", "important");
-      img.dataset.rgbTentou = rest.foto;
-      img.addEventListener(
-        "error",
-        () => {
-          fotosFalhadas.add(rest.foto);
-          img.style.setProperty("display", "none", "important");
-        },
-        { once: true }
-      );
-      if (img.getAttribute("src") !== rest.foto) {
-        img.src = rest.foto;
-      }
-    } else {
-      img.style.setProperty("display", "none", "important");
+    const srcAlvo = rest.foto && !fotosFalhadas.has(rest.foto) ? rest.foto : svgFallback(rest);
+    img.style.setProperty("display", "block", "important");
+    img.style.setProperty("height", "150px", "important");
+    img.style.setProperty("object-fit", "cover", "important");
+    img.alt = `${rest.nome} — ${rest.subtitulo}`;
+    img.onerror = () => {
+      if (rest.foto) fotosFalhadas.add(rest.foto);
+      img.onerror = null;
+      img.src = svgFallback(rest);
+    };
+    if (img.src !== srcAlvo) {
+      img.src = srcAlvo;
     }
   }
 
@@ -11646,7 +11657,7 @@ function criarElementoImagemFarmacia(farmacia) {
     const entrega = comida > 0 ? TAXA_MOTOTAXI : 0;
     const total = comida + entrega;
     const qSig = rest.itens.map((it) => `${it.id}:${qtds.get(it.id) || 0}`).join(",");
-    const assinatura = `${modal.id || "m"}|${rest.id}|${qSig}`;
+    const assinatura = `${modal.id || "m"}|${rest.id}|${qSig}|${metodoPagamento}`;
 
     if (!forcar && assinatura === ultimoRenderAssinatura && box.dataset.ready === "1") {
       return;
@@ -11654,7 +11665,7 @@ function criarElementoImagemFarmacia(farmacia) {
     ultimoRenderAssinatura = assinatura;
     atualizarCabecalhoSeguro(modal, rest);
 
-    const mostrarFotoInterna = Boolean(rest.foto && !fotosFalhadas.has(rest.foto));
+    const fotoCard = rest.foto && !fotosFalhadas.has(rest.foto) ? rest.foto : svgFallback(rest);
 
     box.dataset.ready = "1";
     box.innerHTML = `
@@ -11677,11 +11688,7 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
 
       <div style="border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;">
-        ${
-          mostrarFotoInterna
-            ? `<img data-rgb-rest-img="1" src="${rest.foto}" alt="${rest.nome}" style="width:100%;height:120px;object-fit:cover;display:block;" />`
-            : ""
-        }
+        <img data-rgb-rest-img="1" src="${fotoCard}" alt="${rest.nome}" style="width:100%;height:125px;object-fit:cover;display:block;" />
         <div style="padding:8px 10px;">
           <div style="font-size:13px;font-weight:900;color:#0f172a;">Menu — ${rest.nome}</div>
           <div style="font-size:11px;color:#64748b;">${rest.subtitulo} · Tel: <span style="color:#0284c7;font-weight:700;">${rest.tel}</span></div>
@@ -11707,6 +11714,25 @@ function criarElementoImagemFarmacia(farmacia) {
         })
         .join("")}
 
+      <div style="margin-top:10px;display:grid;gap:6px;">
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">
+          Telefone do Cliente (Bissau)
+          <input id="rgbRestTel" type="tel" value="${telefoneCliente}" placeholder="+245 955..." style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">
+          Método de Pagamento
+          <select id="rgbRestPag" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;">
+            <option value="Mobile Money (Orange / Telecel)" ${metodoPagamento === "Mobile Money (Orange / Telecel)" ? "selected" : ""}>Mobile Money (Orange / Telecel)</option>
+            <option value="Transferência Bancária" ${metodoPagamento === "Transferência Bancária" ? "selected" : ""}>Transferência Bancária</option>
+            <option value="Dinheiro na Entrega" ${metodoPagamento === "Dinheiro na Entrega" ? "selected" : ""}>Dinheiro na Entrega</option>
+          </select>
+        </label>
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">
+          Conta / Referência (se aplicável)
+          <input id="rgbRestConta" type="text" value="${contaPagamento}" placeholder="+245... ou IBAN" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
+      </div>
+
       <div style="margin-top:10px;font-size:12px;color:#334155;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Comida:</span><b>${formatXOF(comida)}</b></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Entrega (Mototáxi):</span><b>${formatXOF(entrega)}</b></div>
@@ -11725,17 +11751,25 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
     `;
 
-    const imgInterna = box.querySelector("[data-rgb-rest-img='1']");
-    if (imgInterna) {
-      imgInterna.addEventListener(
-        "error",
-        () => {
-          fotosFalhadas.add(rest.foto);
-          imgInterna.remove();
-        },
-        { once: true }
-      );
+    const imgCard = box.querySelector("[data-rgb-rest-img='1']");
+    if (imgCard) {
+      imgCard.onerror = () => {
+        if (rest.foto) fotosFalhadas.add(rest.foto);
+        imgCard.onerror = null;
+        imgCard.src = svgFallback(rest);
+      };
     }
+
+    box.querySelector("#rgbRestTel")?.addEventListener("input", (e) => {
+      telefoneCliente = e.target.value || "";
+    });
+    box.querySelector("#rgbRestPag")?.addEventListener("change", (e) => {
+      metodoPagamento = e.target.value || "Mobile Money (Orange / Telecel)";
+      ultimoRenderAssinatura = "";
+    });
+    box.querySelector("#rgbRestConta")?.addEventListener("input", (e) => {
+      contaPagamento = e.target.value || "";
+    });
 
     box.querySelectorAll("[data-rest-id]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -11779,12 +11813,13 @@ function criarElementoImagemFarmacia(farmacia) {
         if (av) av.textContent = "Adiciona pelo menos 1 item antes de enviar no WhatsApp.";
         return;
       }
-      const telCliente =
-        (modal.querySelector("input[placeholder*='telefone' i], input[type='tel']")?.value || "").trim() || "N/D";
+      const tel = (telefoneCliente || "").trim() || "N/D";
+      const conta = (contaPagamento || "").trim() || "N/D";
       const texto = [
         `ROTA GB · ${rest.nome}`,
         `Tel Restaurante: ${rest.tel}`,
-        `Tel Cliente: ${telCliente}`,
+        `Tel Cliente: ${tel}`,
+        `Pagamento: ${metodoPagamento} (${conta})`,
         ...linhas,
         `Entrega (Mototáxi): ${formatXOF(entrega)}`,
         `Total: ${formatXOF(total)}`
