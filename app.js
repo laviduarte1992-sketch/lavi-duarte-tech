@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V6__) return;
-  window.__ROTAGB_RESTAURANTES_V6__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V7__) return;
+  window.__ROTAGB_RESTAURANTES_V7__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
@@ -11538,6 +11538,7 @@ function criarElementoImagemFarmacia(farmacia) {
   let emExecucao = false;
   let timerSync = null;
   const fotosFalhadas = new Set();
+  const qtds = new Map();
 
   const RE_RESTAURANTE =
     /restaurantes principais em bissau|padeira africana|galinha cafriela|pratos locais|n[ôo] kau|o bistro|papa loca|g[ãa] mela|coqueiros bissau/i;
@@ -11567,8 +11568,19 @@ function criarElementoImagemFarmacia(farmacia) {
     modal.querySelectorAll("select").forEach((sel) => {
       if (sel.closest("#rgbMenuRestauranteBox")) return;
       const opts = Array.from(sel.options || []).map((o) => o.textContent || "").join(" ");
-      if (/aeroporto osvaldo vieira|mercado de bandim|1 dia em bissau|1 dia \(24h\)/i.test(opts)) {
+      if (/aeroporto osvaldo vieira|mercado de bandim|1 dia em bissau|1 dia \(24h\)|orange\s*\/\s*telecel/i.test(opts)) {
         const box = sel.closest("div, fieldset, .form-group, label") || sel;
+        if (box && box !== modal && box.style.display !== "none") {
+          box.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+
+    modal.querySelectorAll("input").forEach((inp) => {
+      if (inp.closest("#rgbMenuRestauranteBox")) return;
+      const ph = (inp.placeholder || "").toLowerCase();
+      if (ph.includes("conta orange") || ph.includes("telecel")) {
+        const box = inp.closest("div, fieldset, .form-group, label") || inp;
         if (box && box !== modal && box.style.display !== "none") {
           box.style.setProperty("display", "none", "important");
         }
@@ -11588,6 +11600,29 @@ function criarElementoImagemFarmacia(farmacia) {
     });
   }
 
+  function atualizarCabecalhoSeguro(modal, rest) {
+    const img = modal.querySelector("img:not([data-rgb-rest-img])");
+    if (!img) return;
+
+    if (rest.foto && !fotosFalhadas.has(rest.foto)) {
+      img.style.setProperty("display", "block", "important");
+      img.dataset.rgbTentou = rest.foto;
+      img.addEventListener(
+        "error",
+        () => {
+          fotosFalhadas.add(rest.foto);
+          img.style.setProperty("display", "none", "important");
+        },
+        { once: true }
+      );
+      if (img.getAttribute("src") !== rest.foto) {
+        img.src = rest.foto;
+      }
+    } else {
+      img.style.setProperty("display", "none", "important");
+    }
+  }
+
   function criarOuObterBox(modal) {
     let box = modal.querySelector("#rgbMenuRestauranteBox");
     if (box) return box;
@@ -11601,23 +11636,6 @@ function criarElementoImagemFarmacia(farmacia) {
     if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(box, alvo.nextSibling);
     else modal.appendChild(box);
     return box;
-  }
-
-  const qtds = new Map();
-
-  function atualizarCabecalhoSeguro(modal, rest) {
-    const img = modal.querySelector("img:not([data-rgb-rest-img])");
-    if (img && rest.foto && !fotosFalhadas.has(rest.foto) && img.getAttribute("src") !== rest.foto) {
-      img.dataset.rgbTentou = rest.foto;
-      img.addEventListener(
-        "error",
-        () => {
-          fotosFalhadas.add(rest.foto);
-        },
-        { once: true }
-      );
-      img.src = rest.foto;
-    }
   }
 
   function renderRestaurante(modal, forcar) {
@@ -11636,7 +11654,7 @@ function criarElementoImagemFarmacia(farmacia) {
     ultimoRenderAssinatura = assinatura;
     atualizarCabecalhoSeguro(modal, rest);
 
-    const mostrarFotoInterna = rest.foto && !fotosFalhadas.has(rest.foto);
+    const mostrarFotoInterna = Boolean(rest.foto && !fotosFalhadas.has(rest.foto));
 
     box.dataset.ready = "1";
     box.innerHTML = `
@@ -11832,11 +11850,11 @@ function criarElementoImagemFarmacia(farmacia) {
   );
 
   const obs = new MutationObserver((mutations) => {
-    const sóNosso = mutations.every((m) => {
+    const soNosso = mutations.every((m) => {
       const target = m.target instanceof Element ? m.target : null;
       return target && (target.id === "rgbMenuRestauranteBox" || target.closest("#rgbMenuRestauranteBox"));
     });
-    if (sóNosso) return;
+    if (soNosso) return;
     agendar(180);
   });
 
