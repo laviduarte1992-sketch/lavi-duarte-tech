@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V9__) return;
-  window.__ROTAGB_RESTAURANTES_V9__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V10__) return;
+  window.__ROTAGB_RESTAURANTES_V10__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substitui pelo número oficial da ROTA GB
@@ -11564,7 +11564,7 @@ function criarElementoImagemFarmacia(farmacia) {
     const st = getComputedStyle(m);
     if (st.display === "none" || st.visibility === "hidden") return null;
     const titulo = (m.querySelector("#mediaModalTitle")?.textContent || m.innerText || "");
-    if (!/restaurantes principais em bissau/i.test(titulo)) return null;
+    if (!/restaurantes principais em bissau|padeira africana/i.test(titulo)) return null;
     return m;
   }
 
@@ -11616,12 +11616,17 @@ function criarElementoImagemFarmacia(farmacia) {
     box = document.createElement("div");
     box.id = "rgbMenuRestauranteBox";
     box.style.cssText =
-      "margin:10px 0 14px;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;position:relative;z-index:5;";
+      "margin:10px 0 14px;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;position:relative;z-index:20;";
 
     const titulo = modal.querySelector("#mediaModalTitle");
-    const alvo = titulo?.closest("div")?.nextElementSibling || modal.lastElementChild;
-    if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(box, alvo);
-    else modal.appendChild(box);
+    const cabecalho = titulo ? titulo.closest("div") : null;
+    const contentor = cabecalho?.parentElement || modal;
+
+    if (cabecalho && cabecalho.parentElement === contentor && cabecalho.nextSibling) {
+      contentor.insertBefore(box, cabecalho.nextSibling);
+    } else {
+      contentor.appendChild(box);
+    }
     return box;
   }
 
@@ -11635,7 +11640,9 @@ function criarElementoImagemFarmacia(farmacia) {
     const qSig = rest.itens.map((it) => `${it.id}:${qtds.get(it.id) || 0}`).join(",");
     const assinatura = `${rest.id}|${qSig}|${metodoPagamento}`;
 
-    if (!forcar && assinatura === ultimoAssinatura && box.dataset.ready === "1") return;
+    if (!forcar && assinatura === ultimoAssinatura && box.dataset.ready === "1" && modal.contains(box)) {
+      return;
+    }
     ultimoAssinatura = assinatura;
     atualizarFotoTopo(modal, rest);
 
@@ -11812,7 +11819,7 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   }
 
-  function agendar(delay = 100) {
+  function agendar(delay = 80) {
     clearTimeout(timerSync);
     timerSync = setTimeout(sincronizar, delay);
   }
@@ -11822,7 +11829,8 @@ function criarElementoImagemFarmacia(farmacia) {
     (ev) => {
       const t = ev.target instanceof Element ? ev.target : null;
       if (t?.closest("#rgbMenuRestauranteBox")) return;
-      agendar(140);
+      agendar(100);
+      setTimeout(sincronizar, 350);
     },
     true
   );
@@ -11833,12 +11841,13 @@ function criarElementoImagemFarmacia(farmacia) {
       return target && (target.id === "rgbMenuRestauranteBox" || target.closest("#rgbMenuRestauranteBox"));
     });
     if (soNosso) return;
-    agendar(160);
+    agendar(120);
   });
 
   const iniciar = () => {
     sincronizar();
-    obs.observe(document.body, {
+    const alvoObs = document.getElementById("mediaModal") || document.body;
+    obs.observe(alvoObs, {
       childList: true,
       subtree: true,
       attributes: true,
