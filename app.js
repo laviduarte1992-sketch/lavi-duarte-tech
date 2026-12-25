@@ -12547,13 +12547,13 @@ function criarElementoImagemFarmacia(farmacia) {
   else iniciar();
 })();
 ;(function () {
-  if (window.__ROTAGB_APARTAMENTOS_MAPA_V2__) return;
-  window.__ROTAGB_APARTAMENTOS_MAPA_V2__ = true;
+  if (window.__ROTAGB_APARTAMENTOS_MAPA_V3__) return;
+  window.__ROTAGB_APARTAMENTOS_MAPA_V3__ = true;
 
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
   const TAXA_LIMPEZA_XOF = 5000;
 
-  // Liga aqui os caminhos reais (ex.: "/assets/apartamentos/mango-house.jpg") quando existirem no Vercel
+  // Fica vazio por agora; liga depois de falar com cada proprietário e subir as fotos no Vercel
   const FOTOS_APARTAMENTOS = {};
 
   const APARTAMENTOS = [
@@ -12568,6 +12568,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
   let ativoId = APARTAMENTOS[0].id;
   let noites = 1;
+  let pessoas = 1;
   let dataEntrada = "";
   let dataSaida = "";
   let bairroRef = "";
@@ -12712,12 +12713,22 @@ function criarElementoImagemFarmacia(farmacia) {
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;margin-bottom:10px;">
-        <span style="font-size:12px;font-weight:800;color:#0f172a;">Número de noites</span>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" id="rgbAptMenos" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
-          <span style="min-width:18px;text-align:center;font-weight:900;color:#0f172a;">${noites}</span>
-          <button type="button" id="rgbAptMais" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;">
+          <span style="font-size:11px;font-weight:800;color:#0f172a;">Noites</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="rgbAptMenos" style="width:26px;height:26px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
+            <span style="min-width:14px;text-align:center;font-weight:900;color:#0f172a;">${noites}</span>
+            <button type="button" id="rgbAptMais" style="width:26px;height:26px;border-radius:7px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;">
+          <span style="font-size:11px;font-weight:800;color:#0f172a;">Pessoas</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="rgbPessoasMenos" style="width:26px;height:26px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
+            <span style="min-width:14px;text-align:center;font-weight:900;color:#0f172a;">${pessoas}</span>
+            <button type="button" id="rgbPessoasMais" style="width:26px;height:26px;border-radius:7px;border:none;background:#005792;color:#fde047;font-weight:900;cursor:pointer;">+</button>
+          </div>
         </div>
       </div>
 
@@ -12750,7 +12761,7 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
 
       <div style="margin-top:10px;font-size:12px;color:#334155;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Estadia (${noites} noite${noites > 1 ? "s" : ""}):</span><b>${formatXOF(subtotal)}</b></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Estadia (${noites} noite${noites > 1 ? "s" : ""} · ${pessoas} pessoa${pessoas > 1 ? "s" : ""}):</span><b>${formatXOF(subtotal)}</b></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Taxa de limpeza/preparação:</span><b>${formatXOF(TAXA_LIMPEZA_XOF)}</b></div>
         <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#0f172a;border-top:1px dashed #cbd5e1;padding-top:6px;">
           <span>Total Estimado:</span><span>${formatXOF(total)}</span>
@@ -12796,6 +12807,15 @@ function criarElementoImagemFarmacia(farmacia) {
       renderApartamentos(garantirModal());
     });
 
+    box.querySelector("#rgbPessoasMenos")?.addEventListener("click", () => {
+      if (pessoas > 1) pessoas -= 1;
+      renderApartamentos(garantirModal());
+    });
+    box.querySelector("#rgbPessoasMais")?.addEventListener("click", () => {
+      pessoas += 1;
+      renderApartamentos(garantirModal());
+    });
+
     box.querySelector("#rgbAptData")?.addEventListener("change", (e) => {
       dataEntrada = e.target.value || "";
       sincronizarDatas("checkin");
@@ -12817,7 +12837,8 @@ function criarElementoImagemFarmacia(farmacia) {
         `ROTA GB · RESERVA APARTAMENTO`,
         `Imóvel: ${apt.nome} (${apt.zona})`,
         `Contacto listado: ${apt.tel}`,
-        `Check-in: ${dataEntrada || "A confirmar"} · Check-out: ${dataSaida || "A confirmar"} · Noites: ${noites}`,
+        `Pessoas: ${pessoas} · Noites: ${noites}`,
+        `Check-in: ${dataEntrada || "A confirmar"} · Check-out: ${dataSaida || "A confirmar"}`,
         `Bairro/Ref.: ${(bairroRef || "").trim() || "N/D"}`,
         `Tel Hóspede: ${(telefoneCliente || "").trim() || "N/D"}`,
         `Pagamento: ${metodoPagamento} (${(contaPagamento || "").trim() || "N/D"})`,
