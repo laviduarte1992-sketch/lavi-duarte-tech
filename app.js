@@ -12876,7 +12876,7 @@ function criarElementoImagemFarmacia(farmacia) {
 
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
   const TARIFA_DIARIA_XOF = 35000;
-  const FOTO_TOCA_TOCA = ""; // opcional: ex. "/assets/toca-toca.jpg"
+  const FOTO_TOCA_TOCA = "/assets/toca-toca.jpg"; // substitui pelo caminho real no Vercel
 
   let estado = {
     telefone: "",
