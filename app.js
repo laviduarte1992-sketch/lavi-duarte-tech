@@ -11452,8 +11452,8 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V12__) return;
-  window.__ROTAGB_RESTAURANTES_V12__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V13__) return;
+  window.__ROTAGB_RESTAURANTES_V13__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
@@ -11464,7 +11464,6 @@ function criarElementoImagemFarmacia(farmacia) {
       nome: "Nô Kau",
       subtitulo: "Grelhados, Pizzas e Cozinha Internacional",
       tel: "+245 957 616 701",
-      foto: "/assets/restaurantes/no-kau.jpg",
       cor: "#0f172a",
       itens: [
         { id: "nk1", nome: "Bife Nô Kau", desc: "Batata frita, salada e molho verde", preco: 9000 },
@@ -11478,7 +11477,6 @@ function criarElementoImagemFarmacia(farmacia) {
       nome: "A Padeira Africana",
       subtitulo: "Galinha Cafriela e Pratos Locais",
       tel: "+245 966 131 393",
-      foto: "/assets/restaurantes/padeira-africana.jpg",
       cor: "#005792",
       itens: [
         { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita (estimado)", preco: 4500 },
@@ -11492,7 +11490,6 @@ function criarElementoImagemFarmacia(farmacia) {
       nome: "O Bistro",
       subtitulo: "Massas, Pizzas e Esplanada em Bissau",
       tel: "+245 955 389 520",
-      foto: "/assets/restaurantes/o-bistro.jpg",
       cor: "#1e3a8a",
       itens: [
         { id: "ob1", nome: "Massas / Pizzas da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
@@ -11504,7 +11501,6 @@ function criarElementoImagemFarmacia(farmacia) {
       nome: "Restaurante Papa Loca",
       subtitulo: "Carnes, Grelhados e Pizzas",
       tel: "+245 955 382 004",
-      foto: "/assets/restaurantes/papa-loca.jpg",
       cor: "#991b1b",
       itens: [
         { id: "pl1", nome: "Bife / Grelhados da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7500 },
@@ -11516,7 +11512,6 @@ function criarElementoImagemFarmacia(farmacia) {
       nome: "Gã Mela",
       subtitulo: "Cozinha de Referência em Bissau",
       tel: "+245 956 601 817",
-      foto: "/assets/restaurantes/ga-mela.jpg",
       cor: "#166534",
       itens: [
         { id: "gm1", nome: "Prato da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 },
@@ -11528,7 +11523,6 @@ function criarElementoImagemFarmacia(farmacia) {
       nome: "Coqueiros Bissau",
       subtitulo: "Bar, Esplanada e Pratos Tradicionais",
       tel: "+245 966 202 174",
-      foto: "/assets/restaurantes/coqueiros-bissau.jpg",
       cor: "#0369a1",
       itens: [
         { id: "cq1", nome: "Prato Tradicional / Grelhado", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
@@ -11537,55 +11531,50 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   ];
 
+  let modoRestauranteAtivo = false;
   let ativoId = "padeira-africana";
   let metodoPagamento = "Mobile Money (Orange / Telecel)";
   let contaPagamento = "";
   let telefoneCliente = "";
-  let ultimoAssinatura = "";
-  let emExecucao = false;
-  let rafId = 0;
-  const fotosOk = new Set();
-  const fotosFalhadas = new Set();
   const qtds = new Map();
 
   function formatXOF(v) {
     return `${Number(v || 0).toLocaleString("pt-PT")} XOF`;
   }
 
-  function svgFallback(rest) {
+  function svgBanner(rest) {
     const titulo = encodeURIComponent(rest.nome);
     const sub = encodeURIComponent(rest.subtitulo);
     const bg = encodeURIComponent(rest.cor || "#005792");
-    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='320'><rect width='100%25' height='100%25' fill='${bg}'/><text x='40' y='150' fill='%23fde047' font-size='44' font-family='Arial,sans-serif' font-weight='bold'>${titulo}</text><text x='40' y='205' fill='%23ffffff' font-size='24' font-family='Arial,sans-serif'>${sub}</text></svg>`;
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='300'><rect width='100%25' height='100%25' fill='${bg}'/><text x='36' y='138' fill='%23fde047' font-size='44' font-family='Arial,sans-serif' font-weight='bold'>${titulo}</text><text x='36' y='196' fill='%23ffffff' font-size='24' font-family='Arial,sans-serif'>${sub}</text></svg>`;
   }
 
-  function obterMediaModal() {
-    const m = document.getElementById("mediaModal");
-    if (!m) return null;
-    const st = getComputedStyle(m);
-    if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return null;
-    const titulo = m.querySelector("#mediaModalTitle")?.textContent || m.innerText || "";
-    if (!/restaurantes principais em bissau|padeira africana/i.test(titulo)) return null;
-    return m;
-  }
+  function garantirModalVisivel() {
+    let modal = document.getElementById("mediaModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "mediaModal";
+      modal.innerHTML = `<div style="background:#fff;max-width:440px;width:94%;margin:24px auto;border-radius:16px;padding:14px;max-height:88vh;overflow:auto;position:relative;"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 id="mediaModalTitle" style="margin:0;font-size:16px;">Restaurantes Principais em Bissau</h3><button type="button" id="rgbFecharMediaModal" style="border:none;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;">✕</button></div></div>`;
+      document.body.appendChild(modal);
+    }
 
-  function limparBackdropEscuro() {
-    const modal = document.getElementById("mediaModal");
-    if (!modal || getComputedStyle(modal).display === "none") return;
+    modal.style.setProperty("display", "block", "important");
     modal.style.setProperty("opacity", "1", "important");
     modal.style.setProperty("visibility", "visible", "important");
-    if (!modal.style.zIndex || Number(modal.style.zIndex) < 999) {
-      modal.style.setProperty("z-index", "9999", "important");
-    }
-  }
+    modal.style.setProperty("position", "fixed", "important");
+    modal.style.setProperty("inset", "0", "important");
+    modal.style.setProperty("z-index", "99999", "important");
+    modal.style.setProperty("background", "rgba(15,23,42,0.72)", "important");
+    modal.style.setProperty("overflow-y", "auto", "important");
 
-  function esconderTransporte(modal) {
+    const titulo = modal.querySelector("#mediaModalTitle");
+    if (titulo) titulo.textContent = "Restaurantes Principais em Bissau";
+
     modal.querySelectorAll("select, input, button").forEach((el) => {
-      if (el.closest("#rgbMenuRestauranteBox")) return;
+      if (el.closest("#rgbMenuRestauranteBox") || el.id === "rgbFecharMediaModal") return;
       const txt = (el.innerText || el.value || el.textContent || "").trim();
       const ph = (el.placeholder || "").toLowerCase();
       const opts = el.tagName === "SELECT" ? Array.from(el.options || []).map((o) => o.textContent || "").join(" ") : "";
-
       if (
         /confirmar\s*&\s*pagar|confirmar\s+(aluguer|di[áa]ria)/i.test(txt) ||
         /aeroporto osvaldo vieira|mercado de bandim|1 dia em bissau|orange\s*\/\s*telecel/i.test(opts) ||
@@ -11594,121 +11583,97 @@ function criarElementoImagemFarmacia(farmacia) {
         ph.includes("telefone em bissau")
       ) {
         const box = el.closest("div, fieldset, .form-group, label") || el;
-        if (box && box !== modal && !box.id?.startsWith("rgbMenu") && box.style.display !== "none") {
-          box.style.setProperty("display", "none", "important");
-        }
+        if (box && box !== modal) box.style.setProperty("display", "none", "important");
       }
     });
 
-    modal.querySelectorAll("#rgb-voos-painel-completo, #rgbVooQrSaida").forEach((el) => {
-      if (el.style.display !== "none") el.style.setProperty("display", "none", "important");
-    });
+    return modal;
   }
 
-  function criarOuObterBox(modal) {
-    let box = modal.querySelector("#rgbMenuRestauranteBox");
-    if (box) return box;
-    box = document.createElement("div");
-    box.id = "rgbMenuRestauranteBox";
-    box.style.cssText =
-      "margin:10px 0 14px;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;position:relative;z-index:20;";
-
-    const titulo = modal.querySelector("#mediaModalTitle");
-    const cabecalho = titulo ? titulo.closest("div") : null;
-    const contentor = cabecalho?.parentElement || modal;
-
-    if (cabecalho && cabecalho.parentElement === contentor && cabecalho.nextSibling) {
-      contentor.insertBefore(box, cabecalho.nextSibling);
-    } else {
-      contentor.appendChild(box);
+  function fecharModal() {
+    modoRestauranteAtivo = false;
+    const modal = document.getElementById("mediaModal");
+    if (modal) {
+      modal.style.setProperty("display", "none", "important");
+      const box = modal.querySelector("#rgbMenuRestauranteBox");
+      if (box) box.remove();
     }
-    return box;
   }
 
-  function renderRestaurante(modal, forcar) {
-    limparBackdropEscuro();
-    const rest = RESTAURANTES.find((r) => r.id === ativoId) || RESTAURANTES[0];
-    const box = criarOuObterBox(modal);
+  function renderPainel(modal) {
+    let box = modal.querySelector("#rgbMenuRestauranteBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "rgbMenuRestauranteBox";
+      box.style.cssText =
+        "margin:10px auto 14px;max-width:440px;padding:12px;border:1.5px solid #0284c7;border-radius:14px;background:#f8fafc;font-family:inherit;box-sizing:border-box;position:relative;z-index:2;";
+      const cab = modal.querySelector("#mediaModalTitle")?.closest("div");
+      if (cab && cab.parentElement === modal) cab.insertAdjacentElement("afterend", box);
+      else modal.appendChild(box);
+    }
 
+    const rest = RESTAURANTES.find((r) => r.id === ativoId) || RESTAURANTES[0];
     const comida = rest.itens.reduce((s, it) => s + (qtds.get(it.id) || 0) * it.preco, 0);
     const entrega = comida > 0 ? TAXA_MOTOTAXI : 0;
     const total = comida + entrega;
-    const qSig = rest.itens.map((it) => `${it.id}:${qtds.get(it.id) || 0}`).join(",");
-    const assinatura = `${rest.id}|${qSig}|${metodoPagamento}`;
 
-    if (!forcar && assinatura === ultimoAssinatura && box.dataset.ready === "1" && modal.contains(box)) {
-      return;
-    }
-    ultimoAssinatura = assinatura;
-
-    const fotoCard = rest.foto && fotosOk.has(rest.foto) ? rest.foto : svgFallback(rest);
-
-    box.dataset.ready = "1";
     box.innerHTML = `
-      <div style="font-size:11px;font-weight:800;color:#005792;letter-spacing:.4px;margin-bottom:6px;">
-        ROTA GB · ESCOLHE O RESTAURANTE (6)
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-size:11px;font-weight:800;color:#005792;letter-spacing:.4px;">ROTA GB · ESCOLHE O RESTAURANTE (6)</div>
+        <button type="button" id="rgbFecharPainelRest" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">Fechar</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;">
         ${RESTAURANTES.map((r) => {
           const ativo = r.id === rest.id;
-          return `
-            <button type="button" data-rest-id="${r.id}" style="padding:8px;border-radius:10px;border:1.5px solid ${
-              ativo ? "#005792" : "#cbd5e1"
-            };background:${ativo ? "#005792" : "#fff"};color:${
-              ativo ? "#fde047" : "#0f172a"
-            };font-size:11px;font-weight:800;cursor:pointer;text-align:left;">
-              <div>${r.nome}</div>
-              <div style="font-size:9px;opacity:.85;font-weight:600;">${r.tel}</div>
-            </button>`;
+          return `<button type="button" data-rest-id="${r.id}" style="padding:8px;border-radius:10px;border:1.5px solid ${
+            ativo ? "#005792" : "#cbd5e1"
+          };background:${ativo ? "#005792" : "#fff"};color:${
+            ativo ? "#fde047" : "#0f172a"
+          };font-size:11px;font-weight:800;cursor:pointer;text-align:left;">
+            <div>${r.nome}</div>
+            <div style="font-size:9px;opacity:.85;font-weight:600;">${r.tel}</div>
+          </button>`;
         }).join("")}
       </div>
-
       <div style="border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;">
-        <img data-rgb-rest-img="1" src="${fotoCard}" alt="${rest.nome}" style="width:100%;height:125px;object-fit:cover;display:block;" />
+        <img src="${svgBanner(rest)}" alt="${rest.nome}" style="width:100%;height:120px;object-fit:cover;display:block;" />
         <div style="padding:8px 10px;">
           <div style="font-size:13px;font-weight:900;color:#0f172a;">Menu — ${rest.nome}</div>
           <div style="font-size:11px;color:#64748b;">${rest.subtitulo} · Tel: <span style="color:#0284c7;font-weight:700;">${rest.tel}</span></div>
         </div>
       </div>
-
       ${rest.itens
         .map((it) => {
           const q = qtds.get(it.id) || 0;
-          return `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e2e8f0;">
-              <div>
-                <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
-                <div style="font-size:11px;color:#64748b;">${it.desc}</div>
-                <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${formatXOF(it.preco)}</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <button type="button" data-menos="${it.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
-                <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
-                <button type="button" data-mais="${it.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
-              </div>
-            </div>`;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e2e8f0;">
+            <div>
+              <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
+              <div style="font-size:11px;color:#64748b;">${it.desc}</div>
+              <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${formatXOF(it.preco)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" data-menos="${it.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
+              <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
+              <button type="button" data-mais="${it.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
+            </div>
+          </div>`;
         })
         .join("")}
-
       <div style="margin-top:10px;display:grid;gap:6px;">
-        <label style="font-size:11px;font-weight:800;color:#0f172a;">
-          Telefone do Cliente (Bissau)
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Telefone do Cliente (Bissau)
           <input id="rgbRestTel" type="tel" value="${telefoneCliente}" placeholder="+245 955..." style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
         </label>
-        <label style="font-size:11px;font-weight:800;color:#0f172a;">
-          Método de Pagamento
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Método de Pagamento
           <select id="rgbRestPag" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;">
             <option value="Mobile Money (Orange / Telecel)" ${metodoPagamento === "Mobile Money (Orange / Telecel)" ? "selected" : ""}>Mobile Money (Orange / Telecel)</option>
             <option value="Transferência Bancária" ${metodoPagamento === "Transferência Bancária" ? "selected" : ""}>Transferência Bancária</option>
             <option value="Dinheiro na Entrega" ${metodoPagamento === "Dinheiro na Entrega" ? "selected" : ""}>Dinheiro na Entrega</option>
           </select>
         </label>
-        <label style="font-size:11px;font-weight:800;color:#0f172a;">
-          Conta / Referência (se aplicável)
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Conta / Referência (se aplicável)
           <input id="rgbRestConta" type="text" value="${contaPagamento}" placeholder="+245... ou IBAN" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
         </label>
       </div>
-
       <div style="margin-top:10px;font-size:12px;color:#334155;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Comida:</span><b>${formatXOF(comida)}</b></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Entrega (Mototáxi):</span><b>${formatXOF(entrega)}</b></div>
@@ -11716,9 +11681,7 @@ function criarElementoImagemFarmacia(farmacia) {
           <span>Total a Pagar:</span><span>${formatXOF(total)}</span>
         </div>
       </div>
-
       <div id="rgbRestAviso" style="font-size:11px;color:#b91c1c;font-weight:700;margin-top:6px;min-height:14px;"></div>
-
       <button type="button" id="rgbPedirRestWhats" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">
         Pedir no WhatsApp · ${rest.nome}
       </button>
@@ -11727,55 +11690,33 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
     `;
 
-    const imgCard = box.querySelector("[data-rgb-rest-img='1']");
-    if (imgCard && rest.foto && !fotosOk.has(rest.foto) && !fotosFalhadas.has(rest.foto)) {
-      const probe = new Image();
-      probe.onload = () => {
-        fotosOk.add(rest.foto);
-        if (ativoId === rest.id && imgCard.isConnected) imgCard.src = rest.foto;
-      };
-      probe.onerror = () => fotosFalhadas.add(rest.foto);
-      probe.src = rest.foto;
-    }
-
-    box.querySelector("#rgbRestTel")?.addEventListener("input", (e) => {
-      telefoneCliente = e.target.value || "";
-    });
-    box.querySelector("#rgbRestPag")?.addEventListener("change", (e) => {
-      metodoPagamento = e.target.value || "Mobile Money (Orange / Telecel)";
-      ultimoAssinatura = "";
-    });
-    box.querySelector("#rgbRestConta")?.addEventListener("input", (e) => {
-      contaPagamento = e.target.value || "";
-    });
+    box.querySelector("#rgbFecharPainelRest")?.addEventListener("click", fecharModal);
+    box.querySelector("#rgbRestTel")?.addEventListener("input", (e) => { telefoneCliente = e.target.value || ""; });
+    box.querySelector("#rgbRestPag")?.addEventListener("change", (e) => { metodoPagamento = e.target.value || "Mobile Money (Orange / Telecel)"; });
+    box.querySelector("#rgbRestConta")?.addEventListener("input", (e) => { contaPagamento = e.target.value || ""; });
 
     box.querySelectorAll("[data-rest-id]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         ativoId = btn.dataset.restId || RESTAURANTES[0].id;
-        renderRestaurante(modal, true);
+        renderPainel(garantirModalVisivel());
       });
     });
-
     box.querySelectorAll("[data-mais]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         const id = btn.dataset.mais;
         qtds.set(id, (qtds.get(id) || 0) + 1);
-        renderRestaurante(modal, true);
+        renderPainel(garantirModalVisivel());
       });
     });
-
     box.querySelectorAll("[data-menos]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         const id = btn.dataset.menos;
         const atual = qtds.get(id) || 0;
         if (atual > 0) qtds.set(id, atual - 1);
-        renderRestaurante(modal, true);
+        renderPainel(garantirModalVisivel());
       });
     });
 
@@ -11788,13 +11729,11 @@ function criarElementoImagemFarmacia(farmacia) {
         if (av) av.textContent = "Adiciona pelo menos 1 item antes de enviar no WhatsApp.";
         return;
       }
-      const tel = (telefoneCliente || "").trim() || "N/D";
-      const conta = (contaPagamento || "").trim() || "N/D";
       const texto = [
         `ROTA GB · ${rest.nome}`,
         `Tel Restaurante: ${rest.tel}`,
-        `Tel Cliente: ${tel}`,
-        `Pagamento: ${metodoPagamento} (${conta})`,
+        `Tel Cliente: ${(telefoneCliente || "").trim() || "N/D"}`,
+        `Pagamento: ${metodoPagamento} (${(contaPagamento || "").trim() || "N/D"})`,
         ...linhas,
         `Entrega (Mototáxi): ${formatXOF(entrega)}`,
         `Total: ${formatXOF(total)}`
@@ -11803,50 +11742,30 @@ function criarElementoImagemFarmacia(farmacia) {
     });
   }
 
-  function sincronizar() {
-    if (emExecucao) return;
-    emExecucao = true;
-    try {
-      const modal = obterMediaModal();
-      if (!modal) return;
-      esconderTransporte(modal);
-      renderRestaurante(modal, false);
-    } finally {
-      emExecucao = false;
-    }
-  }
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const target = ev.target instanceof Element ? ev.target : null;
+      if (!target) return;
+      if (target.id === "rgbFecharMediaModal") {
+        fecharModal();
+        return;
+      }
+      if (target.closest("#rgbMenuRestauranteBox")) return;
 
-  function agendarFrame() {
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => {
-      rafId = 0;
-      sincronizar();
-    });
-  }
-
-  const obs = new MutationObserver((mutations) => {
-    const soNosso = mutations.every((m) => {
-      const target = m.target instanceof Element ? m.target : null;
-      return target && (target.id === "rgbMenuRestauranteBox" || target.closest("#rgbMenuRestauranteBox"));
-    });
-    if (soNosso) return;
-    agendarFrame();
-  });
-
-  const iniciar = () => {
-    sincronizar();
-    const alvoObs = document.getElementById("mediaModal") || document.body;
-    obs.observe(alvoObs, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["style", "class", "open"]
-    });
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", iniciar);
-  } else {
-    iniciar();
-  }
+      const gatilho = target.closest("button, a, [role='button'], .card, [class*='card' i]");
+      const texto = (gatilho?.innerText || gatilho?.textContent || "").trim();
+      if (gatilho && /\brestaurantes?\b/i.test(texto) && texto.length < 45) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        modoRestauranteAtivo = true;
+        const modal = garantirModalVisivel();
+        renderPainel(modal);
+        setTimeout(() => {
+          if (modoRestauranteAtivo) renderPainel(garantirModalVisivel());
+        }, 180);
+      }
+    },
+    true
+  );
 })();
