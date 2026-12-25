@@ -12545,78 +12545,31 @@ function criarElementoImagemFarmacia(farmacia) {
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
-})();;(function () {
-  if (window.__ROTAGB_APARTAMENTOS_MAPA_V1__) return;
-  window.__ROTAGB_APARTAMENTOS_MAPA_V1__ = true;
+})();
+;(function () {
+  if (window.__ROTAGB_APARTAMENTOS_MAPA_V2__) return;
+  window.__ROTAGB_APARTAMENTOS_MAPA_V2__ = true;
 
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
   const TAXA_LIMPEZA_XOF = 5000;
 
-  // Opcional: preenche quando tiveres fotos reais aprovadas no Vercel
+  // Liga aqui os caminhos reais (ex.: "/assets/apartamentos/mango-house.jpg") quando existirem no Vercel
   const FOTOS_APARTAMENTOS = {};
 
   const APARTAMENTOS = [
-    {
-      id: "bissau-appart-hotel-residence",
-      nome: "Bissau Appart Hotel Résidence",
-      zona: "Bissau 0000, Guiné-Bissau",
-      tel: "+245 956 172 924",
-      diaria: 30000,
-      cor: "#005792"
-    },
-    {
-      id: "mango-house-bissau",
-      nome: "Mango House Bissau",
-      zona: "29, Avenida Pansau Na Isna, Bissau",
-      tel: "+351 919 916 533",
-      diaria: 32000,
-      cor: "#0f766e"
-    },
-    {
-      id: "bissau-gardens-villas",
-      nome: "Bissau Gardens Villas",
-      zona: "Bissau, Guiné-Bissau",
-      tel: "+245 966 646 376",
-      diaria: 35000,
-      cor: "#1e3a8a"
-    },
-    {
-      id: "elite-imoveis-gb",
-      nome: "Elite Imóveis - Guiné Bissau",
-      zona: "Guiné-Bissau (Parceria / Consulta)",
-      tel: "+245 956 342 138",
-      diaria: 25000,
-      cor: "#166534"
-    },
-    {
-      id: "hotel-badinca-residencial",
-      nome: "Hotel Badinca residencial em Bissau",
-      zona: "Bairro da Tchada, Av. Francisco Mendes, 1018",
-      tel: "+245 955 474 777",
-      diaria: 28000,
-      cor: "#0369a1"
-    },
-    {
-      id: "bissau-appart-residence",
-      nome: "Bissau Appart Residence",
-      zona: "Bissau, Guiné-Bissau",
-      tel: "Confirmar no guiché",
-      diaria: 27000,
-      cor: "#0f172a"
-    },
-    {
-      id: "casa-cacheu-homestay",
-      nome: "Casa Cacheu Homestay low cost lodje",
-      zona: "Av. Francisco Mendes, 12 1100",
-      tel: "+245 956 053 270",
-      diaria: 20000,
-      cor: "#15803d"
-    }
+    { id: "bissau-appart-hotel-residence", nome: "Bissau Appart Hotel Résidence", zona: "Bissau 0000, Guiné-Bissau", tel: "+245 956 172 924", diaria: 30000, cor: "#005792" },
+    { id: "mango-house-bissau", nome: "Mango House Bissau", zona: "29, Avenida Pansau Na Isna, Bissau", tel: "+351 919 916 533", diaria: 32000, cor: "#0f766e" },
+    { id: "bissau-gardens-villas", nome: "Bissau Gardens Villas", zona: "Bissau, Guiné-Bissau", tel: "+245 966 646 376", diaria: 35000, cor: "#1e3a8a" },
+    { id: "elite-imoveis-gb", nome: "Elite Imóveis - Guiné Bissau", zona: "Guiné-Bissau (Parceria / Consulta)", tel: "+245 956 342 138", diaria: 25000, cor: "#166534" },
+    { id: "hotel-badinca-residencial", nome: "Hotel Badinca residencial em Bissau", zona: "Bairro da Tchada, Av. Francisco Mendes, 1018", tel: "+245 955 474 777", diaria: 28000, cor: "#0369a1" },
+    { id: "bissau-appart-residence", nome: "Bissau Appart Residence", zona: "Bissau, Guiné-Bissau", tel: "Confirmar no guiché", diaria: 27000, cor: "#0f172a" },
+    { id: "casa-cacheu-homestay", nome: "Casa Cacheu Homestay low cost lodje", zona: "Av. Francisco Mendes, 12 1100", tel: "+245 956 053 270", diaria: 20000, cor: "#15803d" }
   ];
 
   let ativoId = APARTAMENTOS[0].id;
   let noites = 1;
   let dataEntrada = "";
+  let dataSaida = "";
   let bairroRef = "";
   let telefoneCliente = "";
   let metodoPagamento = "Mobile Money (Orange / Telecel)";
@@ -12625,6 +12578,35 @@ function criarElementoImagemFarmacia(farmacia) {
 
   function formatXOF(v) {
     return `${Number(v || 0).toLocaleString("pt-PT")} XOF`;
+  }
+
+  function somarDiasISO(iso, dias) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    if (!y || !m || !d) return "";
+    const dt = new Date(Date.UTC(y, m - 1, d + dias));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function diffDiasISO(inicio, fim) {
+    if (!inicio || !fim) return null;
+    const t1 = Date.parse(`${inicio}T00:00:00Z`);
+    const t2 = Date.parse(`${fim}T00:00:00Z`);
+    if (Number.isNaN(t1) || Number.isNaN(t2)) return null;
+    const diff = Math.round((t2 - t1) / 86400000);
+    return diff > 0 ? diff : null;
+  }
+
+  function sincronizarDatas(origem) {
+    if (origem === "checkin" && dataEntrada) {
+      dataSaida = somarDiasISO(dataEntrada, noites);
+    } else if (origem === "noites" && dataEntrada) {
+      dataSaida = somarDiasISO(dataEntrada, noites);
+    } else if (origem === "checkout" && dataEntrada && dataSaida) {
+      const calc = diffDiasISO(dataEntrada, dataSaida);
+      if (calc) noites = calc;
+      else dataSaida = somarDiasISO(dataEntrada, noites);
+    }
   }
 
   function svgCapa(apt) {
@@ -12721,7 +12703,7 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
 
       <div style="border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;margin-bottom:10px;">
-        <img data-apt-capa="1" src="${srcCapa}" alt="${apt.nome}" style="width:100%;height:135px;object-fit:cover;display:block;" />
+        <img data-apt-capa="1" src="${srcCapa}" alt="${apt.nome}" style="width:100%;height:145px;object-fit:cover;display:block;" />
         <div style="padding:10px 12px;">
           <div style="font-size:14px;font-weight:900;color:#0f172a;">${apt.nome}</div>
           <div style="font-size:12px;color:#475569;margin-top:2px;">📍 ${apt.zona}</div>
@@ -12739,10 +12721,16 @@ function criarElementoImagemFarmacia(farmacia) {
         </div>
       </div>
 
-      <div style="display:grid;gap:6px;">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px;">
         <label style="font-size:11px;font-weight:800;color:#0f172a;">Data de Check-in
-          <input id="rgbAptData" type="date" value="${dataEntrada}" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+          <input id="rgbAptData" type="date" value="${dataEntrada}" style="width:100%;margin-top:3px;padding:8px 8px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
         </label>
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Data de Check-out
+          <input id="rgbAptCheckout" type="date" value="${dataSaida}" min="${dataEntrada || ""}" style="width:100%;margin-top:3px;padding:8px 8px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
+      </div>
+
+      <div style="display:grid;gap:6px;">
         <label style="font-size:11px;font-weight:800;color:#0f172a;">Bairro / Referência em Bissau
           <input id="rgbAptBairro" type="text" value="${bairroRef}" placeholder="Ex.: Chão de Papel, Amura..." style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
         </label>
@@ -12796,15 +12784,29 @@ function criarElementoImagemFarmacia(farmacia) {
     });
 
     box.querySelector("#rgbAptMenos")?.addEventListener("click", () => {
-      if (noites > 1) noites -= 1;
+      if (noites > 1) {
+        noites -= 1;
+        sincronizarDatas("noites");
+      }
       renderApartamentos(garantirModal());
     });
     box.querySelector("#rgbAptMais")?.addEventListener("click", () => {
       noites += 1;
+      sincronizarDatas("noites");
       renderApartamentos(garantirModal());
     });
 
-    box.querySelector("#rgbAptData")?.addEventListener("change", (e) => { dataEntrada = e.target.value || ""; });
+    box.querySelector("#rgbAptData")?.addEventListener("change", (e) => {
+      dataEntrada = e.target.value || "";
+      sincronizarDatas("checkin");
+      renderApartamentos(garantirModal());
+    });
+    box.querySelector("#rgbAptCheckout")?.addEventListener("change", (e) => {
+      dataSaida = e.target.value || "";
+      sincronizarDatas("checkout");
+      renderApartamentos(garantirModal());
+    });
+
     box.querySelector("#rgbAptBairro")?.addEventListener("input", (e) => { bairroRef = e.target.value || ""; });
     box.querySelector("#rgbAptTel")?.addEventListener("input", (e) => { telefoneCliente = e.target.value || ""; });
     box.querySelector("#rgbAptPag")?.addEventListener("change", (e) => { metodoPagamento = e.target.value || "Mobile Money (Orange / Telecel)"; });
@@ -12815,7 +12817,7 @@ function criarElementoImagemFarmacia(farmacia) {
         `ROTA GB · RESERVA APARTAMENTO`,
         `Imóvel: ${apt.nome} (${apt.zona})`,
         `Contacto listado: ${apt.tel}`,
-        `Check-in: ${dataEntrada || "A confirmar"} · Noites: ${noites}`,
+        `Check-in: ${dataEntrada || "A confirmar"} · Check-out: ${dataSaida || "A confirmar"} · Noites: ${noites}`,
         `Bairro/Ref.: ${(bairroRef || "").trim() || "N/D"}`,
         `Tel Hóspede: ${(telefoneCliente || "").trim() || "N/D"}`,
         `Pagamento: ${metodoPagamento} (${(contaPagamento || "").trim() || "N/D"})`,
