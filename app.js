@@ -12875,11 +12875,7 @@ function criarElementoImagemFarmacia(farmacia) {
   window.__ROTAGB_MOBILIDADE_TOTAL_V2__ = true;
 
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
-    const FOTOS = {
-  taxi: "/assets/mobilidade/taxi-bissau.jpg",
-  aluguer: "/assets/mobilidade/aluguer-bissau.jpg",
-  toca: "/assets/mobilidade/toca-toca-bissau.jpg"
-};
+ 
 
   // Liga aqui os caminhos reais quando estiverem na pasta pública do Vercel (ex.: "/assets/mobilidade/taxi.jpg")
   const FOTOS = {
