@@ -11452,16 +11452,13 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V14__) return;
-  window.__ROTAGB_RESTAURANTES_V14__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V15__) return;
+  window.__ROTAGB_RESTAURANTES_V15__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
 
-  const FOTOS_ITENS = {
-    // Opcional: coloca aqui URLs ou caminhos reais se subires fotos para o Vercel
-    // pl1: "/assets/pratos/hamburguer-papa-loca.jpg",
-  };
+  const FOTOS_ITENS = {};
 
   const RESTAURANTES = [
     {
@@ -11541,6 +11538,7 @@ function criarElementoImagemFarmacia(farmacia) {
   let metodoPagamento = "Mobile Money (Orange / Telecel)";
   let contaPagamento = "";
   let telefoneCliente = "";
+  let bairroEntrega = "";
   const qtds = new Map();
 
   function formatXOF(v) {
@@ -11581,6 +11579,9 @@ function criarElementoImagemFarmacia(farmacia) {
 
     const titulo = modal.querySelector("#mediaModalTitle");
     if (titulo) titulo.textContent = "Restaurantes Principais em Bissau";
+
+    const mercBox = modal.querySelector("#rgbMenuMercadoBox");
+    if (mercBox) mercBox.remove();
 
     modal.querySelectorAll("select, input, button").forEach((el) => {
       if (el.closest("#rgbMenuRestauranteBox") || el.id === "rgbFecharMediaModal") return;
@@ -11677,6 +11678,9 @@ function criarElementoImagemFarmacia(farmacia) {
         })
         .join("")}
       <div style="margin-top:10px;display:grid;gap:6px;">
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Bairro / Referência em Bissau
+          <input id="rgbRestBairro" type="text" value="${bairroEntrega}" placeholder="Ex.: Cuntum Madina, Santa Luzia..." style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
         <label style="font-size:11px;font-weight:800;color:#0f172a;">Telefone do Cliente (Bissau)
           <input id="rgbRestTel" type="tel" value="${telefoneCliente}" placeholder="+245 955..." style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
         </label>
@@ -11718,6 +11722,7 @@ function criarElementoImagemFarmacia(farmacia) {
     });
 
     box.querySelector("#rgbFecharPainelRest")?.addEventListener("click", fecharModal);
+    box.querySelector("#rgbRestBairro")?.addEventListener("input", (e) => { bairroEntrega = e.target.value || ""; });
     box.querySelector("#rgbRestTel")?.addEventListener("input", (e) => { telefoneCliente = e.target.value || ""; });
     box.querySelector("#rgbRestPag")?.addEventListener("change", (e) => { metodoPagamento = e.target.value || "Mobile Money (Orange / Telecel)"; });
     box.querySelector("#rgbRestConta")?.addEventListener("input", (e) => { contaPagamento = e.target.value || ""; });
@@ -11758,6 +11763,7 @@ function criarElementoImagemFarmacia(farmacia) {
       }
       const texto = [
         `ROTA GB · ${rest.nome}`,
+        `Bairro: ${(bairroEntrega || "").trim() || "N/D"}`,
         `Tel Restaurante: ${rest.tel}`,
         `Tel Cliente: ${(telefoneCliente || "").trim() || "N/D"}`,
         `Pagamento: ${metodoPagamento} (${(contaPagamento || "").trim() || "N/D"})`,
