@@ -12162,99 +12162,35 @@ function criarElementoImagemFarmacia(farmacia) {
   }
 })();
 ;(function () {
-  if (window.__ROTAGB_FARMACIAS_REAL_V1__) return;
-  window.__ROTAGB_FARMACIAS_REAL_V1__ = true;
+  if (window.__ROTAGB_FARMACIAS_REAL_V2__) return;
+  window.__ROTAGB_FARMACIAS_REAL_V2__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
+
+  // Opcional: preenche apenas os caminhos que já existem no Vercel
+  const FOTOS_FARMACIAS = {};
 
   const MEDICAMENTOS = [
     { id: "para", nome: "Paracetamol 500mg (20 comp.)", desc: "Dor & Febre", preco: 1500, receita: false },
     { id: "mala", nome: "Antipalúdico Arteméter + Lumefantrina", desc: "Paludismo", preco: 1500, receita: true },
     { id: "ibu", nome: "Ibuprofeno 400mg (10 comp.)", desc: "Anti-inflamatório", preco: 1500, receita: false },
-    { id: "amox", nome: "Amoxicilina 500mg (12 cá记忆.)", desc: "Antibiótico", preco: 1500, receita: true },
+    { id: "amox", nome: "Amoxicilina 500mg (12 cáps.)", desc: "Antibiótico", preco: 1500, receita: true },
     { id: "sais", nome: "Sais de Reidratação Oral (3 saquetas)", desc: "Hidratação", preco: 1500, receita: false },
     { id: "vitc", nome: "Vitamina C 1000mg Efervescente", desc: "Vitaminas", preco: 1500, receita: false },
     { id: "alcool", nome: "Álcool Etílico 70% + Algodão + Pensos", desc: "Primeiros Socorros", preco: 1500, receita: false },
-    { id: "omep", nome: "Omeprazol 20mg (14 cá记忆.)", desc: "Estômago", preco: 1500, receita: false }
-  ].map((m) => ({
-    ...m,
-    nome: m.nome.replace("cá记忆.", "cáps.")
-  }));
+    { id: "omep", nome: "Omeprazol 20mg (14 cáps.)", desc: "Estômago", preco: 1500, receita: false }
+  ];
 
   const FARMACIAS = [
-    {
-      id: "mocambique",
-      nome: "Farmácia Moçambique",
-      morada: "Rua Moçambique × Angola, Bissau",
-      tel: "+245 955 131 313",
-      horario: "Seg–Sex: 08h–21h · Sáb: 08h–14h",
-      destaque: "Referência em Bissau · Teste de paludismo na hora",
-      foto: "/assets/farmacias/mocambique.jpg"
-    },
-    {
-      id: "municipal",
-      nome: "Farmácia Municipal",
-      morada: "Av. Pansau Na Isna, Bissau",
-      tel: "+245 955 000 010",
-      horario: "Seg–Sex: 08h–19h · Sáb: 08h–13h",
-      destaque: "Atendimento central em Bissau",
-      foto: "/assets/farmacias/municipal.jpg"
-    },
-    {
-      id: "caracol",
-      nome: "Farmácias de Caracol",
-      morada: "Rotunda de Caracol, Bissau",
-      tel: "+245 956 330 015",
-      horario: "Todos os dias: 08h–23h",
-      destaque: "Horário alargado até às 23h",
-      foto: "/assets/farmacias/caracol.jpg"
-    },
-    {
-      id: "moderna",
-      nome: "Farmácia Moderna",
-      morada: "Rua 2 / Bissau Velho",
-      tel: "+245 966 663 128",
-      horario: "Atendimento no Centro de Bissau",
-      destaque: "Centro histórico de Bissau",
-      foto: "/assets/farmacias/moderna.jpg"
-    },
-    {
-      id: "portuguesa",
-      nome: "Farmácia Portuguesa",
-      morada: "Av. Amílcar Cabral / Rua Justino Lopes",
-      tel: "+245 955 000 020",
-      horario: "Seg–Sáb: 08h–20h",
-      destaque: "Medicamentos & cuidados diários",
-      foto: "/assets/farmacias/portuguesa.jpg"
-    },
-    {
-      id: "nurdin",
-      nome: "Farmácia Nur-Din",
-      morada: "Praça / Rotunda de Amura, Bissau",
-      tel: "+245 955 924 145",
-      horario: "Zona central com acesso rápido",
-      destaque: "Proximidade da Rotunda de Amura",
-      foto: "/assets/farmacias/nurdin.jpg"
-    },
-    {
-      id: "ss",
-      nome: "Farmácia SS",
-      morada: "Mindará, Bissau",
-      tel: "+245 955 000 030",
-      horario: "Seg–Sáb: 08h–20h",
-      destaque: "Atendimento em Mindará",
-      foto: "/assets/farmacias/ss.jpg"
-    },
-    {
-      id: "central-24h",
-      nome: "Farmácia Central Bissau — Urgência 24h",
-      morada: "Centro de Bissau",
-      tel: "+245 955 000 040",
-      horario: "24 Horas",
-      destaque: "Urgência e reposição contínua",
-      foto: "/assets/farmacias/central-24h.jpg"
-    }
+    { id: "mocambique", nome: "Farmácia Moçambique", morada: "Rua Moçambique × Angola, Bissau", tel: "+245 955 131 313", horario: "Seg–Sex: 08h–21h · Sáb: 08h–14h", destaque: "Referência em Bissau · Teste de paludismo na hora", cor: "#0f766e" },
+    { id: "municipal", nome: "Farmácia Municipal", morada: "Av. Pansau Na Isna, Bissau", tel: "+245 955 000 010", horario: "Seg–Sex: 08h–19h · Sáb: 08h–13h", destaque: "Atendimento central em Bissau", cor: "#15803d" },
+    { id: "caracol", nome: "Farmácias de Caracol", morada: "Rotunda de Caracol, Bissau", tel: "+245 956 330 015", horario: "Todos os dias: 08h–23h", destaque: "Horário alargado até às 23h", cor: "#0369a1" },
+    { id: "moderna", nome: "Farmácia Moderna", morada: "Rua 2 / Bissau Velho", tel: "+245 966 663 128", horario: "Atendimento no Centro de Bissau", destaque: "Centro histórico de Bissau", cor: "#005792" },
+    { id: "portuguesa", nome: "Farmácia Portuguesa", morada: "Av. Amílcar Cabral / Rua Justino Lopes", tel: "+245 955 000 020", horario: "Seg–Sáb: 08h–20h", destaque: "Medicamentos & cuidados diários", cor: "#0f766e" },
+    { id: "nurdin", nome: "Farmácia Nur-Din", morada: "Praça / Rotunda de Amura, Bissau", tel: "+245 955 924 145", horario: "Zona central com acesso rápido", destaque: "Proximidade da Rotunda de Amura", cor: "#1e3a8a" },
+    { id: "ss", nome: "Farmácia SS", morada: "Mindará, Bissau", tel: "+245 955 000 030", horario: "Seg–Sáb: 08h–20h", destaque: "Atendimento em Mindará", cor: "#166534" },
+    { id: "central-24h", nome: "Farmácia Central Bissau — Urgência 24h", morada: "Centro de Bissau", tel: "+245 955 000 040", horario: "24 Horas", destaque: "Urgência e reposição contínua", cor: "#0f172a" }
   ];
 
   let farmaciaSelecionada = null;
@@ -12272,7 +12208,8 @@ function criarElementoImagemFarmacia(farmacia) {
   function svgCapa(farm) {
     const t = encodeURIComponent(farm.nome);
     const m = encodeURIComponent(farm.morada);
-    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='260'><rect width='100%25' height='100%25' fill='%230f766e'/><text x='36' y='118' fill='%23fde047' font-size='38' font-family='Arial,sans-serif' font-weight='bold'>${t}</text><text x='36' y='175' fill='%23ffffff' font-size='22' font-family='Arial,sans-serif'>${m}</text></svg>`;
+    const bg = encodeURIComponent(farm.cor || "#0f766e");
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='240'><rect width='100%25' height='100%25' fill='${bg}'/><text x='32' y='108' fill='%23fde047' font-size='34' font-family='Arial,sans-serif' font-weight='bold'>${t}</text><text x='32' y='162' fill='%23ffffff' font-size='21' font-family='Arial,sans-serif'>${m}</text></svg>`;
   }
 
   function limparDemo(modal) {
@@ -12289,32 +12226,28 @@ function criarElementoImagemFarmacia(farmacia) {
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "mediaModal";
-      modal.innerHTML = `<div style="background:#fff;max-width:460px;width:95%;margin:20px auto;border-radius:16px;padding:14px;max-height:90vh;overflow:auto;position:relative;"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 id="mediaModalTitle" style="margin:0;font-size:17px;">Farmácias Principais em Bissau</h3><button type="button" id="rgbFecharFarmReal" style="border:none;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;">✕</button></div></div>`;
       document.body.appendChild(modal);
     }
+
     modal.style.setProperty("display", "block", "important");
     modal.style.setProperty("opacity", "1", "important");
     modal.style.setProperty("visibility", "visible", "important");
     modal.style.setProperty("position", "fixed", "important");
     modal.style.setProperty("inset", "0", "important");
     modal.style.setProperty("z-index", "99999", "important");
-    modal.style.setProperty("background", "rgba(15,23,42,0.72)", "important");
+    modal.style.setProperty("background", "rgba(15,23,42,0.78)", "important");
     modal.style.setProperty("overflow-y", "auto", "important");
-
-    const title = modal.querySelector("#mediaModalTitle");
-    if (title) title.textContent = "Farmácias Principais em Bissau";
+    modal.style.setProperty("padding", "14px", "important");
 
     ["#rgbMenuRestauranteBox", "#rgbMenuMercadoBox", "#rgbMenuFarmaciaBox"].forEach((sel) => {
       const el = modal.querySelector(sel);
       if (el) el.remove();
     });
 
-    modal.querySelectorAll("form, select, input, button, img, label").forEach((el) => {
-      if (el.closest("#rgbFarmRealBox") || el.id === "rgbFecharFarmReal" || el.id === "mediaModalTitle") return;
-      const txt = (el.innerText || el.value || el.textContent || "").trim();
-      if (/confirmar\s*&\s*pagar|cancelar|descri[çc][ãa]o|contacto/i.test(txt) || el.tagName === "IMG") {
-        const alvo = el.tagName === "IMG" ? el : el.closest("form, .form-group, fieldset, div") || el;
-        if (alvo && alvo !== modal) alvo.style.setProperty("display", "none", "important");
+    // Esconde qualquer conteúdo legado solto dentro do modal fora da nossa caixa
+    Array.from(modal.children).forEach((child) => {
+      if (child.id !== "rgbFarmRealBox") {
+        child.style.setProperty("display", "none", "important");
       }
     });
 
@@ -12332,35 +12265,39 @@ function criarElementoImagemFarmacia(farmacia) {
     }
   }
 
-  function renderLista(modal, box) {
+  function renderLista(box) {
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:900;padding:5px 10px;border-radius:999px;">
-          FARMÁCIAS EM BISSAU (${FARMACIAS.length}) · ESCOLHA PARA ENTRAR
-        </span>
-        <button type="button" id="rgbFecharFarmRealBox" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:800;cursor:pointer;">Fechar</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;">
+        <div>
+          <div style="font-size:16px;font-weight:900;color:#0f172a;">Farmácias Principais em Bissau</div>
+          <span style="display:inline-block;margin-top:4px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">
+            ${FARMACIAS.length} farmácias · escolha para entrar
+          </span>
+        </div>
+        <button type="button" id="rgbFecharFarmRealBox" style="border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;">✕</button>
       </div>
-      ${FARMACIAS.map(
-        (f) => `
+      ${FARMACIAS.map((f) => {
+        const src = FOTOS_FARMACIAS[f.id] || svgCapa(f);
+        return `
           <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;overflow:hidden;margin-bottom:12px;box-shadow:0 2px 8px rgba(15,23,42,.06);">
-            <div style="position:relative;">
-              <img data-farm-foto="${f.id}" src="${f.foto}" alt="${f.nome}" style="width:100%;height:150px;object-fit:cover;display:block;" />
+            <div style="position:relative;height:130px;overflow:hidden;background:${f.cor};">
+              <img data-farm-foto="${f.id}" src="${src}" alt="${f.nome}" style="width:100%;height:100%;object-fit:cover;display:block;" />
               <span style="position:absolute;top:10px;left:10px;background:rgba(15,23,42,.82);color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;">${f.horario}</span>
             </div>
             <div style="padding:12px;">
-              <div style="font-size:16px;font-weight:900;color:#0f172a;">${f.nome}</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;">${f.nome}</div>
               <div style="font-size:12px;color:#475569;margin-top:3px;">📍 ${f.morada}</div>
               <div style="font-size:12px;color:#15803d;font-weight:700;margin-top:4px;">✓ ${f.destaque}</div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;">
-                <a href="tel:${f.tel.replace(/\s+/g, "")}" style="font-size:13px;font-weight:800;color:#2563eb;text-decoration:none;">📞 ${f.tel}</a>
-                <button type="button" data-entrar-farm="${f.id}" style="border:none;background:#16a34a;color:#fff;font-weight:800;font-size:12px;padding:9px 14px;border-radius:10px;cursor:pointer;">
-                  Entrar na Farmácia →
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <a href="tel:${f.tel.replace(/\s+/g, "")}" style="font-size:12px;font-weight:800;color:#2563eb;text-decoration:none;">📞 ${f.tel}</a>
+                <button type="button" data-entrar-farm="${f.id}" style="border:none;background:#16a34a;color:#fff;font-weight:800;font-size:12px;padding:8px 13px;border-radius:10px;cursor:pointer;">
+                  Entrar →
                 </button>
               </div>
             </div>
           </div>
-        `
-      ).join("")}
+        `;
+      }).join("")}
       <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;margin-top:6px;">
         POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
       </div>
@@ -12384,7 +12321,7 @@ function criarElementoImagemFarmacia(farmacia) {
     });
   }
 
-  function renderDetalhe(modal, box, farm) {
+  function renderDetalhe(box, farm) {
     const filtrados = MEDICAMENTOS.filter((m) => {
       if (!filtroTexto.trim()) return true;
       const q = filtroTexto.toLowerCase();
@@ -12394,45 +12331,44 @@ function criarElementoImagemFarmacia(farmacia) {
     const subtotal = MEDICAMENTOS.reduce((s, m) => s + (qtds.get(m.id) || 0) * m.preco, 0);
     const entrega = subtotal > 0 ? TAXA_MOTOTAXI : 0;
     const total = subtotal + entrega;
+    const srcCapa = FOTOS_FARMACIAS[farm.id] || svgCapa(farm);
 
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-        <button type="button" id="rgbVoltarFarmLista" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">← Todas as Farmácias</button>
-        <button type="button" id="rgbFecharFarmRealBox" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">Fechar</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+        <button type="button" id="rgbVoltarFarmLista" style="border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;">← Todas</button>
+        <div style="font-size:13px;font-weight:900;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${farm.nome}</div>
+        <button type="button" id="rgbFecharFarmRealBox" style="border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>
       </div>
-      <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;overflow:hidden;margin-bottom:12px;">
-        <img data-farm-capa-det="1" src="${farm.foto}" alt="${farm.nome}" style="width:100%;height:140px;object-fit:cover;display:block;" />
-        <div style="padding:10px 12px;">
-          <div style="font-size:16px;font-weight:900;color:#0f172a;">${farm.nome}</div>
-          <div style="font-size:12px;color:#475569;margin-top:2px;">📍 ${farm.morada} · 📞 <span style="color:#2563eb;font-weight:700;">${farm.tel}</span></div>
+      <div style="border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;overflow:hidden;margin-bottom:12px;">
+        <img data-farm-capa-det="1" src="${srcCapa}" alt="${farm.nome}" style="width:100%;height:120px;object-fit:cover;display:block;" />
+        <div style="padding:9px 11px;">
+          <div style="font-size:12px;color:#475569;">📍 ${farm.morada} · 📞 <span style="color:#2563eb;font-weight:700;">${farm.tel}</span></div>
           <div style="font-size:11px;color:#64748b;margin-top:2px;">${farm.horario}</div>
         </div>
       </div>
 
-      <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:6px;">1. Escolha os medicamentos ou produtos</div>
-      <input id="rgbFarmBusca" type="text" value="${filtroTexto}" placeholder="Pesquisar medicamento (ex: Paracetamol, Paludismo)" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;box-sizing:border-box;" />
+      <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:6px;">1. Medicamentos & primeiros socorros</div>
+      <input id="rgbFarmBusca" type="text" value="${filtroTexto}" placeholder="Pesquisar (ex: Paracetamol, Paludismo)" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;box-sizing:border-box;" />
 
-      ${filtrados
-        .map((m) => {
-          const q = qtds.get(m.id) || 0;
-          return `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;margin-bottom:8px;">
-              <div>
-                <div style="font-size:13px;font-weight:800;color:#0f172a;">${m.nome}</div>
-                <div style="font-size:11px;color:#64748b;">
-                  ${m.desc}${m.receita ? ' · <span style="color:#b45309;font-weight:700;">⚠️ Pode exigir receita médica</span>' : ""}
-                </div>
-                <div style="font-size:13px;font-weight:900;color:#15803d;margin-top:3px;">${formatXOF(m.preco)}</div>
+      ${filtrados.map((m) => {
+        const q = qtds.get(m.id) || 0;
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;margin-bottom:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:13px;font-weight:800;color:#0f172a;">${m.nome}</div>
+              <div style="font-size:11px;color:#64748b;">
+                ${m.desc}${m.receita ? ' · <span style="color:#b45309;font-weight:700;">⚠️ Receita médica</span>' : ""}
               </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-                <button type="button" data-med-menos="${m.id}" style="width:32px;height:32px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
-                <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
-                <button type="button" data-med-mais="${m.id}" style="width:32px;height:32px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">+</button>
-              </div>
+              <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${formatXOF(m.preco)}</div>
             </div>
-          `;
-        })
-        .join("")}
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" data-med-menos="${m.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
+              <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
+              <button type="button" data-med-mais="${m.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">+</button>
+            </div>
+          </div>
+        `;
+      }).join("")}
 
       <div style="margin-top:10px;display:grid;gap:6px;">
         <label style="font-size:11px;font-weight:800;color:#0f172a;">Bairro / Referência em Bissau
@@ -12536,14 +12472,13 @@ function criarElementoImagemFarmacia(farmacia) {
     if (!box) {
       box = document.createElement("div");
       box.id = "rgbFarmRealBox";
-      box.style.cssText = "margin:10px auto 14px;max-width:460px;font-family:inherit;box-sizing:border-box;position:relative;z-index:2;";
-      const cab = modal.querySelector("#mediaModalTitle")?.closest("div");
-      if (cab && cab.parentElement === modal) cab.insertAdjacentElement("afterend", box);
-      else modal.appendChild(box);
+      box.style.cssText =
+        "margin:12px auto;max-width:440px;width:100%;background:#fff;border-radius:16px;padding:14px;border:1.5px solid #0f766e;font-family:inherit;box-sizing:border-box;box-shadow:0 12px 32px rgba(15,23,42,.35);";
+      modal.appendChild(box);
     }
     const farm = FARMACIAS.find((f) => f.id === farmaciaSelecionada);
-    if (farm) renderDetalhe(modal, box, farm);
-    else renderLista(modal, box);
+    if (farm) renderDetalhe(box, farm);
+    else renderLista(box);
     limparDemo(modal);
   }
 
@@ -12552,10 +12487,6 @@ function criarElementoImagemFarmacia(farmacia) {
     (ev) => {
       const target = ev.target instanceof Element ? ev.target : null;
       if (!target) return;
-      if (target.id === "rgbFecharFarmReal") {
-        fecharModal();
-        return;
-      }
       if (target.closest("#rgbFarmRealBox")) return;
 
       const gatilho = target.closest("button, a, [role='button'], .card, [class*='card' i]");
