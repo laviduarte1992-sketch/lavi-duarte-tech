@@ -12502,3 +12502,47 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 })();
+;(function () {
+  if (window.__ROTAGB_CONVENIENCIA_PARCEIROS_V1__) return;
+  window.__ROTAGB_CONVENIENCIA_PARCEIROS_V1__ = true;
+
+  const WHATSAPP_PARCERIAS = "245955000000"; // substituir pelo número oficial de parcerias ROTA GB
+  const TAXA_ENTREGA_XOF = 1500;
+
+  function melhorarConveniencia() {
+    const modal = document.getElementById("mediaModal");
+    if (!modal || getComputedStyle(modal).display === "none") return;
+    if (!/conveni[êe]ncia/i.test(modal.textContent || "")) return;
+
+    if (!modal.querySelector("#rgbConvParceiroBox")) {
+      const box = document.createElement("div");
+      box.id = "rgbConvParceiroBox";
+      box.style.cssText =
+        "margin:12px 0 6px;padding:12px;border-radius:12px;border:1px dashed #0284c7;background:#f0f9ff;font-family:inherit;";
+      const msg = encodeURIComponent(
+        "Olá ROTA GB, quero colocar os meus produtos à venda no módulo Conveniência em Bissau."
+      );
+      box.innerHTML = `
+        <div style="font-size:12px;font-weight:900;color:#005792;">Quer vender na Conveniência ROTA GB?</div>
+        <div style="font-size:11px;color:#334155;margin:4px 0 8px;">
+          Entrega padrão por mototáxi: <b>${TAXA_ENTREGA_XOF.toLocaleString("pt-PT")} XOF</b> (conforme o pedido). Entre em contacto para listar a sua loja ou stock.
+        </div>
+        <a href="https://wa.me/${WHATSAPP_PARCERIAS}?text=${msg}" target="_blank" rel="noopener noreferrer"
+           style="display:inline-block;padding:8px 12px;border-radius:9px;background:#005792;color:#fde047;font-size:11px;font-weight:800;text-decoration:none;">
+          Falar com a equipa · Parcerias
+        </a>
+      `;
+      const alvo = modal.querySelector("button[id*='Finalizar' i], .modal-footer, form") || modal.lastElementChild;
+      if (alvo && alvo.parentElement) alvo.parentElement.insertBefore(box, alvo);
+      else modal.appendChild(box);
+    }
+  }
+
+  const obs = new MutationObserver(melhorarConveniencia);
+  const iniciar = () => {
+    melhorarConveniencia();
+    obs.observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
