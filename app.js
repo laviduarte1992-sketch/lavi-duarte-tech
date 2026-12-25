@@ -12545,4 +12545,305 @@ function criarElementoImagemFarmacia(farmacia) {
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
+})();;(function () {
+  if (window.__ROTAGB_APARTAMENTOS_MAPA_V1__) return;
+  window.__ROTAGB_APARTAMENTOS_MAPA_V1__ = true;
+
+  const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
+  const TAXA_LIMPEZA_XOF = 5000;
+
+  // Opcional: preenche quando tiveres fotos reais aprovadas no Vercel
+  const FOTOS_APARTAMENTOS = {};
+
+  const APARTAMENTOS = [
+    {
+      id: "bissau-appart-hotel-residence",
+      nome: "Bissau Appart Hotel Résidence",
+      zona: "Bissau 0000, Guiné-Bissau",
+      tel: "+245 956 172 924",
+      diaria: 30000,
+      cor: "#005792"
+    },
+    {
+      id: "mango-house-bissau",
+      nome: "Mango House Bissau",
+      zona: "29, Avenida Pansau Na Isna, Bissau",
+      tel: "+351 919 916 533",
+      diaria: 32000,
+      cor: "#0f766e"
+    },
+    {
+      id: "bissau-gardens-villas",
+      nome: "Bissau Gardens Villas",
+      zona: "Bissau, Guiné-Bissau",
+      tel: "+245 966 646 376",
+      diaria: 35000,
+      cor: "#1e3a8a"
+    },
+    {
+      id: "elite-imoveis-gb",
+      nome: "Elite Imóveis - Guiné Bissau",
+      zona: "Guiné-Bissau (Parceria / Consulta)",
+      tel: "+245 956 342 138",
+      diaria: 25000,
+      cor: "#166534"
+    },
+    {
+      id: "hotel-badinca-residencial",
+      nome: "Hotel Badinca residencial em Bissau",
+      zona: "Bairro da Tchada, Av. Francisco Mendes, 1018",
+      tel: "+245 955 474 777",
+      diaria: 28000,
+      cor: "#0369a1"
+    },
+    {
+      id: "bissau-appart-residence",
+      nome: "Bissau Appart Residence",
+      zona: "Bissau, Guiné-Bissau",
+      tel: "Confirmar no guiché",
+      diaria: 27000,
+      cor: "#0f172a"
+    },
+    {
+      id: "casa-cacheu-homestay",
+      nome: "Casa Cacheu Homestay low cost lodje",
+      zona: "Av. Francisco Mendes, 12 1100",
+      tel: "+245 956 053 270",
+      diaria: 20000,
+      cor: "#15803d"
+    }
+  ];
+
+  let ativoId = APARTAMENTOS[0].id;
+  let noites = 1;
+  let dataEntrada = "";
+  let bairroRef = "";
+  let telefoneCliente = "";
+  let metodoPagamento = "Mobile Money (Orange / Telecel)";
+  let contaPagamento = "";
+  let emLimpeza = false;
+
+  function formatXOF(v) {
+    return `${Number(v || 0).toLocaleString("pt-PT")} XOF`;
+  }
+
+  function svgCapa(apt) {
+    const t = encodeURIComponent(apt.nome);
+    const z = encodeURIComponent(apt.zona);
+    const bg = encodeURIComponent(apt.cor || "#005792");
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='260'><rect width='100%25' height='100%25' fill='${bg}'/><text x='36' y='118' fill='%23fde047' font-size='34' font-family='Arial,sans-serif' font-weight='bold'>${t}</text><text x='36' y='174' fill='%23ffffff' font-size='21' font-family='Arial,sans-serif'>${z}</text></svg>`;
+  }
+
+  function esconderLegado(modal) {
+    if (emLimpeza) return;
+    emLimpeza = true;
+    try {
+      const box = modal.querySelector("#rgbMenuApartamentoBox");
+      Array.from(modal.children).forEach((child) => {
+        if (child !== box) child.style.setProperty("display", "none", "important");
+      });
+    } finally {
+      emLimpeza = false;
+    }
+  }
+
+  function garantirModal() {
+    let modal = document.getElementById("mediaModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "mediaModal";
+      document.body.appendChild(modal);
+    }
+    modal.style.setProperty("display", "block", "important");
+    modal.style.setProperty("opacity", "1", "important");
+    modal.style.setProperty("visibility", "visible", "important");
+    modal.style.setProperty("position", "fixed", "important");
+    modal.style.setProperty("inset", "0", "important");
+    modal.style.setProperty("z-index", "99999", "important");
+    modal.style.setProperty("background", "rgba(15,23,42,0.78)", "important");
+    modal.style.setProperty("overflow-y", "auto", "important");
+    modal.style.setProperty("padding", "14px", "important");
+
+    ["#rgbMenuRestauranteBox", "#rgbMenuMercadoBox", "#rgbMenuFarmaciaBox", "#rgbFarmRealBox"].forEach((sel) => {
+      const el = modal.querySelector(sel);
+      if (el) el.remove();
+    });
+
+    esconderLegado(modal);
+    return modal;
+  }
+
+  function fecharModal() {
+    const modal = document.getElementById("mediaModal");
+    if (modal) {
+      modal.style.setProperty("display", "none", "important");
+      const box = modal.querySelector("#rgbMenuApartamentoBox");
+      if (box) box.remove();
+    }
+  }
+
+  function renderApartamentos(modal) {
+    let box = modal.querySelector("#rgbMenuApartamentoBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "rgbMenuApartamentoBox";
+      box.style.cssText =
+        "margin:12px auto;max-width:440px;width:100%;background:#f8fafc;border-radius:16px;padding:14px;border:1.5px solid #0284c7;font-family:inherit;box-sizing:border-box;box-shadow:0 12px 32px rgba(15,23,42,.35);";
+      modal.appendChild(box);
+    }
+
+    const apt = APARTAMENTOS.find((a) => a.id === ativoId) || APARTAMENTOS[0];
+    const subtotal = apt.diaria * noites;
+    const total = subtotal + TAXA_LIMPEZA_XOF;
+    const srcCapa = FOTOS_APARTAMENTOS[apt.id] || svgCapa(apt);
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;font-weight:900;color:#005792;letter-spacing:.4px;">ROTA GB · APARTAMENTOS (${APARTAMENTOS.length})</div>
+          <div style="font-size:16px;font-weight:900;color:#0f172a;">Estadias em Bissau</div>
+        </div>
+        <button type="button" id="rgbFecharAptBox" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;">
+        ${APARTAMENTOS.map((item) => {
+          const ativo = item.id === apt.id;
+          return `<button type="button" data-apt-id="${item.id}" style="padding:8px;border-radius:10px;border:1.5px solid ${
+            ativo ? "#005792" : "#cbd5e1"
+          };background:${ativo ? "#005792" : "#fff"};color:${
+            ativo ? "#fde047" : "#0f172a"
+          };font-size:11px;font-weight:800;cursor:pointer;text-align:left;">
+            <div>${item.nome}</div>
+            <div style="font-size:9px;opacity:.85;font-weight:600;">${item.tel}</div>
+          </button>`;
+        }).join("")}
+      </div>
+
+      <div style="border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;margin-bottom:10px;">
+        <img data-apt-capa="1" src="${srcCapa}" alt="${apt.nome}" style="width:100%;height:135px;object-fit:cover;display:block;" />
+        <div style="padding:10px 12px;">
+          <div style="font-size:14px;font-weight:900;color:#0f172a;">${apt.nome}</div>
+          <div style="font-size:12px;color:#475569;margin-top:2px;">📍 ${apt.zona}</div>
+          <div style="font-size:12px;color:#2563eb;font-weight:700;margin-top:2px;">📞 ${apt.tel}</div>
+          <div style="font-size:13px;font-weight:900;color:#15803d;margin-top:6px;">${formatXOF(apt.diaria)} / noite (estimado)</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;margin-bottom:10px;">
+        <span style="font-size:12px;font-weight:800;color:#0f172a;">Número de noites</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" id="rgbAptMenos" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
+          <span style="min-width:18px;text-align:center;font-weight:900;color:#0f172a;">${noites}</span>
+          <button type="button" id="rgbAptMais" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:6px;">
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Data de Check-in
+          <input id="rgbAptData" type="date" value="${dataEntrada}" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Bairro / Referência em Bissau
+          <input id="rgbAptBairro" type="text" value="${bairroRef}" placeholder="Ex.: Chão de Papel, Amura..." style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Telefone do Hóspede (+245...)
+          <input id="rgbAptTel" type="tel" value="${telefoneCliente}" placeholder="+245 955..." style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Método de Pagamento
+          <select id="rgbAptPag" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;">
+            <option value="Mobile Money (Orange / Telecel)" ${metodoPagamento === "Mobile Money (Orange / Telecel)" ? "selected" : ""}>Mobile Money (Orange / Telecel)</option>
+            <option value="Transferência Bancária" ${metodoPagamento === "Transferência Bancária" ? "selected" : ""}>Transferência Bancária</option>
+            <option value="Pagamento no Check-in" ${metodoPagamento === "Pagamento no Check-in" ? "selected" : ""}>Pagamento no Check-in</option>
+          </select>
+        </label>
+        <label style="font-size:11px;font-weight:800;color:#0f172a;">Conta / Referência (se aplicável)
+          <input id="rgbAptConta" type="text" value="${contaPagamento}" placeholder="+245... ou IBAN" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;" />
+        </label>
+      </div>
+
+      <div style="margin-top:10px;font-size:12px;color:#334155;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Estadia (${noites} noite${noites > 1 ? "s" : ""}):</span><b>${formatXOF(subtotal)}</b></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Taxa de limpeza/preparação:</span><b>${formatXOF(TAXA_LIMPEZA_XOF)}</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#0f172a;border-top:1px dashed #cbd5e1;padding-top:6px;">
+          <span>Total Estimado:</span><span>${formatXOF(total)}</span>
+        </div>
+      </div>
+
+      <button type="button" id="rgbAptWhats" style="width:100%;margin-top:10px;padding:11px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;">
+        Solicitar Reserva no WhatsApp
+      </button>
+      <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;margin-top:8px;">
+        POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
+      </div>
+    `;
+
+    const imgCapa = box.querySelector("[data-apt-capa='1']");
+    if (imgCapa) {
+      imgCapa.onerror = () => {
+        imgCapa.onerror = null;
+        imgCapa.src = svgCapa(apt);
+      };
+    }
+
+    box.querySelector("#rgbFecharAptBox")?.addEventListener("click", fecharModal);
+    box.querySelectorAll("[data-apt-id]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        ativoId = btn.dataset.aptId || APARTAMENTOS[0].id;
+        renderApartamentos(garantirModal());
+      });
+    });
+
+    box.querySelector("#rgbAptMenos")?.addEventListener("click", () => {
+      if (noites > 1) noites -= 1;
+      renderApartamentos(garantirModal());
+    });
+    box.querySelector("#rgbAptMais")?.addEventListener("click", () => {
+      noites += 1;
+      renderApartamentos(garantirModal());
+    });
+
+    box.querySelector("#rgbAptData")?.addEventListener("change", (e) => { dataEntrada = e.target.value || ""; });
+    box.querySelector("#rgbAptBairro")?.addEventListener("input", (e) => { bairroRef = e.target.value || ""; });
+    box.querySelector("#rgbAptTel")?.addEventListener("input", (e) => { telefoneCliente = e.target.value || ""; });
+    box.querySelector("#rgbAptPag")?.addEventListener("change", (e) => { metodoPagamento = e.target.value || "Mobile Money (Orange / Telecel)"; });
+    box.querySelector("#rgbAptConta")?.addEventListener("input", (e) => { contaPagamento = e.target.value || ""; });
+
+    box.querySelector("#rgbAptWhats")?.addEventListener("click", () => {
+      const texto = [
+        `ROTA GB · RESERVA APARTAMENTO`,
+        `Imóvel: ${apt.nome} (${apt.zona})`,
+        `Contacto listado: ${apt.tel}`,
+        `Check-in: ${dataEntrada || "A confirmar"} · Noites: ${noites}`,
+        `Bairro/Ref.: ${(bairroRef || "").trim() || "N/D"}`,
+        `Tel Hóspede: ${(telefoneCliente || "").trim() || "N/D"}`,
+        `Pagamento: ${metodoPagamento} (${(contaPagamento || "").trim() || "N/D"})`,
+        `Total Estimado: ${formatXOF(total)}`
+      ].join("\n");
+      window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
+    });
+
+    esconderLegado(modal);
+  }
+
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const target = ev.target instanceof Element ? ev.target : null;
+      if (!target) return;
+      if (target.closest("#rgbMenuApartamentoBox")) return;
+
+      const gatilho = target.closest("button, a, [role='button'], .card, [class*='card' i]");
+      const texto = (gatilho?.innerText || gatilho?.textContent || "").trim();
+      if (gatilho && /\bapartamentos?\b/i.test(texto) && texto.length < 45) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        const modal = garantirModal();
+        renderApartamentos(modal);
+        setTimeout(() => renderApartamentos(garantirModal()), 180);
+      }
+    },
+    true
+  );
 })();
