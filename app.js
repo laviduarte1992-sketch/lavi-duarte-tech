@@ -12871,25 +12871,17 @@ function criarElementoImagemFarmacia(farmacia) {
   );
 })();
 ;(function () {
-  if (window.__ROTAGB_MOBILIDADE_TOTAL_V2__) return;
-  window.__ROTAGB_MOBILIDADE_TOTAL_V2__ = true;
+  if (window.__ROTAGB_MOBILIDADE_TOTAL_V4__) return;
+  window.__ROTAGB_MOBILIDADE_TOTAL_V4__ = true;
 
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
- 
-
-  // Liga aqui os caminhos reais quando estiverem na pasta pública do Vercel (ex.: "/assets/mobilidade/taxi.jpg")
-  const FOTOS = {
-    taxi: "",
-    aluguer: "",
-    toca: ""
-  };
 
   const MODOS = {
     taxi: {
-      boxId: "rgbBoxTaxiV2",
+      boxId: "rgbBoxTaxiV4",
       cor: "#005792",
       badge: "ROTA GB · TÁXI",
-      titulo: "Táxi Oficial ROTA GB",
+      titulo: "Táxi · Bissau",
       sub: "Central Táxis Bissau · +245 955 111 222",
       opcoes: [
         { label: "1 Dia (24h) — 15.000 XOF", valor: 15000 },
@@ -12899,10 +12891,10 @@ function criarElementoImagemFarmacia(farmacia) {
       ctaPrefix: "Confirmar Táxi"
     },
     aluguer: {
-      boxId: "rgbBoxAluguerV2",
+      boxId: "rgbBoxAluguerV4",
       cor: "#0f766e",
       badge: "ROTA GB · ALUGUER",
-      titulo: "Aluguer de Viatura",
+      titulo: "Aluguer · Viaturas",
       sub: "Reservas: +245 966 777 888",
       opcoes: [
         { label: "1 Dia em Bissau — 25.000 XOF", valor: 25000 },
@@ -12912,11 +12904,11 @@ function criarElementoImagemFarmacia(farmacia) {
       ctaPrefix: "Confirmar Aluguer"
     },
     toca: {
-      boxId: "rgbBoxTocaV2",
+      boxId: "rgbBoxTocaV4",
       cor: "#15803d",
-      badge: "ROTA GB · FRETAMENTO",
-      titulo: "Toca-toca · Eventos, Funerais e Desportos",
-      sub: "Aluguer Diário — 35.000 XOF/dia",
+      badge: "ROTA GB · TOCA-TOCA",
+      titulo: "Toca-toca · Fretamento",
+      sub: "Eventos, Funerais e Desportos · 35.000 XOF/dia",
       tarifaDia: 35000,
       ctaPrefix: "Confirmar Toca-toca"
     }
@@ -12934,17 +12926,17 @@ function criarElementoImagemFarmacia(farmacia) {
     return `${Number(v || 0).toLocaleString("pt-PT")} XOF`;
   }
 
-  function svgFallback(cfg) {
-    const t = encodeURIComponent(cfg.titulo);
-    const s = encodeURIComponent(cfg.sub);
-    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='220'><rect width='100%25' height='100%25' fill='${encodeURIComponent(cfg.cor)}'/><rect y='182' width='100%25' height='38' fill='%23facc15'/><text x='28' y='92' fill='%23ffffff' font-size='30' font-family='Arial,sans-serif' font-weight='bold'>${t}</text><text x='28' y='138' fill='%23e2e8f0' font-size='20' font-family='Arial,sans-serif'>${s}</text></svg>`;
-  }
-
   function limparOutros(modal, boxIdAtivo) {
     if (emLimpeza) return;
     emLimpeza = true;
     try {
       [
+        "#rgbBoxTaxiV4",
+        "#rgbBoxAluguerV4",
+        "#rgbBoxTocaV4",
+        "#rgbBoxTaxiV3",
+        "#rgbBoxAluguerV3",
+        "#rgbBoxTocaV3",
         "#rgbBoxTaxiV2",
         "#rgbBoxAluguerV2",
         "#rgbBoxTocaV2",
@@ -12997,7 +12989,7 @@ function criarElementoImagemFarmacia(farmacia) {
     const modal = document.getElementById("mediaModal");
     if (!modal) return;
     modal.style.setProperty("display", "none", "important");
-    ["#rgbBoxTaxiV2", "#rgbBoxAluguerV2", "#rgbBoxTocaV2"].forEach((sel) => {
+    ["#rgbBoxTaxiV4", "#rgbBoxAluguerV4", "#rgbBoxTocaV4"].forEach((sel) => {
       const el = modal.querySelector(sel);
       if (el) el.remove();
     });
@@ -13016,11 +13008,9 @@ function criarElementoImagemFarmacia(farmacia) {
       box = document.createElement("div");
       box.id = cfg.boxId;
       box.dataset.modulo = tipo;
-      box.style.cssText = `margin:12px auto;max-width:440px;width:100%;background:#ffffff;border-radius:16px;padding:14px 14px 24px;border:1.5px solid ${cfg.cor};font-family:inherit;box-sizing:border-box;box-shadow:0 12px 32px rgba(15,23,42,.35);`;
+      box.style.cssText = `margin:12px auto;max-width:440px;width:100%;background:#ffffff;border-radius:16px;padding:14px 14px 28px;border:1.5px solid ${cfg.cor};font-family:inherit;box-sizing:border-box;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,.35);`;
       modal.appendChild(box);
     }
-
-    const fotoSrc = FOTOS[tipo] || svgFallback(cfg);
 
     let total = 0;
     let resumoExtra = "";
@@ -13061,20 +13051,17 @@ function criarElementoImagemFarmacia(farmacia) {
     }
 
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
-        <div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+        <div style="min-width:0;flex:1;">
           <div style="font-size:10px;font-weight:900;color:${cfg.cor};letter-spacing:.4px;">${cfg.badge}</div>
-          <div style="font-size:16px;font-weight:900;color:#0f172a;">${cfg.titulo}</div>
+          <div style="font-size:16px;font-weight:900;color:#0f172a;line-height:1.25;">${cfg.titulo}</div>
         </div>
-        <button type="button" data-act="fechar" style="border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕</button>
+        <button type="button" data-act="fechar" style="flex-shrink:0;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕</button>
       </div>
 
-      <div style="border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:10px;background:${cfg.cor};">
-        <img data-img="1" src="${fotoSrc}" alt="${cfg.titulo}" style="width:100%;height:155px;object-fit:cover;display:block;" />
-      </div>
-
-      <div style="text-align:center;margin-bottom:10px;">
-        <div style="font-size:12px;font-weight:800;color:#0f172a;">${cfg.sub}</div>
+      <div style="border-radius:12px;padding:14px 12px;border:1.5px solid ${cfg.cor};background:${cfg.cor};color:#ffffff;text-align:center;margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:900;letter-spacing:.2px;">${cfg.titulo}</div>
+        <div style="font-size:12px;font-weight:700;color:#fde047;margin-top:4px;">${cfg.sub}</div>
       </div>
 
       <div style="display:grid;gap:7px;margin-bottom:10px;">
@@ -13090,11 +13077,11 @@ function criarElementoImagemFarmacia(farmacia) {
 
       ${blocoPacote}
 
-      <div style="padding:10px 12px;border-radius:12px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:13px;font-weight:900;margin-bottom:8px;">
+      <div style="padding:10px 12px;border-radius:12px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:13px;font-weight:900;margin-bottom:8px;line-height:1.35;text-align:center;">
         Valor estimado: ${fmtXOF(total)} (${resumoExtra})
       </div>
 
-      <div data-aviso="1" style="font-size:11px;color:#b91c1c;font-weight:700;min-height:14px;margin-bottom:4px;"></div>
+      <div data-aviso="1" style="font-size:11px;color:#b91c1c;font-weight:700;min-height:14px;margin-bottom:4px;text-align:center;"></div>
 
       <button type="button" data-act="enviar" style="width:100%;padding:11px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;margin-bottom:8px;">
         ${cfg.ctaPrefix} · ${fmtXOF(total)}
@@ -13106,14 +13093,6 @@ function criarElementoImagemFarmacia(farmacia) {
         POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
       </div>
     `;
-
-    const img = box.querySelector("[data-img='1']");
-    if (img) {
-      img.onerror = () => {
-        img.onerror = null;
-        img.src = svgFallback(cfg);
-      };
-    }
 
     box.querySelectorAll("[data-act='fechar']").forEach((b) => b.addEventListener("click", fecharModal));
 
@@ -13163,7 +13142,7 @@ function criarElementoImagemFarmacia(farmacia) {
     (ev) => {
       const target = ev.target instanceof Element ? ev.target : null;
       if (!target) return;
-      if (target.closest("#rgbBoxTaxiV2, #rgbBoxAluguerV2, #rgbBoxTocaV2")) return;
+      if (target.closest("#rgbBoxTaxiV4, #rgbBoxAluguerV4, #rgbBoxTocaV4")) return;
 
       const gatilho = target.closest("button, a, [role='button'], .card, [class*='card' i]");
       if (!gatilho) return;
