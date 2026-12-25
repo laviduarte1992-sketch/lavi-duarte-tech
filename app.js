@@ -11452,11 +11452,16 @@ function criarElementoImagemFarmacia(farmacia) {
   });
 })();
 ;(function () {
-  if (window.__ROTAGB_RESTAURANTES_V13__) return;
-  window.__ROTAGB_RESTAURANTES_V13__ = true;
+  if (window.__ROTAGB_RESTAURANTES_V14__) return;
+  window.__ROTAGB_RESTAURANTES_V14__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
+
+  const FOTOS_ITENS = {
+    // Opcional: coloca aqui URLs ou caminhos reais se subires fotos para o Vercel
+    // pl1: "/assets/pratos/hamburguer-papa-loca.jpg",
+  };
 
   const RESTAURANTES = [
     {
@@ -11466,10 +11471,10 @@ function criarElementoImagemFarmacia(farmacia) {
       tel: "+245 957 616 701",
       cor: "#0f172a",
       itens: [
-        { id: "nk1", nome: "Bife Nô Kau", desc: "Batata frita, salada e molho verde", preco: 9000 },
-        { id: "nk2", nome: "Cordon Bleu", desc: "Arroz, batata frita e salada", preco: 10000 },
-        { id: "nk3", nome: "Cafriela", desc: "Com batata frita e salada", preco: 7500 },
-        { id: "nk4", nome: "Pizza Média (Frango / Atum)", desc: "Forno / take-away", preco: 5000 }
+        { id: "nk1", nome: "Bife Nô Kau", desc: "Batata frita, salada e molho verde", preco: 9000, emoji: "🥩", tag: "BIFE" },
+        { id: "nk2", nome: "Cordon Bleu", desc: "Arroz, batata frita e salada", preco: 10000, emoji: "🍗", tag: "CORDON BLEU" },
+        { id: "nk3", nome: "Cafriela", desc: "Com batata frita e salada", preco: 7500, emoji: "🍖", tag: "CAFRIELA" },
+        { id: "nk4", nome: "Pizza Média (Frango / Atum)", desc: "Forno / take-away", preco: 5000, emoji: "🍕", tag: "PIZZA" }
       ]
     },
     {
@@ -11479,10 +11484,10 @@ function criarElementoImagemFarmacia(farmacia) {
       tel: "+245 966 131 393",
       cor: "#005792",
       itens: [
-        { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita (estimado)", preco: 4500 },
-        { id: "pa2", nome: "Meia Galinha Cafriela", desc: "Porção individual (estimado)", preco: 2500 },
-        { id: "pa3", nome: "Peixe Grelhado do Dia", desc: "Com arroz e salada (estimado)", preco: 4000 },
-        { id: "pa4", nome: "Sumo Natural / Refrigerante", desc: "330ml bem gelado (estimado)", preco: 750 }
+        { id: "pa1", nome: "Galinha Cafriela Completa", desc: "Com arroz branco ou batata frita (estimado)", preco: 4500, emoji: "🍗", tag: "CAFRIELA" },
+        { id: "pa2", nome: "Meia Galinha Cafriela", desc: "Porção individual (estimado)", preco: 2500, emoji: "🍗", tag: "MEIA" },
+        { id: "pa3", nome: "Peixe Grelhado do Dia", desc: "Com arroz e salada (estimado)", preco: 4000, emoji: "🐟", tag: "PEIXE" },
+        { id: "pa4", nome: "Sumo Natural / Refrigerante", desc: "330ml bem gelado (estimado)", preco: 750, emoji: "🥤", tag: "BEBIDA" }
       ]
     },
     {
@@ -11492,19 +11497,19 @@ function criarElementoImagemFarmacia(farmacia) {
       tel: "+245 955 389 520",
       cor: "#1e3a8a",
       itens: [
-        { id: "ob1", nome: "Massas / Pizzas da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
-        { id: "ob2", nome: "Prato Europeu do Dia", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 }
+        { id: "ob1", nome: "Massas / Pizzas da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500, emoji: "🍝", tag: "MASSA/PIZZA" },
+        { id: "ob2", nome: "Prato Europeu do Dia", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000, emoji: "🍽️", tag: "PRATO" }
       ]
     },
     {
       id: "papa-loca",
       nome: "Restaurante Papa Loca",
-      subtitulo: "Carnes, Grelhados e Pizzas",
+      subtitulo: "Hambúrgueres, Carnes, Grelhados e Pizzas",
       tel: "+245 955 382 004",
       cor: "#991b1b",
       itens: [
-        { id: "pl1", nome: "Bife / Grelhados da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7500 },
-        { id: "pl2", nome: "Pizza da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 5500 }
+        { id: "pl1", nome: "Hambúrguer & Grelhados da Casa", desc: "Hambúrguer suculento, bife e grelhados (estimado)", preco: 7500, emoji: "🍔", tag: "BURGER" },
+        { id: "pl2", nome: "Pizza da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 5500, emoji: "🍕", tag: "PIZZA" }
       ]
     },
     {
@@ -11514,8 +11519,8 @@ function criarElementoImagemFarmacia(farmacia) {
       tel: "+245 956 601 817",
       cor: "#166534",
       itens: [
-        { id: "gm1", nome: "Prato da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000 },
-        { id: "gm2", nome: "Acompanhamento + Bebida", desc: "Confirmar disponibilidade diária (estimado)", preco: 2000 }
+        { id: "gm1", nome: "Prato da Casa", desc: "Confirmar disponibilidade diária (estimado)", preco: 7000, emoji: "🍛", tag: "CASA" },
+        { id: "gm2", nome: "Acompanhamento + Bebida", desc: "Confirmar disponibilidade diária (estimado)", preco: 2000, emoji: "🥂", tag: "MENU" }
       ]
     },
     {
@@ -11525,8 +11530,8 @@ function criarElementoImagemFarmacia(farmacia) {
       tel: "+245 966 202 174",
       cor: "#0369a1",
       itens: [
-        { id: "cq1", nome: "Prato Tradicional / Grelhado", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500 },
-        { id: "cq2", nome: "Petisco / Bebida Fresca", desc: "Confirmar disponibilidade diária (estimado)", preco: 1500 }
+        { id: "cq1", nome: "Prato Tradicional / Grelhado", desc: "Confirmar disponibilidade diária (estimado)", preco: 6500, emoji: "🍖", tag: "GRELHADO" },
+        { id: "cq2", nome: "Petisco / Bebida Fresca", desc: "Confirmar disponibilidade diária (estimado)", preco: 1500, emoji: "🍻", tag: "PETISCO" }
       ]
     }
   ];
@@ -11547,6 +11552,13 @@ function criarElementoImagemFarmacia(farmacia) {
     const sub = encodeURIComponent(rest.subtitulo);
     const bg = encodeURIComponent(rest.cor || "#005792");
     return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='300'><rect width='100%25' height='100%25' fill='${bg}'/><text x='36' y='138' fill='%23fde047' font-size='44' font-family='Arial,sans-serif' font-weight='bold'>${titulo}</text><text x='36' y='196' fill='%23ffffff' font-size='24' font-family='Arial,sans-serif'>${sub}</text></svg>`;
+  }
+
+  function svgPrato(rest, item) {
+    const bg = encodeURIComponent(rest.cor || "#334155");
+    const emoji = encodeURIComponent(item.emoji || "🍽️");
+    const tag = encodeURIComponent((item.tag || item.nome || "PRATO").slice(0, 12));
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='130'><rect width='100%25' height='100%25' rx='16' fill='${bg}'/><text x='90' y='72' text-anchor='middle' font-size='48'>${emoji}</text><text x='90' y='110' text-anchor='middle' fill='%23fde047' font-size='15' font-family='Arial,sans-serif' font-weight='bold'>${tag}</text></svg>`;
   }
 
   function garantirModalVisivel() {
@@ -11645,13 +11657,18 @@ function criarElementoImagemFarmacia(farmacia) {
       ${rest.itens
         .map((it) => {
           const q = qtds.get(it.id) || 0;
+          const fallbackImg = svgPrato(rest, it);
+          const srcImg = FOTOS_ITENS[it.id] || fallbackImg;
           return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e2e8f0;">
-            <div>
-              <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
-              <div style="font-size:11px;color:#64748b;">${it.desc}</div>
-              <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${formatXOF(it.preco)}</div>
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <img data-prato-id="${it.id}" src="${srcImg}" alt="${it.nome}" style="width:72px;height:54px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid #cbd5e1;background:#0f172a;" />
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:800;color:#0f172a;">${it.nome}</div>
+                <div style="font-size:11px;color:#64748b;">${it.desc}</div>
+                <div style="font-size:12px;font-weight:900;color:#15803d;margin-top:2px;">${formatXOF(it.preco)}</div>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
               <button type="button" data-menos="${it.id}" style="width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:900;cursor:pointer;">-</button>
               <span style="min-width:16px;text-align:center;font-weight:900;color:#0f172a;">${q}</span>
               <button type="button" data-mais="${it.id}" style="width:30px;height:30px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:900;cursor:pointer;">+</button>
@@ -11689,6 +11706,16 @@ function criarElementoImagemFarmacia(farmacia) {
         POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
       </div>
     `;
+
+    box.querySelectorAll("img[data-prato-id]").forEach((img) => {
+      const id = img.dataset.pratoId;
+      const item = rest.itens.find((x) => x.id === id);
+      if (!item) return;
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = svgPrato(rest, item);
+      };
+    });
 
     box.querySelector("#rgbFecharPainelRest")?.addEventListener("click", fecharModal);
     box.querySelector("#rgbRestTel")?.addEventListener("input", (e) => { telefoneCliente = e.target.value || ""; });
