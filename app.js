@@ -12870,3 +12870,313 @@ function criarElementoImagemFarmacia(farmacia) {
     true
   );
 })();
+;(function () {
+  if (window.__ROTAGB_MOBILIDADE_TOTAL_V2__) return;
+  window.__ROTAGB_MOBILIDADE_TOTAL_V2__ = true;
+
+  const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
+
+  // Liga aqui os caminhos reais quando estiverem na pasta pública do Vercel (ex.: "/assets/mobilidade/taxi.jpg")
+  const FOTOS = {
+    taxi: "",
+    aluguer: "",
+    toca: ""
+  };
+
+  const MODOS = {
+    taxi: {
+      boxId: "rgbBoxTaxiV2",
+      cor: "#005792",
+      badge: "ROTA GB · TÁXI",
+      titulo: "Táxi Oficial ROTA GB",
+      sub: "Central Táxis Bissau · +245 955 111 222",
+      opcoes: [
+        { label: "1 Dia (24h) — 15.000 XOF", valor: 15000 },
+        { label: "2 Dias (48h) — 30.000 XOF", valor: 30000 },
+        { label: "3 Dias (72h) — 45.000 XOF", valor: 45000 }
+      ],
+      ctaPrefix: "Confirmar Táxi"
+    },
+    aluguer: {
+      boxId: "rgbBoxAluguerV2",
+      cor: "#0f766e",
+      badge: "ROTA GB · ALUGUER",
+      titulo: "Aluguer de Viatura",
+      sub: "Reservas: +245 966 777 888",
+      opcoes: [
+        { label: "1 Dia em Bissau — 25.000 XOF", valor: 25000 },
+        { label: "2 Dias em Bissau — 50.000 XOF", valor: 50000 },
+        { label: "3 Dias em Bissau — 75.000 XOF", valor: 75000 }
+      ],
+      ctaPrefix: "Confirmar Aluguer"
+    },
+    toca: {
+      boxId: "rgbBoxTocaV2",
+      cor: "#15803d",
+      badge: "ROTA GB · FRETAMENTO",
+      titulo: "Toca-toca · Eventos, Funerais e Desportos",
+      sub: "Aluguer Diário — 35.000 XOF/dia",
+      tarifaDia: 35000,
+      ctaPrefix: "Confirmar Toca-toca"
+    }
+  };
+
+  const estado = {
+    taxi: { tel: "", pag: "Mobile Money (Orange / Telecel)", conta: "", idx: 0, bairro: "" },
+    aluguer: { tel: "", pag: "Mobile Money (Orange / Telecel)", conta: "", idx: 0, bairro: "" },
+    toca: { tel: "", pag: "Mobile Money (Orange / Telecel)", conta: "", finalidade: "Eventos", dias: 1, bairro: "" }
+  };
+
+  let emLimpeza = false;
+
+  function fmtXOF(v) {
+    return `${Number(v || 0).toLocaleString("pt-PT")} XOF`;
+  }
+
+  function svgFallback(cfg) {
+    const t = encodeURIComponent(cfg.titulo);
+    const s = encodeURIComponent(cfg.sub);
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='220'><rect width='100%25' height='100%25' fill='${encodeURIComponent(cfg.cor)}'/><rect y='182' width='100%25' height='38' fill='%23facc15'/><text x='28' y='92' fill='%23ffffff' font-size='30' font-family='Arial,sans-serif' font-weight='bold'>${t}</text><text x='28' y='138' fill='%23e2e8f0' font-size='20' font-family='Arial,sans-serif'>${s}</text></svg>`;
+  }
+
+  function limparOutros(modal, boxIdAtivo) {
+    if (emLimpeza) return;
+    emLimpeza = true;
+    try {
+      [
+        "#rgbBoxTaxiV2",
+        "#rgbBoxAluguerV2",
+        "#rgbBoxTocaV2",
+        "#rgbIsoladoTaxi",
+        "#rgbIsoladoAluguer",
+        "#rgbIsoladoTocaToca",
+        "#rgbBoxTaxi",
+        "#rgbBoxAluguer",
+        "#rgbBoxTocaToca",
+        "#rgbTocaEventosBox",
+        "#rgbMenuApartamentoBox",
+        "#rgbMenuRestauranteBox",
+        "#rgbMenuMercadoBox",
+        "#rgbMenuFarmaciaBox",
+        "#rgbFarmRealBox"
+      ].forEach((sel) => {
+        if (sel === `#${boxIdAtivo}`) return;
+        const el = modal.querySelector(sel);
+        if (el) el.remove();
+      });
+
+      Array.from(modal.children).forEach((child) => {
+        if (child.id !== boxIdAtivo) child.style.setProperty("display", "none", "important");
+      });
+    } finally {
+      emLimpeza = false;
+    }
+  }
+
+  function garantirModal() {
+    let modal = document.getElementById("mediaModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "mediaModal";
+      document.body.appendChild(modal);
+    }
+    modal.style.setProperty("display", "block", "important");
+    modal.style.setProperty("opacity", "1", "important");
+    modal.style.setProperty("visibility", "visible", "important");
+    modal.style.setProperty("position", "fixed", "important");
+    modal.style.setProperty("inset", "0", "important");
+    modal.style.setProperty("z-index", "99999", "important");
+    modal.style.setProperty("background", "rgba(15,23,42,0.78)", "important");
+    modal.style.setProperty("overflow-y", "auto", "important");
+    modal.style.setProperty("padding", "14px", "important");
+    return modal;
+  }
+
+  function fecharModal() {
+    const modal = document.getElementById("mediaModal");
+    if (!modal) return;
+    modal.style.setProperty("display", "none", "important");
+    ["#rgbBoxTaxiV2", "#rgbBoxAluguerV2", "#rgbBoxTocaV2"].forEach((sel) => {
+      const el = modal.querySelector(sel);
+      if (el) el.remove();
+    });
+  }
+
+  function renderModulo(tipo) {
+    const cfg = MODOS[tipo];
+    const st = estado[tipo];
+    if (!cfg || !st) return;
+
+    const modal = garantirModal();
+    limparOutros(modal, cfg.boxId);
+
+    let box = modal.querySelector(`#${cfg.boxId}`);
+    if (!box) {
+      box = document.createElement("div");
+      box.id = cfg.boxId;
+      box.dataset.modulo = tipo;
+      box.style.cssText = `margin:12px auto;max-width:440px;width:100%;background:#ffffff;border-radius:16px;padding:14px 14px 24px;border:1.5px solid ${cfg.cor};font-family:inherit;box-sizing:border-box;box-shadow:0 12px 32px rgba(15,23,42,.35);`;
+      modal.appendChild(box);
+    }
+
+    const fotoSrc = FOTOS[tipo] || svgFallback(cfg);
+
+    let total = 0;
+    let resumoExtra = "";
+    let blocoPacote = "";
+
+    if (tipo === "toca") {
+      const dias = Math.max(1, Number(st.dias) || 1);
+      total = dias * cfg.tarifaDia;
+      resumoExtra = `${dias} ${dias > 1 ? "dias" : "dia"} · ${st.finalidade}`;
+      blocoPacote = `
+        <div style="padding:11px;border-radius:12px;border:1px solid #fde68a;background:#fefce8;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:1.4fr .6fr;gap:8px;">
+            <label style="font-size:11px;font-weight:900;color:#78350f;">Finalidade
+              <select data-f="finalidade" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:9px;border:1px solid #f59e0b;background:#fff;box-sizing:border-box;">
+                <option value="Eventos" ${st.finalidade === "Eventos" ? "selected" : ""}>Eventos</option>
+                <option value="Funerais" ${st.finalidade === "Funerais" ? "selected" : ""}>Funerais</option>
+                <option value="Desportos" ${st.finalidade === "Desportos" ? "selected" : ""}>Desportos</option>
+              </select>
+            </label>
+            <label style="font-size:11px;font-weight:900;color:#78350f;">Dias
+              <input data-f="dias" type="number" min="1" value="${dias}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:9px;border:1px solid #f59e0b;background:#fff;box-sizing:border-box;" />
+            </label>
+          </div>
+        </div>
+      `;
+    } else {
+      const op = cfg.opcoes[st.idx] || cfg.opcoes[0];
+      total = op.valor;
+      resumoExtra = op.label;
+      blocoPacote = `
+        <div style="padding:11px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:900;color:#0f172a;display:block;margin-bottom:4px;">Plano / Duração</label>
+          <select data-f="idx" style="width:100%;padding:9px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-weight:700;box-sizing:border-box;">
+            ${cfg.opcoes.map((o, i) => `<option value="${i}" ${i === st.idx ? "selected" : ""}>${o.label}</option>`).join("")}
+          </select>
+        </div>
+      `;
+    }
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+        <div>
+          <div style="font-size:10px;font-weight:900;color:${cfg.cor};letter-spacing:.4px;">${cfg.badge}</div>
+          <div style="font-size:16px;font-weight:900;color:#0f172a;">${cfg.titulo}</div>
+        </div>
+        <button type="button" data-act="fechar" style="border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <div style="border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:10px;background:${cfg.cor};">
+        <img data-img="1" src="${fotoSrc}" alt="${cfg.titulo}" style="width:100%;height:155px;object-fit:cover;display:block;" />
+      </div>
+
+      <div style="text-align:center;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:800;color:#0f172a;">${cfg.sub}</div>
+      </div>
+
+      <div style="display:grid;gap:7px;margin-bottom:10px;">
+        <input data-f="tel" type="tel" value="${st.tel}" placeholder="Seu telefone em Bissau (+245 955...)" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid #cbd5e1;box-sizing:border-box;" />
+        <select data-f="pag" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;box-sizing:border-box;">
+          <option value="Mobile Money (Orange / Telecel)" ${st.pag === "Mobile Money (Orange / Telecel)" ? "selected" : ""}>Mobile Money (Orange / Telecel)</option>
+          <option value="Transferência Bancária" ${st.pag === "Transferência Bancária" ? "selected" : ""}>Transferência Bancária</option>
+          <option value="Dinheiro / Acordo Prévio" ${st.pag === "Dinheiro / Acordo Prévio" ? "selected" : ""}>Dinheiro / Acordo Prévio</option>
+        </select>
+        <input data-f="conta" type="text" value="${st.conta}" placeholder="Número da Conta Orange / Telecel (+245...)" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid #cbd5e1;box-sizing:border-box;" />
+        <input data-f="bairro" type="text" value="${st.bairro}" placeholder="Bairro / ponto de recolha em Bissau (opcional)" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid #cbd5e1;box-sizing:border-box;" />
+      </div>
+
+      ${blocoPacote}
+
+      <div style="padding:10px 12px;border-radius:12px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:13px;font-weight:900;margin-bottom:8px;">
+        Valor estimado: ${fmtXOF(total)} (${resumoExtra})
+      </div>
+
+      <div data-aviso="1" style="font-size:11px;color:#b91c1c;font-weight:700;min-height:14px;margin-bottom:4px;"></div>
+
+      <button type="button" data-act="enviar" style="width:100%;padding:11px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;margin-bottom:8px;">
+        ${cfg.ctaPrefix} · ${fmtXOF(total)}
+      </button>
+      <button type="button" data-act="fechar" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:800;cursor:pointer;">
+        Cancelar
+      </button>
+      <div style="font-size:9px;font-weight:800;letter-spacing:.6px;color:#475569;text-align:center;margin-top:10px;">
+        POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE
+      </div>
+    `;
+
+    const img = box.querySelector("[data-img='1']");
+    if (img) {
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = svgFallback(cfg);
+      };
+    }
+
+    box.querySelectorAll("[data-act='fechar']").forEach((b) => b.addEventListener("click", fecharModal));
+
+    box.querySelectorAll("[data-f]").forEach((el) => {
+      const campo = el.dataset.f;
+      const evName = el.tagName === "SELECT" ? "change" : "input";
+      el.addEventListener(evName, (e) => {
+        if (campo === "idx") st.idx = Math.max(0, parseInt(e.target.value, 10) || 0);
+        else if (campo === "dias") st.dias = Math.max(1, parseInt(e.target.value, 10) || 1);
+        else st[campo] = e.target.value || "";
+        if (campo === "idx" || campo === "dias" || campo === "finalidade") renderModulo(tipo);
+      });
+    });
+
+    box.querySelector("[data-act='enviar']")?.addEventListener("click", () => {
+      const aviso = box.querySelector("[data-aviso='1']");
+      if (!st.tel.trim()) {
+        if (aviso) aviso.textContent = "Indica o teu telefone em Bissau (+245...) antes de confirmar.";
+        return;
+      }
+      if (aviso) aviso.textContent = "";
+
+      const linhas = [
+        `ROTA GB · ${cfg.badge.replace("ROTA GB · ", "")}`,
+        `Serviço: ${cfg.titulo}`,
+        tipo === "toca" ? `Finalidade: ${st.finalidade} · Dias: ${st.dias}` : `Plano: ${resumoExtra}`,
+        `Bairro/Ref.: ${st.bairro.trim() || "N/D"}`,
+        `Telefone: ${st.tel.trim()}`,
+        `Pagamento: ${st.pag} (${st.conta.trim() || "N/D"})`,
+        `Total Estimado: ${fmtXOF(total)}`
+      ];
+
+      window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(linhas.join("\n"))}`, "_blank", "noopener,noreferrer");
+    });
+  }
+
+  function detetarTipo(texto) {
+    const t = texto.toLowerCase();
+    if (/\bt[áa]xi\b/.test(t)) return "taxi";
+    if (/\baluguer\b/.test(t)) return "aluguer";
+    if (/\btoca[\s-]*toca\b/.test(t)) return "toca";
+    return null;
+  }
+
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const target = ev.target instanceof Element ? ev.target : null;
+      if (!target) return;
+      if (target.closest("#rgbBoxTaxiV2, #rgbBoxAluguerV2, #rgbBoxTocaV2")) return;
+
+      const gatilho = target.closest("button, a, [role='button'], .card, [class*='card' i]");
+      if (!gatilho) return;
+      const texto = (gatilho.innerText || gatilho.textContent || "").trim();
+      if (!texto || texto.length > 45) return;
+
+      const tipo = detetarTipo(texto);
+      if (!tipo) return;
+
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      renderModulo(tipo);
+      setTimeout(() => renderModulo(tipo), 150);
+    },
+    true
+  );
+})();
