@@ -11797,11 +11797,20 @@ function criarElementoImagemFarmacia(farmacia) {
   );
 })();
 ;(function () {
-  if (window.__ROTAGB_MERCADOS_V1__) return;
-  window.__ROTAGB_MERCADOS_V1__ = true;
+  if (window.__ROTAGB_MERCADOS_V2__) return;
+  window.__ROTAGB_MERCADOS_V2__ = true;
 
   const TAXA_MOTOTAXI = 1500;
   const WHATSAPP_GUICHE = "245955000000"; // substituir pelo número oficial da ROTA GB
+
+  // Opcional: coloca aqui os caminhos reais quando tiveres todas as fotos no Vercel
+  const CAPAS_MERCADOS = {
+    // "santy-comercial": "/assets/mercados/santy-comercial.jpg",
+    // "darlim": "/assets/mercados/darlim.jpg",
+    // "armazens-bissau": "/assets/mercados/armazens-bissau.jpg",
+    // "mercado-bandim": "/assets/mercados/mercado-bandim.jpg",
+    // "mercado-caracol": "/assets/mercados/mercado-caracol.jpg",
+  };
 
   const PRODUTOS_BASE = [
     { id: "arroz", nome: "Arroz (Saco 5 kg)", desc: "Consumo diário · referência", preco: 4500, emoji: "🍚", tag: "ARROZ" },
@@ -11855,6 +11864,7 @@ function criarElementoImagemFarmacia(farmacia) {
   let contaPagamento = "";
   let telefoneCliente = "";
   let bairroEntrega = "";
+  let emLimpeza = false;
   const qtds = new Map();
 
   function formatXOF(v) {
@@ -11865,7 +11875,7 @@ function criarElementoImagemFarmacia(farmacia) {
     const t = encodeURIComponent(merc.nome);
     const s = encodeURIComponent(merc.subtitulo);
     const bg = encodeURIComponent(merc.cor || "#005792");
-    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='260'><rect width='100%25' height='100%25' fill='${bg}'/><text x='36' y='120' fill='%23fde047' font-size='42' font-family='Arial,sans-serif' font-weight='bold'>${t}</text><text x='36' y='175' fill='%23ffffff' font-size='22' font-family='Arial,sans-serif'>${s}</text></svg>`;
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='280'><rect width='100%25' height='100%25' fill='${bg}'/><rect x='28' y='28' width='744' height='224' rx='18' fill='none' stroke='%23fde047' stroke-opacity='0.35' stroke-width='2'/><text x='56' y='125' fill='%23fde047' font-size='44' font-family='Arial,sans-serif' font-weight='bold'>${t}</text><text x='56' y='182' fill='%23ffffff' font-size='24' font-family='Arial,sans-serif'>${s}</text></svg>`;
   }
 
   function svgProduto(merc, item) {
@@ -11873,6 +11883,42 @@ function criarElementoImagemFarmacia(farmacia) {
     const emoji = encodeURIComponent(item.emoji || "🛒");
     const tag = encodeURIComponent((item.tag || "ITEM").slice(0, 10));
     return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='130'><rect width='100%25' height='100%25' rx='16' fill='${bg}'/><text x='90' y='72' text-anchor='middle' font-size='46'>${emoji}</text><text x='90' y='110' text-anchor='middle' fill='%23fde047' font-size='14' font-family='Arial,sans-serif' font-weight='bold'>${tag}</text></svg>`;
+  }
+
+  function obterCapaMercado(merc) {
+    return CAPAS_MERCADOS[merc.id] || svgBanner(merc);
+  }
+
+  function esconderLegadoNoModal(modal) {
+    if (emLimpeza) return;
+    emLimpeza = true;
+    try {
+      const box = modal.querySelector("#rgbMenuMercadoBox");
+      modal.querySelectorAll("form, select, input, button, img, label").forEach((el) => {
+        if (el.id === "rgbFecharMercadoModal" || el.id === "mediaModalTitle") return;
+        if (box && (el === box || box.contains(el))) return;
+
+        const txt = (el.innerText || el.value || el.textContent || "").trim();
+        const ph = (el.placeholder || "").toLowerCase();
+        const opts = el.tagName === "SELECT" ? Array.from(el.options || []).map((o) => o.textContent || "").join(" ") : "";
+
+        if (
+          el.tagName === "IMG" ||
+          /confirmar\s*&\s*pagar|cancelar|descri[çc][ãa]o|contacto/i.test(txt) ||
+          /aeroporto osvaldo vieira|mercado de bandim|orange\s*\/\s*telecel/i.test(opts) ||
+          ph.includes("conta orange") ||
+          ph.includes("telecel") ||
+          ph.includes("telefone em bissau")
+        ) {
+          const alvo = el.tagName === "IMG" ? el : (el.closest("form, .form-group, fieldset, div") || el);
+          if (alvo && alvo !== modal && (!box || !alvo.contains(box))) {
+            alvo.style.setProperty("display", "none", "important");
+          }
+        }
+      });
+    } finally {
+      emLimpeza = false;
+    }
   }
 
   function garantirModalMercado() {
@@ -11899,6 +11945,7 @@ function criarElementoImagemFarmacia(farmacia) {
     const restBox = modal.querySelector("#rgbMenuRestauranteBox");
     if (restBox) restBox.remove();
 
+    esconderLegadoNoModal(modal);
     return modal;
   }
 
@@ -11947,7 +11994,7 @@ function criarElementoImagemFarmacia(farmacia) {
         }).join("")}
       </div>
       <div style="border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;">
-        <img src="${svgBanner(merc)}" alt="${merc.nome}" style="width:100%;height:110px;object-fit:cover;display:block;" />
+        <img data-merc-capa="1" src="${obterCapaMercado(merc)}" alt="${merc.nome}" style="width:100%;height:145px;object-fit:cover;display:block;" />
         <div style="padding:8px 10px;">
           <div style="font-size:13px;font-weight:900;color:#0f172a;">Cesta Básica — ${merc.nome}</div>
           <div style="font-size:11px;color:#64748b;">Preços estimados em XOF · Entrega mototáxi ${formatXOF(TAXA_MOTOTAXI)}</div>
@@ -12007,6 +12054,14 @@ function criarElementoImagemFarmacia(farmacia) {
       </div>
     `;
 
+    const imgCapa = box.querySelector("[data-merc-capa='1']");
+    if (imgCapa) {
+      imgCapa.onerror = () => {
+        imgCapa.onerror = null;
+        imgCapa.src = svgBanner(merc);
+      };
+    }
+
     box.querySelector("#rgbFecharPainelMercado")?.addEventListener("click", fecharModalMercado);
     box.querySelector("#rgbMercBairro")?.addEventListener("input", (e) => { bairroEntrega = e.target.value || ""; });
     box.querySelector("#rgbMercTel")?.addEventListener("input", (e) => { telefoneCliente = e.target.value || ""; });
@@ -12058,6 +12113,8 @@ function criarElementoImagemFarmacia(farmacia) {
       ].join("\n");
       window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
     });
+
+    esconderLegadoNoModal(modal);
   }
 
   document.addEventListener(
@@ -12083,4 +12140,18 @@ function criarElementoImagemFarmacia(farmacia) {
     },
     true
   );
+
+  const obs = new MutationObserver(() => {
+    if (emLimpeza) return;
+    const modal = document.getElementById("mediaModal");
+    if (!modal || getComputedStyle(modal).display === "none") return;
+    if (!modal.querySelector("#rgbMenuMercadoBox")) return;
+    esconderLegadoNoModal(modal);
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => obs.observe(document.body, { childList: true, subtree: true }));
+  } else {
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
 })();
