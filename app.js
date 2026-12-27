@@ -12880,6 +12880,7 @@ function criarElementoImagemFarmacia(farmacia) {
     taxi: {
       boxId: "rgbBoxTaxiV4",
       cor: "#005792",
+      img: "/assets/rota-taxi-bissau.jpg",
       badge: "ROTA GB · TÁXI",
       titulo: "Táxi · Bissau",
       sub: "Central Táxis Bissau · +245 955 111 222",
@@ -12893,6 +12894,7 @@ function criarElementoImagemFarmacia(farmacia) {
     aluguer: {
       boxId: "rgbBoxAluguerV4",
       cor: "#0f766e",
+      img: "/assets/rota-aluguer.jpg",
       badge: "ROTA GB · ALUGUER",
       titulo: "Aluguer · Viaturas",
       sub: "Reservas: +245 966 777 888",
@@ -12906,6 +12908,7 @@ function criarElementoImagemFarmacia(farmacia) {
     toca: {
       boxId: "rgbBoxTocaV4",
       cor: "#15803d",
+      img: "/assets/rota-toca.jpg",
       badge: "ROTA GB · TOCA-TOCA",
       titulo: "Toca-toca · Fretamento",
       sub: "Eventos, Funerais e Desportos · 35.000 XOF/dia",
@@ -13059,9 +13062,12 @@ function criarElementoImagemFarmacia(farmacia) {
         <button type="button" data-act="fechar" style="flex-shrink:0;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕</button>
       </div>
 
-      <div style="border-radius:12px;padding:14px 12px;border:1.5px solid ${cfg.cor};background:${cfg.cor};color:#ffffff;text-align:center;margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:900;letter-spacing:.2px;">${cfg.titulo}</div>
-        <div style="font-size:12px;font-weight:700;color:#fde047;margin-top:4px;">${cfg.sub}</div>
+      <div style="position:relative;border-radius:12px;overflow:hidden;border:1.5px solid ${cfg.cor};min-height:126px;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 12px;margin-bottom:10px;background:${cfg.cor} url('${cfg.img}') center/cover no-repeat;">
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.15) 0%,rgba(15,23,42,.82) 100%);"></div>
+        <div style="position:relative;z-index:1;text-align:center;color:#ffffff;">
+          <div style="font-size:17px;font-weight:900;letter-spacing:.2px;text-shadow:0 2px 6px rgba(0,0,0,.45);">${cfg.titulo}</div>
+          <div style="font-size:12px;font-weight:700;color:#fde047;margin-top:4px;text-shadow:0 1px 4px rgba(0,0,0,.55);">${cfg.sub}</div>
+        </div>
       </div>
 
       <div style="display:grid;gap:7px;margin-bottom:10px;">
