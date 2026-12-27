@@ -12880,10 +12880,11 @@ function criarElementoImagemFarmacia(farmacia) {
     taxi: {
       boxId: "rgbBoxTaxiV4",
       cor: "#005792",
-      img: "/assets/rota-taxi-bissau.jpg",
+      gradiente: "linear-gradient(135deg, #003f6b 0%, #005792 55%, #0284c7 100%)",
       badge: "ROTA GB · TÁXI",
       titulo: "Táxi · Bissau",
       sub: "Central Táxis Bissau · +245 955 111 222",
+      iconeSvg: `<svg viewBox="0 0 64 28" width="56" height="24" fill="none" aria-hidden="true"><path d="M12 18h40l-4-9H16l-4 9Z" fill="#fde047"/><rect x="8" y="16" width="48" height="7" rx="3" fill="#ffffff"/><circle cx="18" cy="23" r="3.5" fill="#0f172a"/><circle cx="46" cy="23" r="3.5" fill="#0f172a"/></svg>`,
       opcoes: [
         { label: "1 Dia (24h) — 15.000 XOF", valor: 15000 },
         { label: "2 Dias (48h) — 30.000 XOF", valor: 30000 },
@@ -12894,10 +12895,11 @@ function criarElementoImagemFarmacia(farmacia) {
     aluguer: {
       boxId: "rgbBoxAluguerV4",
       cor: "#0f766e",
-      img: "/assets/rota-aluguer.jpg",
+      gradiente: "linear-gradient(135deg, #115e59 0%, #0f766e 55%, #14b8a6 100%)",
       badge: "ROTA GB · ALUGUER",
       titulo: "Aluguer · Viaturas",
       sub: "Reservas: +245 966 777 888",
+      iconeSvg: `<svg viewBox="0 0 64 28" width="56" height="24" fill="none" aria-hidden="true"><path d="M10 17l5-8h34l5 8H10Z" fill="#e2e8f0"/><rect x="6" y="15" width="52" height="8" rx="3.5" fill="#ffffff"/><circle cx="18" cy="23" r="3.5" fill="#0f172a"/><circle cx="46" cy="23" r="3.5" fill="#0f172a"/></svg>`,
       opcoes: [
         { label: "1 Dia em Bissau — 25.000 XOF", valor: 25000 },
         { label: "2 Dias em Bissau — 50.000 XOF", valor: 50000 },
@@ -12908,10 +12910,11 @@ function criarElementoImagemFarmacia(farmacia) {
     toca: {
       boxId: "rgbBoxTocaV4",
       cor: "#15803d",
-      img: "/assets/rota-toca.jpg",
+      gradiente: "linear-gradient(135deg, #14532d 0%, #15803d 55%, #22c55e 100%)",
       badge: "ROTA GB · TOCA-TOCA",
       titulo: "Toca-toca · Fretamento",
       sub: "Eventos, Funerais e Desportos · 35.000 XOF/dia",
+      iconeSvg: `<svg viewBox="0 0 64 28" width="56" height="24" fill="none" aria-hidden="true"><rect x="9" y="7" width="46" height="15" rx="4" fill="#fde047"/><rect x="9" y="16" width="46" height="6" rx="2" fill="#ffffff"/><circle cx="19" cy="23" r="3.5" fill="#0f172a"/><circle cx="45" cy="23" r="3.5" fill="#0f172a"/></svg>`,
       tarifaDia: 35000,
       ctaPrefix: "Confirmar Toca-toca"
     }
@@ -13062,12 +13065,10 @@ function criarElementoImagemFarmacia(farmacia) {
         <button type="button" data-act="fechar" style="flex-shrink:0;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕</button>
       </div>
 
-      <div style="position:relative;border-radius:12px;overflow:hidden;border:1.5px solid ${cfg.cor};min-height:126px;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 12px;margin-bottom:10px;background:${cfg.cor} url('${cfg.img}') center/cover no-repeat;">
-        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.15) 0%,rgba(15,23,42,.82) 100%);"></div>
-        <div style="position:relative;z-index:1;text-align:center;color:#ffffff;">
-          <div style="font-size:17px;font-weight:900;letter-spacing:.2px;text-shadow:0 2px 6px rgba(0,0,0,.45);">${cfg.titulo}</div>
-          <div style="font-size:12px;font-weight:700;color:#fde047;margin-top:4px;text-shadow:0 1px 4px rgba(0,0,0,.55);">${cfg.sub}</div>
-        </div>
+      <div style="border-radius:12px;padding:16px 12px;border:1.5px solid ${cfg.cor};background:${cfg.gradiente};color:#ffffff;text-align:center;margin-bottom:10px;">
+        <div style="display:flex;justify-content:center;margin-bottom:6px;">${cfg.iconeSvg}</div>
+        <div style="font-size:17px;font-weight:900;letter-spacing:.2px;">${cfg.titulo}</div>
+        <div style="font-size:12px;font-weight:700;color:#fde047;margin-top:4px;">${cfg.sub}</div>
       </div>
 
       <div style="display:grid;gap:7px;margin-bottom:10px;">
@@ -13131,7 +13132,11 @@ function criarElementoImagemFarmacia(farmacia) {
         `Total Estimado: ${fmtXOF(total)}`
       ];
 
-      window.open(`https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(linhas.join("\n"))}`, "_blank", "noopener,noreferrer");
+      window.open(
+        `https://wa.me/${WHATSAPP_GUICHE}?text=${encodeURIComponent(linhas.join("\n"))}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
     });
   }
 
