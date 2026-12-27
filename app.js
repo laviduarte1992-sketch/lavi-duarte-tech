@@ -13129,34 +13129,22 @@ function criarElementoImagemFarmacia(farmacia) {
     });
   }
 
-  function detetarTipo(texto) {
-    const t = texto.toLowerCase();
-    if (/\bt[áa]xi\b/.test(t)) return "taxi";
-    if (/\baluguer\b/.test(t)) return "aluguer";
-    if (/\btoca[\s-]*toca\b/.test(t)) return "toca";
-    return null;
-  }
+  document.addEventListener("click", (ev) => {
+    const target = ev.target instanceof Element ? ev.target : null;
+    if (!target) return;
+    if (target.closest("#rgbBoxTaxiV4, #rgbBoxAluguerV4, #rgbBoxTocaV4")) return;
+    if (target.closest("form, [data-viagem], [data-ride]")) return;
 
-  document.addEventListener(
-    "click",
-    (ev) => {
-      const target = ev.target instanceof Element ? ev.target : null;
-      if (!target) return;
-      if (target.closest("#rgbBoxTaxiV4, #rgbBoxAluguerV4, #rgbBoxTocaV4")) return;
+    const gatilho = target.closest("[data-rgb-v4]");
+    if (!gatilho) return;
 
-      const gatilho = target.closest("button, a, [role='button'], .card, [class*='card' i]");
-      if (!gatilho) return;
-      const texto = (gatilho.innerText || gatilho.textContent || "").trim();
-      if (!texto || texto.length > 45) return;
+    const tipo = (gatilho.dataset.rgbV4 || "").toLowerCase().trim();
+    if (!MODOS[tipo]) return;
 
-      const tipo = detetarTipo(texto);
-      if (!tipo) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    renderModulo(tipo);
+  });
 
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      renderModulo(tipo);
-      setTimeout(() => renderModulo(tipo), 150);
-    },
-    true
-  );
+  window.RotaGBV4 = { abrir: renderModulo, fechar: fecharModal };
 })();
