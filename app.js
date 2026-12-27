@@ -12984,10 +12984,15 @@ function criarElementoImagemFarmacia(farmacia) {
     modal.style.setProperty("visibility", "visible", "important");
     modal.style.setProperty("position", "fixed", "important");
     modal.style.setProperty("inset", "0", "important");
-    modal.style.setProperty("z-index", "99999", "important");
+    modal.style.setProperty("width", "100vw", "important");
+    modal.style.setProperty("height", "100dvh", "important");
+    modal.style.setProperty("z-index", "2147483647", "important");
     modal.style.setProperty("background", "rgba(15,23,42,0.78)", "important");
     modal.style.setProperty("overflow-y", "auto", "important");
-    modal.style.setProperty("padding", "14px", "important");
+    modal.style.setProperty("-webkit-overflow-scrolling", "touch", "important");
+    modal.style.setProperty("padding", "16px 14px 40px", "important");
+    modal.style.setProperty("box-sizing", "border-box", "important");
+    modal.scrollTop = 0;
     return modal;
   }
 
@@ -13014,7 +13019,7 @@ function criarElementoImagemFarmacia(farmacia) {
       box = document.createElement("div");
       box.id = cfg.boxId;
       box.dataset.modulo = tipo;
-      box.style.cssText = `margin:12px auto;max-width:440px;width:100%;background:#ffffff;border-radius:16px;padding:14px 14px 28px;border:1.5px solid ${cfg.cor};font-family:inherit;box-sizing:border-box;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,.35);`;
+      box.style.cssText = `margin:0 auto;max-width:440px;width:100%;background:#ffffff;border-radius:16px;padding:14px 14px 28px;border:1.5px solid ${cfg.cor};font-family:inherit;box-sizing:border-box;overflow:visible;box-shadow:0 12px 32px rgba(15,23,42,.35);`;
       modal.appendChild(box);
     }
 
