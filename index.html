@@ -149,299 +149,79 @@
                 <img src="tocatoca.jpg" class="img-thumb" style="width: 100%; height: 60px; object-fit: cover; border-radius: 8px;" alt="Toca-toca Bissau">
                     <span>Toca-toca</span>
                 </div>
-<!-- ROTA GB · V4 Limpo (Bloco Único Sem Erros 404) -->
-<div id="rgbV4Clean" data-rgb-v4-clean="1">
+<div id="rgbV4Clean" style="grid-column:1/-1;width:100%;max-width:100%;overflow:hidden;">
   <style>
-    #rgbV4Clean, #rgbV4Clean * { box-sizing: border-box; }
-    #rgbV4Clean {
-      position: relative;
-      width: 100%;
-      max-width: 100%;
-      margin: 8px 0 4px;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
+    #rgbV4Clean, #rgbV4Clean * { box-sizing: border-box; min-width: 0; }
     #rgbV4Clean .rgb-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
+      width: 100%;
     }
     #rgbV4Clean .rgb-btn {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 12px 8px;
+      gap: 6px;
+      padding: 10px 6px;
       border: 1.5px solid #e2e8f0;
-      border-radius: 16px;
+      border-radius: 14px;
       background: #ffffff;
       color: #0f172a;
       cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-    }
-    #rgbV4Clean .rgb-btn:active { transform: scale(0.97); }
-    #rgbV4Clean .rgb-btn.is-active {
-      border-color: #005792;
-      box-shadow: 0 8px 20px rgba(0, 87, 146, 0.14);
+      width: 100%;
     }
     #rgbV4Clean .rgb-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
       display: grid;
       place-items: center;
       background: linear-gradient(135deg, #004b7a, #0284c7);
       color: #fde047;
-      overflow: hidden;
-    }
-    #rgbV4Clean .rgb-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+      flex-shrink: 0;
     }
     #rgbV4Clean .rgb-label {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
-      line-height: 1.15;
-      color: #0f172a;
-    }
-    #rgbV4Clean .rgb-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.58);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      z-index: 99999;
-    }
-    #rgbV4Clean.is-docked .rgb-backdrop {
-      position: absolute;
-    }
-    #rgbV4Clean .rgb-backdrop.is-open { display: flex; }
-    #rgbV4Clean .rgb-sheet {
-      width: 100%;
-      max-width: 390px;
-      background: #ffffff;
-      border: 2px solid #0284c7;
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: 0 22px 48px rgba(15, 23, 42, 0.32);
-    }
-    #rgbV4Clean .rgb-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 12px 14px;
-      background: linear-gradient(135deg, #004b7a, #0066a6);
-      color: #ffffff;
-    }
-    #rgbV4Clean .rgb-title { margin: 0; font-size: 15px; font-weight: 800; }
-    #rgbV4Clean .rgb-pill {
-      background: rgba(253, 224, 71, 0.18);
-      border: 1px solid rgba(253, 224, 71, 0.8);
-      color: #fde047;
-      font-size: 10px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
+      line-height: 1.1;
       white-space: nowrap;
-    }
-    #rgbV4Clean .rgb-close {
-      width: 30px;
-      height: 30px;
-      border: none;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18);
-      color: #ffffff;
-      font-size: 17px;
-      cursor: pointer;
-    }
-    #rgbV4Clean .rgb-body { padding: 14px; display: grid; gap: 10px; }
-    #rgbV4Clean .rgb-text { margin: 0; font-size: 13px; color: #334155; line-height: 1.45; }
-    #rgbV4Clean .rgb-warn {
-      display: none;
-      font-size: 12px;
-      color: #92400e;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 10px;
-      padding: 8px 10px;
-    }
-    #rgbV4Clean .rgb-wa {
-      display: block;
-      text-align: center;
-      text-decoration: none;
-      background: #005792;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 11px 14px;
-      border-radius: 12px;
-    }
-    #rgbV4Clean .rgb-foot {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      color: #64748b;
-      text-align: center;
-      padding: 0 12px 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
   </style>
 
   <div class="rgb-row" role="group" aria-label="Mobilidade ROTA GB">
     <button type="button" class="rgb-btn" data-srv="taxi">
-      <span class="rgb-icon" id="rgbIconTaxi">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <span class="rgb-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13M4 13h16v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7" stroke="currentColor" stroke-width="2"/>
         </svg>
       </span>
       <span class="rgb-label">Táxi</span>
     </button>
 
     <button type="button" class="rgb-btn" data-srv="aluguer">
-      <span class="rgb-icon" id="rgbIconAluguer">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <span class="rgb-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M3 13l2-5a2 2 0 0 1 1.9-1.3h10.2A2 2 0 0 1 19 8l2 5M3 13h18v5.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1V17H6v1.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V13Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="7.5" cy="15.2" r="1.2" fill="currentColor"/>
-          <circle cx="16.5" cy="15.2" r="1.2" fill="currentColor"/>
         </svg>
       </span>
       <span class="rgb-label">Aluguer</span>
     </button>
 
     <button type="button" class="rgb-btn" data-srv="toca">
-      <span class="rgb-icon" id="rgbIconToca">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <span class="rgb-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="4" y="4" width="16" height="13" rx="3" stroke="currentColor" stroke-width="2"/>
-          <path d="M4 12h16M8 17v2.5M16 17v2.5M8 14.5h.01M16 14.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M4 12h16M8 17v2.5M16 17v2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
       </span>
       <span class="rgb-label">Toca-toca</span>
     </button>
   </div>
-
-  <div class="rgb-backdrop" id="rgbCleanBackdrop" aria-hidden="true">
-    <div class="rgb-sheet" role="dialog" aria-modal="true" aria-labelledby="rgbCleanTitle">
-      <div class="rgb-head">
-        <h3 class="rgb-title" id="rgbCleanTitle">Serviço</h3>
-        <span class="rgb-pill" id="rgbCleanPill">XOF</span>
-        <button type="button" class="rgb-close" id="rgbCleanClose" aria-label="Fechar">×</button>
-      </div>
-      <div class="rgb-body">
-        <p class="rgb-text" id="rgbCleanText"></p>
-        <div class="rgb-warn" id="rgbCleanWarn">Adiciona o número oficial de WhatsApp deste serviço antes do lançamento.</div>
-        <a class="rgb-wa" id="rgbCleanWa" href="#" target="_blank" rel="noopener noreferrer">Pedir no WhatsApp</a>
-      </div>
-      <div class="rgb-foot">POWERED BY ENGENHEIRO LAVI DUARTE INDEQUE</div>
-    </div>
-  </div>
-
-  <script>
-    (() => {
-      const root = document.getElementById("rgbV4Clean");
-      if (!root) return;
-
-      // Encaixa dentro do ecrã da app se existir um contentor de moldura/ecrã
-      const dockSelectors = [
-        "[data-app-screen]",
-        ".phone-screen",
-        ".device-screen",
-        ".app-frame-body",
-        ".mobile-screen"
-      ];
-      const dockTarget = dockSelectors
-        .map((sel) => document.querySelector(sel))
-        .find((el) => el && !el.contains(root));
-      if (dockTarget) {
-        dockTarget.appendChild(root);
-        root.classList.add("is-docked");
-      }
-
-      const DADOS = {
-        taxi: {
-          titulo: "Táxi Bissau",
-          pill: "CORRIDA · XOF",
-          whatsapp: "", // ex.: "245955000000"
-          img: "",
-          texto: "Despacho rápido por bairro em Bissau. Pagamento em numerário, Orange Money ou Telecel."
-        },
-        aluguer: {
-          titulo: "Aluguer de Viatura",
-          pill: "DIÁRIA · XOF",
-          whatsapp: "",
-          img: "",
-          texto: "Reserva por hora ou dia, sujeita a disponibilidade e condições do guiché."
-        },
-        toca: {
-          titulo: "Toca-toca",
-          pill: "ROTA · XOF",
-          whatsapp: "",
-          img: "",
-          texto: "Transporte coletivo nas rotas ativas com confirmação de lugar e partida."
-        }
-      };
-
-      const mapIds = { taxi: "rgbIconTaxi", aluguer: "rgbIconAluguer", toca: "rgbIconToca" };
-      Object.entries(DADOS).forEach(([k, cfg]) => {
-        if (!cfg.img) return;
-        const box = document.getElementById(mapIds[k]);
-        if (!box) return;
-        const im = document.createElement("img");
-        im.src = cfg.img;
-        im.alt = cfg.titulo;
-        im.onerror = () => im.remove();
-        box.innerHTML = "";
-        box.appendChild(im);
-      });
-
-      const backdrop = document.getElementById("rgbCleanBackdrop");
-      const titleEl = document.getElementById("rgbCleanTitle");
-      const pillEl = document.getElementById("rgbCleanPill");
-      const textEl = document.getElementById("rgbCleanText");
-      const warnEl = document.getElementById("rgbCleanWarn");
-      const waEl = document.getElementById("rgbCleanWa");
-      const closeBtn = document.getElementById("rgbCleanClose");
-
-      const fechar = () => {
-        backdrop.classList.remove("is-open");
-        backdrop.setAttribute("aria-hidden", "true");
-      };
-
-      root.addEventListener("click", (e) => {
-        const btn = e.target.closest(".rgb-btn[data-srv]");
-        if (!btn) return;
-        const cfg = DADOS[btn.dataset.srv];
-        if (!cfg) return;
-
-        root.querySelectorAll(".rgb-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-        titleEl.textContent = cfg.titulo;
-        pillEl.textContent = cfg.pill;
-        textEl.textContent = cfg.texto;
-
-        const num = (cfg.whatsapp || "").replace(/\D/g, "");
-        if (num.length >= 8) {
-          warnEl.style.display = "none";
-          waEl.href = `https://wa.me/${num}?text=${encodeURIComponent("ROTA GB · " + cfg.titulo)}`;
-          waEl.style.opacity = "1";
-          waEl.style.pointerEvents = "auto";
-        } else {
-          warnEl.style.display = "block";
-          waEl.href = "#";
-          waEl.style.opacity = "0.55";
-          waEl.style.pointerEvents = "none";
-        }
-        backdrop.classList.add("is-open");
-        backdrop.setAttribute("aria-hidden", "false");
-      });
-
-      closeBtn.addEventListener("click", fechar);
-      backdrop.addEventListener("click", (e) => { if (e.target === backdrop) fechar(); });
-    })();
-  </script>
 </div>
                 <!-- 4. Voos -->
                 <div class="service-card" onclick="abrirModalVoos()">
