@@ -1885,14 +1885,11 @@ const voosDatasets = [
 </div>
     <script>
 (function () {
-  const FALLBACK_TAXI = "taxi.jpg";
-
-  function corrigirImagens() {
-    document.querySelectorAll("img").forEach((img) => {
-      const src = img.getAttribute("src") || "";
-      if (src.includes("taxi-sign.jpg")) {
-        img.setAttribute("src", FALLBACK_TAXI);
-      }
+ const FALLBACK_TAXI = "taxi.jpg";
+// ...
+if (src.includes("taxi-sign.jpg") || src.includes("/assets/taxi-sign.jpg")) {
+  img.setAttribute("src", FALLBACK_TAXI);
+}
       if (!img.dataset.rgbFix) {
         img.dataset.rgbFix = "1";
         img.addEventListener("error", () => {
