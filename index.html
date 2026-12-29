@@ -1883,13 +1883,16 @@ const voosDatasets = [
 </script>
 </div>
 </div>
-    <script>
+  <script>
 (function () {
- const FALLBACK_TAXI = "taxi.jpg";
-// ...
-if (src.includes("taxi-sign.jpg") || src.includes("/assets/taxi-sign.jpg")) {
-  img.setAttribute("src", FALLBACK_TAXI);
-}
+  const FALLBACK_TAXI = "taxi.jpg";
+
+  function corrigirImagens() {
+    document.querySelectorAll("img").forEach((img) => {
+      const src = img.getAttribute("src") || "";
+      if (src.includes("taxi-sign.jpg")) {
+        img.setAttribute("src", FALLBACK_TAXI);
+      }
       if (!img.dataset.rgbFix) {
         img.dataset.rgbFix = "1";
         img.addEventListener("error", () => {
@@ -1909,11 +1912,13 @@ if (src.includes("taxi-sign.jpg") || src.includes("/assets/taxi-sign.jpg")) {
   } else {
     corrigirImagens();
   }
+
   new MutationObserver(corrigirImagens).observe(document.documentElement, {
     childList: true,
     subtree: true,
   });
 })();
+</script>
 </script>
 </body>
 </html>
