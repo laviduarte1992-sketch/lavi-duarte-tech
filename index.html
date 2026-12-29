@@ -1883,5 +1883,40 @@ const voosDatasets = [
 </script>
 </div>
 </div>
+    <script>
+(function () {
+  const FALLBACK_TAXI = "taxi.jpg";
+
+  function corrigirImagens() {
+    document.querySelectorAll("img").forEach((img) => {
+      const src = img.getAttribute("src") || "";
+      if (src.includes("taxi-sign.jpg")) {
+        img.setAttribute("src", FALLBACK_TAXI);
+      }
+      if (!img.dataset.rgbFix) {
+        img.dataset.rgbFix = "1";
+        img.addEventListener("error", () => {
+          if (img.dataset.rgbTried) {
+            img.style.display = "none";
+            return;
+          }
+          img.dataset.rgbTried = "1";
+          img.src = FALLBACK_TAXI;
+        });
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", corrigirImagens);
+  } else {
+    corrigirImagens();
+  }
+  new MutationObserver(corrigirImagens).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+})();
+</script>
 </body>
 </html>
