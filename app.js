@@ -13165,42 +13165,64 @@ function criarElementoImagemFarmacia(farmacia) {
   window.RotaGBV4 = { abrir: renderModulo, fechar: fecharModal };
 })();
 // ======================================================
-// ROTA GB — LIMPEZA SEGURA DE IMAGENS EM FALTA (404)
+// ROTA GB — BLOCO FINAL LIMPO (MOBILIDADE + FALLBACK)
 // ======================================================
 (function () {
+  if (!document.getElementById("rgbMobFinalStyle")) {
+    const style = document.createElement("style");
+    style.id = "rgbMobFinalStyle";
+    style.textContent = `
+      .services-grid .service-card[onclick*="taxi"],
+      .services-grid .service-card[onclick*="aluguer"],
+      .services-grid .service-card[onclick*="tocatoca"] {
+        border-radius: 16px;
+        border: 1px solid #e5e7eb;
+        background: #ffffff;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+      }
+      .services-grid .service-card[onclick*="taxi"] .img-thumb,
+      .services-grid .service-card[onclick*="aluguer"] .img-thumb,
+      .services-grid .service-card[onclick*="tocatoca"] .img-thumb {
+        width: 100%;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 12px;
+        display: block;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   const FALLBACK_TAXI = "taxi.jpg";
 
-  function aplicarFallbackImagens() {
+  function limparImagens() {
     document.querySelectorAll("img").forEach((img) => {
-      const srcAtual = img.getAttribute("src") || "";
-      if (srcAtual.includes("taxi-sign.jpg")) {
-        img.setAttribute("src", FALLBACK_TAXI);
-      }
+      const src = img.getAttribute("src") || "";
+      if (src.includes("taxi-sign.jpg")) img.setAttribute("src", FALLBACK_TAXI);
 
-      if (!img.dataset.rgbFallbackBound) {
-        img.dataset.rgbFallbackBound = "1";
-        img.addEventListener(
-          "error",
-          () => {
-            if (img.dataset.rgbRetried) {
-              img.style.display = "none";
-              return;
-            }
-            img.dataset.rgbRetried = "1";
-            img.src = FALLBACK_TAXI;
-          },
-          { once: false }
-        );
+      if (!img.dataset.rgbBound) {
+        img.dataset.rgbBound = "1";
+        img.addEventListener("error", () => {
+          if (img.dataset.rgbRetried) {
+            img.style.display = "none";
+            return;
+          }
+          img.dataset.rgbRetried = "1";
+          img.src = FALLBACK_TAXI;
+        });
       }
     });
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", aplicarFallbackImagens);
+    document.addEventListener("DOMContentLoaded", limparImagens);
   } else {
-    aplicarFallbackImagens();
+    limparImagens();
   }
 
-  const observer = new MutationObserver(() => aplicarFallbackImagens());
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(limparImagens).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
 })();
