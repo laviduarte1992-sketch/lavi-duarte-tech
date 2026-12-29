@@ -13164,3 +13164,43 @@ function criarElementoImagemFarmacia(farmacia) {
 
   window.RotaGBV4 = { abrir: renderModulo, fechar: fecharModal };
 })();
+// ======================================================
+// ROTA GB — LIMPEZA SEGURA DE IMAGENS EM FALTA (404)
+// ======================================================
+(function () {
+  const FALLBACK_TAXI = "taxi.jpg";
+
+  function aplicarFallbackImagens() {
+    document.querySelectorAll("img").forEach((img) => {
+      const srcAtual = img.getAttribute("src") || "";
+      if (srcAtual.includes("taxi-sign.jpg")) {
+        img.setAttribute("src", FALLBACK_TAXI);
+      }
+
+      if (!img.dataset.rgbFallbackBound) {
+        img.dataset.rgbFallbackBound = "1";
+        img.addEventListener(
+          "error",
+          () => {
+            if (img.dataset.rgbRetried) {
+              img.style.display = "none";
+              return;
+            }
+            img.dataset.rgbRetried = "1";
+            img.src = FALLBACK_TAXI;
+          },
+          { once: false }
+        );
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", aplicarFallbackImagens);
+  } else {
+    aplicarFallbackImagens();
+  }
+
+  const observer = new MutationObserver(() => aplicarFallbackImagens());
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
