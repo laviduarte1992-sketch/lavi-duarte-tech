@@ -1883,97 +1883,113 @@ const voosDatasets = [
 </script>
 </div>
 </div>
+   <div id="modal-taxi-isolado" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;padding:16px;position:relative;">
+    <button
+      type="button"
+      aria-label="Fechar"
+      onclick="document.getElementById('modal-taxi-isolado').style.display='none'"
+      style="position:absolute;top:10px;right:12px;border:none;background:none;font-size:22px;line-height:1;cursor:pointer;"
+    >✕</button>
+
     <div id="rota-taxi-box" class="rgb-taxi-box">
-  <img
-    src="taxi.jpg"
-    alt="Táxi Oficial ROTA GB"
-    class="rgb-taxi-img"
-    onerror="this.style.display='none'"
-  />
+      <img
+        src="taxi.jpg"
+        alt="Táxi Oficial ROTA GB"
+        class="rgb-taxi-img"
+        onerror="this.style.display='none'"
+      />
 
-  <div class="rgb-taxi-header">
-    <strong>Táxi Oficial ROTA GB — Diária 1 Dia (24h) — 15.000 XOF</strong>
-    <a href="tel:+245955111222" class="rgb-taxi-phone">
-      Central Táxis Bissau: +245 955 111 222
-    </a>
-  </div>
+      <div class="rgb-taxi-header">
+        <strong>Táxi Oficial ROTA GB — Diária 1 Dia (24h) — 15.000 XOF</strong>
+        <a href="tel:+245955111222" class="rgb-taxi-phone">
+          Central Táxis Bissau: +245 955 111 222
+        </a>
+      </div>
 
-  <form id="rgb-taxi-form" class="rgb-taxi-form">
-    <input
-      type="tel"
-      id="taxi-telefone"
-      placeholder="Seu telefone em Bissau (+245 955...)"
-      required
-    />
+      <form id="rgb-taxi-form" class="rgb-taxi-form">
+        <input
+          type="tel"
+          id="taxi-telefone"
+          placeholder="Seu telefone em Bissau (+245 955...)"
+          required
+        />
 
-    <label for="taxi-pagamento">Método de Pagamento:</label>
-    <select id="taxi-pagamento">
-      <option value="Mobile Money (Orange / Telecel)" selected>
-        Mobile Money (Orange / Telecel)
-      </option>
-    </select>
+        <label for="taxi-pagamento">Método de Pagamento:</label>
+        <select id="taxi-pagamento">
+          <option value="Mobile Money (Orange / Telecel)" selected>
+            Mobile Money (Orange / Telecel)
+          </option>
+        </select>
 
-    <input
-      type="tel"
-      id="taxi-conta"
-      placeholder="Número da Conta Orange / Telecel (+245...)"
-      required
-    />
+        <input
+          type="tel"
+          id="taxi-conta"
+          placeholder="Número da Conta Orange / Telecel (+245...)"
+          required
+        />
 
-    <div class="rgb-taxi-destino">
-      <label for="taxi-destino">Escolher destino da viagem</label>
-      <select id="taxi-destino" data-preco="15000">
-        <option value="15000" selected>1 Dia (24h) — 15.000 XOF</option>
-      </select>
+        <div class="rgb-taxi-destino">
+          <label for="taxi-destino">Escolher destino da viagem</label>
+          <select id="taxi-destino" data-preco="15000">
+            <option value="15000" selected>1 Dia (24h) — 15.000 XOF</option>
+          </select>
+        </div>
+
+        <button type="submit" id="btn-confirmar-taxi" class="rgb-btn-confirmar">
+          <img
+            src="taxi.jpg"
+            alt=""
+            class="rgb-btn-thumb"
+            onerror="this.style.display='none'"
+          />
+          <span id="btn-confirmar-taxi-texto">Confirmar Diária · 15 000 XOF</span>
+        </button>
+
+        <button type="button" id="btn-cancelar-taxi" class="rgb-btn-cancelar">
+          Cancelar
+        </button>
+      </form>
     </div>
-
-    <button type="submit" id="btn-confirmar-taxi" class="rgb-btn-confirmar">
-      <img src="taxi.jpg" alt="" class="rgb-btn-thumb" onerror="this.style.display='none'" />
-      <span id="btn-confirmar-taxi-texto">Confirmar Diária · 15 000 XOF</span>
-    </button>
-
-    <button type="button" id="btn-cancelar-taxi" class="rgb-btn-cancelar">
-      Cancelar
-    </button>
-  </form>
+  </div>
 </div>
 
 <style>
-.rgb-taxi-box {
+#modal-taxi-isolado .rgb-taxi-box {
   display: flex;
   flex-direction: column;
   gap: 12px;
   font-family: system-ui, sans-serif;
 }
-.rgb-taxi-img {
+#modal-taxi-isolado .rgb-taxi-img {
   width: 100%;
   height: 190px;
   object-fit: cover;
   border-radius: 12px;
 }
-.rgb-taxi-header {
+#modal-taxi-isolado .rgb-taxi-header {
   text-align: center;
 }
-.rgb-taxi-phone {
+#modal-taxi-isolado .rgb-taxi-phone {
   display: block;
   margin-top: 4px;
   color: #0ea5e9;
   font-weight: 600;
   text-decoration: none;
 }
-.rgb-taxi-form {
+#modal-taxi-isolado .rgb-taxi-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.rgb-taxi-form input,
-.rgb-taxi-form select {
+#modal-taxi-isolado .rgb-taxi-form input,
+#modal-taxi-isolado .rgb-taxi-form select {
   padding: 12px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
   font-size: 15px;
 }
-.rgb-taxi-destino {
+#modal-taxi-isolado .rgb-taxi-destino {
   background: #f8fafc;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
@@ -1982,7 +1998,7 @@ const voosDatasets = [
   flex-direction: column;
   gap: 8px;
 }
-.rgb-btn-confirmar {
+#modal-taxi-isolado .rgb-btn-confirmar {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1996,14 +2012,14 @@ const voosDatasets = [
   font-weight: 700;
   cursor: pointer;
 }
-.rgb-btn-thumb {
+#modal-taxi-isolado .rgb-btn-thumb {
   width: 30px;
   height: 22px;
   object-fit: cover;
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.5);
 }
-.rgb-btn-cancelar {
+#modal-taxi-isolado .rgb-btn-cancelar {
   background: #fff;
   color: #334155;
   border: 1px solid #cbd5e1;
@@ -2014,6 +2030,45 @@ const voosDatasets = [
   cursor: pointer;
 }
 </style>
+
+<script>
+(() => {
+  const modal = document.getElementById("modal-taxi-isolado");
+  const form = document.getElementById("rgb-taxi-form");
+  const destino = document.getElementById("taxi-destino");
+  const btnTexto = document.getElementById("btn-confirmar-taxi-texto");
+  const btnCancelar = document.getElementById("btn-cancelar-taxi");
+
+  if (!modal || !form || !destino || !btnTexto) return;
+
+  const atualizarBotao = () => {
+    const valor = Number(destino.value || 15000).toLocaleString("pt-PT");
+    btnTexto.textContent = `Confirmar Diária · ${valor} XOF`;
+  };
+
+  destino.addEventListener("change", atualizarBotao);
+  atualizarBotao();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const telefone = document.getElementById("taxi-telefone").value.trim();
+    const conta = document.getElementById("taxi-conta").value.trim();
+    const metodo = document.getElementById("taxi-pagamento").value;
+    const plano = destino.options[destino.selectedIndex].text;
+
+    const msg = encodeURIComponent(
+      `ROTA GB — Reserva Táxi\nPlano: ${plano}\nPagamento: ${metodo}\nConta: ${conta}\nTelefone: ${telefone}`
+    );
+    window.open(`https://wa.me/245955111222?text=${msg}`, "_blank", "noopener");
+  });
+
+  btnCancelar?.addEventListener("click", () => {
+    form.reset();
+    atualizarBotao();
+    modal.style.display = "none";
+  });
+})();
+</script>
 <script>
 (() => {
   const form = document.getElementById("rgb-taxi-form");
