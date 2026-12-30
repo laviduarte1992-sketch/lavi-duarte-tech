@@ -1883,40 +1883,32 @@ const voosDatasets = [
 </script>
 </div>
 </div>
-  <script>
-(function () {
-  const FALLBACK_TAXI = "taxi.jpg";
+<script>
+(() => {
+  const FALLBACK = "taxi.jpg";
 
-  function corrigirImagens() {
-    document.querySelectorAll("img").forEach((img) => {
-      const src = img.getAttribute("src") || "";
-      if (src.includes("taxi-sign.jpg")) {
-        img.setAttribute("src", FALLBACK_TAXI);
+  const fixImg = (img) => {
+    const src = img.getAttribute("src") || "";
+    if (src.includes("taxi-sign.jpg")) img.setAttribute("src", FALLBACK);
+    if (img.dataset.rgbDone) return;
+    img.dataset.rgbDone = "1";
+    img.addEventListener("error", () => {
+      if (img.dataset.rgbRetry) return (img.style.display = "none");
+      img.dataset.rgbRetry = "1";
+      img.src = FALLBACK;
+    }, { once: true });
+  };
+
+  document.querySelectorAll("img").forEach(fixImg);
+  new MutationObserver((muts) => {
+    for (const m of muts) {
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === "IMG") fixImg(n);
+        n.querySelectorAll?.("img").forEach(fixImg);
       }
-      if (!img.dataset.rgbFix) {
-        img.dataset.rgbFix = "1";
-        img.addEventListener("error", () => {
-          if (img.dataset.rgbTried) {
-            img.style.display = "none";
-            return;
-          }
-          img.dataset.rgbTried = "1";
-          img.src = FALLBACK_TAXI;
-        });
-      }
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", corrigirImagens);
-  } else {
-    corrigirImagens();
-  }
-
-  new MutationObserver(corrigirImagens).observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-  });
+    }
+  }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </script>
