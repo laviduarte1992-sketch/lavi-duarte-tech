@@ -159,7 +159,7 @@
             <div class="services-grid">
                
 <!-- 1. Táxi -->
-<div class="service-card rgb-mob-card" onclick="abrirModalVisual('taxi')">
+<div class="service-card rgb-mob-card" data-rgb-service="taxi" onclick="event.stopPropagation(); rgbAbrirTaxi();">
   <img
     src="taxi.jpg"
     class="img-thumb"
@@ -1883,153 +1883,245 @@ const voosDatasets = [
 </script>
 </div>
 </div>
-   <div id="modal-taxi-isolado" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:99999;align-items:center;justify-content:center;padding:16px;">
-  <div style="background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;padding:16px;position:relative;">
-    <button
-      type="button"
-      aria-label="Fechar"
-      onclick="document.getElementById('modal-taxi-isolado').style.display='none'"
-      style="position:absolute;top:10px;right:12px;border:none;background:none;font-size:22px;line-height:1;cursor:pointer;"
-    >✕</button>
+ <div id="rgb-modal-taxi" class="rgb-taxi-overlay" style="display:none;" aria-hidden="true" onclick="if(event.target===this) rgbFecharTaxi();">
+  <div class="rgb-taxi-card" role="dialog" aria-modal="true" aria-label="Táxi Bissau">
+    <div class="rgb-taxi-top">
+      <div>
+        <div class="rgb-taxi-eyebrow">ROTA GB · TÁXI</div>
+        <h3 class="rgb-taxi-title">Táxi · Bissau</h3>
+      </div>
+      <button type="button" class="rgb-taxi-close" aria-label="Fechar" onclick="rgbFecharTaxi();">✕</button>
+    </div>
 
-    <div id="rota-taxi-box" class="rgb-taxi-box">
-      <img
-        src="taxi.jpg"
-        alt="Táxi Oficial ROTA GB"
-        class="rgb-taxi-img"
-        onerror="this.style.display='none'"
-      />
+    <div class="rgb-taxi-banner">
+      <div class="rgb-taxi-banner-title">Táxi · Bissau</div>
+      <a href="tel:+245955111222" class="rgb-taxi-banner-phone">Central Táxis Bissau · +245 955 111 222</a>
+    </div>
 
-      <div class="rgb-taxi-header">
-        <strong>Táxi Oficial ROTA GB — Diária 1 Dia (24h) — 15.000 XOF</strong>
-        <a href="tel:+245955111222" class="rgb-taxi-phone">
-          Central Táxis Bissau: +245 955 111 222
-        </a>
+    <form id="rgb-taxi-form" class="rgb-taxi-form" onsubmit="rgbEnviarTaxi(event);">
+      <input type="tel" id="rgb-taxi-telefone" placeholder="Seu telefone em Bissau (+245 955...)" required />
+
+      <select id="rgb-taxi-pagamento">
+        <option value="Mobile Money (Orange / Telecel)" selected>Mobile Money (Orange / Telecel)</option>
+      </select>
+
+      <input type="tel" id="rgb-taxi-conta" placeholder="Número da Conta Orange / Telecel (+245...)" required />
+
+      <input type="text" id="rgb-taxi-bairro" placeholder="Bairro / ponto de recolha em Bissau (opcional)" />
+
+      <div class="rgb-taxi-plano-box">
+        <label for="rgb-taxi-destino">Plano / Duração</label>
+        <select id="rgb-taxi-destino" onchange="rgbAtualizarTaxi();">
+          <option value="15000" selected>1 Dia (24h) — 15.000 XOF</option>
+        </select>
       </div>
 
-      <form id="rgb-taxi-form" class="rgb-taxi-form">
-        <input
-          type="tel"
-          id="taxi-telefone"
-          placeholder="Seu telefone em Bissau (+245 955...)"
-          required
-        />
+      <div id="rgb-taxi-estimado" class="rgb-taxi-estimado">
+        Valor estimado: 15 000 XOF (1 Dia (24h) — 15.000 XOF)
+      </div>
 
-        <label for="taxi-pagamento">Método de Pagamento:</label>
-        <select id="taxi-pagamento">
-          <option value="Mobile Money (Orange / Telecel)" selected>
-            Mobile Money (Orange / Telecel)
-          </option>
-        </select>
+      <button type="submit" id="rgb-taxi-confirmar" class="rgb-taxi-btn-confirmar">
+        <span id="rgb-taxi-confirmar-texto">Confirmar Diária · 15 000 XOF</span>
+      </button>
 
-        <input
-          type="tel"
-          id="taxi-conta"
-          placeholder="Número da Conta Orange / Telecel (+245...)"
-          required
-        />
-
-        <div class="rgb-taxi-destino">
-          <label for="taxi-destino">Escolher destino da viagem</label>
-          <select id="taxi-destino" data-preco="15000">
-            <option value="15000" selected>1 Dia (24h) — 15.000 XOF</option>
-          </select>
-        </div>
-
-        <button type="submit" id="btn-confirmar-taxi" class="rgb-btn-confirmar">
-          <img
-            src="taxi.jpg"
-            alt=""
-            class="rgb-btn-thumb"
-            onerror="this.style.display='none'"
-          />
-          <span id="btn-confirmar-taxi-texto">Confirmar Diária · 15 000 XOF</span>
-        </button>
-
-        <button type="button" id="btn-cancelar-taxi" class="rgb-btn-cancelar">
-          Cancelar
-        </button>
-      </form>
-    </div>
+      <button type="button" id="rgb-taxi-cancelar" class="rgb-taxi-btn-cancelar" onclick="rgbFecharTaxi();">
+        Cancelar
+      </button>
+    </form>
   </div>
 </div>
 
 <style>
-#modal-taxi-isolado .rgb-taxi-box {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-family: system-ui, sans-serif;
+#rgb-modal-taxi.rgb-taxi-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
 }
-#modal-taxi-isolado .rgb-taxi-img {
+#rgb-modal-taxi .rgb-taxi-card {
+  background: #ffffff;
+  border: 2px solid #0284c7;
+  border-radius: 18px;
+  max-width: 420px;
   width: 100%;
-  height: 190px;
-  object-fit: cover;
-  border-radius: 12px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 18px;
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, sans-serif;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
 }
-#modal-taxi-isolado .rgb-taxi-header {
+#rgb-modal-taxi .rgb-taxi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 14px;
+}
+#rgb-modal-taxi .rgb-taxi-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0369a1;
+  letter-spacing: 0.4px;
+}
+#rgb-modal-taxi .rgb-taxi-title {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+}
+#rgb-modal-taxi .rgb-taxi-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 18px;
+  cursor: pointer;
+}
+#rgb-modal-taxi .rgb-taxi-banner {
+  background: linear-gradient(135deg, #00548b, #0264a1);
+  border-radius: 14px;
+  padding: 18px 14px;
   text-align: center;
+  margin-bottom: 14px;
 }
-#modal-taxi-isolado .rgb-taxi-phone {
-  display: block;
-  margin-top: 4px;
-  color: #0ea5e9;
-  font-weight: 600;
+#rgb-modal-taxi .rgb-taxi-banner-title {
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+}
+#rgb-modal-taxi .rgb-taxi-banner-phone {
+  display: inline-block;
+  margin-top: 6px;
+  color: #facc15;
+  font-size: 15px;
+  font-weight: 700;
   text-decoration: none;
 }
-#modal-taxi-isolado .rgb-taxi-form {
+#rgb-modal-taxi .rgb-taxi-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
-#modal-taxi-isolado .rgb-taxi-form input,
-#modal-taxi-isolado .rgb-taxi-form select {
-  padding: 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  font-size: 15px;
-}
-#modal-taxi-isolado .rgb-taxi-destino {
-  background: #f8fafc;
+#rgb-modal-taxi .rgb-taxi-form input,
+#rgb-modal-taxi .rgb-taxi-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
+  font-size: 15px;
+  color: #0f172a;
+  background: #f8fafc;
+}
+#rgb-modal-taxi .rgb-taxi-plano-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-#modal-taxi-isolado .rgb-btn-confirmar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: #047857;
-  color: #fff;
+#rgb-modal-taxi .rgb-taxi-plano-box label {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
+#rgb-modal-taxi .rgb-taxi-plano-box select {
+  background: #ffffff;
+  font-weight: 700;
+}
+#rgb-modal-taxi .rgb-taxi-estimado {
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  color: #065f46;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+#rgb-modal-taxi .rgb-taxi-btn-confirmar {
+  background: #0b8a42;
+  color: #ffffff;
   border: none;
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 15px;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
 }
-#modal-taxi-isolado .rgb-btn-thumb {
-  width: 30px;
-  height: 22px;
-  object-fit: cover;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-}
-#modal-taxi-isolado .rgb-btn-cancelar {
-  background: #fff;
+#rgb-modal-taxi .rgb-taxi-btn-cancelar {
+  background: #ffffff;
   color: #334155;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
-  padding: 13px 16px;
+  padding: 14px;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
 </style>
+
+<script>
+function rgbAtualizarTaxi() {
+  const destino = document.getElementById("rgb-taxi-destino");
+  const estimado = document.getElementById("rgb-taxi-estimado");
+  const btnTexto = document.getElementById("rgb-taxi-confirmar-texto");
+  if (!destino || !estimado || !btnTexto) return;
+
+  const valorNum = Number(destino.value || 15000);
+  const valorFmt = valorNum.toLocaleString("pt-PT");
+  const planoTexto = destino.options[destino.selectedIndex].text;
+  btnTexto.textContent = `Confirmar Diária · ${valorFmt} XOF`;
+  estimado.textContent = `Valor estimado: ${valorFmt} XOF (${planoTexto})`;
+}
+
+function rgbAbrirTaxi() {
+  const modal = document.getElementById("rgb-modal-taxi");
+  if (!modal) return;
+  rgbAtualizarTaxi();
+  modal.style.display = "flex";
+  modal.setAttribute("aria-hidden", "false");
+}
+
+function rgbFecharTaxi() {
+  const modal = document.getElementById("rgb-modal-taxi");
+  const form = document.getElementById("rgb-taxi-form");
+  if (form) form.reset();
+  rgbAtualizarTaxi();
+  if (modal) {
+    modal.style.display = "none";
+    modal.setAttribute("aria-hidden", "true");
+  }
+}
+
+function rgbEnviarTaxi(e) {
+  e.preventDefault();
+  e.stopPropagation();
+
+  const telefone = (document.getElementById("rgb-taxi-telefone")?.value || "").trim();
+  const conta = (document.getElementById("rgb-taxi-conta")?.value || "").trim();
+  const bairro = (document.getElementById("rgb-taxi-bairro")?.value || "").trim() || "Não indicado";
+  const metodo = document.getElementById("rgb-taxi-pagamento")?.value || "Mobile Money (Orange / Telecel)";
+  const destino = document.getElementById("rgb-taxi-destino");
+  const plano = destino ? destino.options[destino.selectedIndex].text : "1 Dia (24h) — 15.000 XOF";
+
+  const msg = encodeURIComponent(
+    `ROTA GB — Táxi Bissau\nPlano: ${plano}\nBairro/Recolha: ${bairro}\nPagamento: ${metodo}\nConta: ${conta}\nTelefone: ${telefone}`
+  );
+  window.open(`https://wa.me/245955111222?text=${msg}`, "_blank", "noopener");
+}
+
+document.addEventListener("DOMContentLoaded", rgbAtualizarTaxi);
+</script>
 
 <script>
 (() => {
