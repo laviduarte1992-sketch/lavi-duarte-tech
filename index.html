@@ -166,7 +166,7 @@
     alt="Táxi Bissau"
     onerror="this.style.display='none'"
   >
-  <span>Trip / Táxi</span>
+  <span>Táxi</span>
 </div>
 
 <!-- 2. Aluguer -->
@@ -1883,32 +1883,172 @@ const voosDatasets = [
 </script>
 </div>
 </div>
+    <div id="rota-taxi-box" class="rgb-taxi-box">
+  <img
+    src="taxi.jpg"
+    alt="Táxi Oficial ROTA GB"
+    class="rgb-taxi-img"
+    onerror="this.style.display='none'"
+  />
+
+  <div class="rgb-taxi-header">
+    <strong>Táxi Oficial ROTA GB — Diária 1 Dia (24h) — 15.000 XOF</strong>
+    <a href="tel:+245955111222" class="rgb-taxi-phone">
+      Central Táxis Bissau: +245 955 111 222
+    </a>
+  </div>
+
+  <form id="rgb-taxi-form" class="rgb-taxi-form">
+    <input
+      type="tel"
+      id="taxi-telefone"
+      placeholder="Seu telefone em Bissau (+245 955...)"
+      required
+    />
+
+    <label for="taxi-pagamento">Método de Pagamento:</label>
+    <select id="taxi-pagamento">
+      <option value="Mobile Money (Orange / Telecel)" selected>
+        Mobile Money (Orange / Telecel)
+      </option>
+    </select>
+
+    <input
+      type="tel"
+      id="taxi-conta"
+      placeholder="Número da Conta Orange / Telecel (+245...)"
+      required
+    />
+
+    <div class="rgb-taxi-destino">
+      <label for="taxi-destino">Escolher destino da viagem</label>
+      <select id="taxi-destino" data-preco="15000">
+        <option value="15000" selected>1 Dia (24h) — 15.000 XOF</option>
+      </select>
+    </div>
+
+    <button type="submit" id="btn-confirmar-taxi" class="rgb-btn-confirmar">
+      <img src="taxi.jpg" alt="" class="rgb-btn-thumb" onerror="this.style.display='none'" />
+      <span id="btn-confirmar-taxi-texto">Confirmar Diária · 15 000 XOF</span>
+    </button>
+
+    <button type="button" id="btn-cancelar-taxi" class="rgb-btn-cancelar">
+      Cancelar
+    </button>
+  </form>
+</div>
+
+<style>
+.rgb-taxi-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: system-ui, sans-serif;
+}
+.rgb-taxi-img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.rgb-taxi-header {
+  text-align: center;
+}
+.rgb-taxi-phone {
+  display: block;
+  margin-top: 4px;
+  color: #0ea5e9;
+  font-weight: 600;
+  text-decoration: none;
+}
+.rgb-taxi-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rgb-taxi-form input,
+.rgb-taxi-form select {
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.rgb-taxi-destino {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rgb-btn-confirmar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #047857;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rgb-btn-thumb {
+  width: 30px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+.rgb-btn-cancelar {
+  background: #fff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 13px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+</style>
 <script>
 (() => {
-  const FALLBACK = "taxi.jpg";
+  const form = document.getElementById("rgb-taxi-form");
+  const destino = document.getElementById("taxi-destino");
+  const btnTexto = document.getElementById("btn-confirmar-taxi-texto");
+  const btnCancelar = document.getElementById("btn-cancelar-taxi");
 
-  const fixImg = (img) => {
-    const src = img.getAttribute("src") || "";
-    if (src.includes("taxi-sign.jpg")) img.setAttribute("src", FALLBACK);
-    if (img.dataset.rgbDone) return;
-    img.dataset.rgbDone = "1";
-    img.addEventListener("error", () => {
-      if (img.dataset.rgbRetry) return (img.style.display = "none");
-      img.dataset.rgbRetry = "1";
-      img.src = FALLBACK;
-    }, { once: true });
+  if (!form || !destino || !btnTexto) return;
+
+  const atualizarBotao = () => {
+    const valor = Number(destino.value || 15000).toLocaleString("pt-PT");
+    btnTexto.textContent = `Confirmar Diária · ${valor} XOF`;
   };
 
-  document.querySelectorAll("img").forEach(fixImg);
-  new MutationObserver((muts) => {
-    for (const m of muts) {
-      for (const n of m.addedNodes) {
-        if (n.nodeType !== 1) continue;
-        if (n.tagName === "IMG") fixImg(n);
-        n.querySelectorAll?.("img").forEach(fixImg);
-      }
-    }
-  }).observe(document.body, { childList: true, subtree: true });
+  destino.addEventListener("change", atualizarBotao);
+  atualizarBotao();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const telefone = document.getElementById("taxi-telefone").value.trim();
+    const conta = document.getElementById("taxi-conta").value.trim();
+    const metodo = document.getElementById("taxi-pagamento").value;
+    const plano = destino.options[destino.selectedIndex].text;
+
+    const msg = encodeURIComponent(
+      `ROTA GB — Reserva Táxi\nPlano: ${plano}\nPagamento: ${metodo}\nConta: ${conta}\nTelefone: ${telefone}`
+    );
+    window.open(`https://wa.me/245955111222?text=${msg}`, "_blank", "noopener");
+  });
+
+  btnCancelar?.addEventListener("click", () => {
+    form.reset();
+    atualizarBotao();
+    document.getElementById("rota-taxi-box")?.closest("[data-modal]")?.classList.remove("open");
+  });
 })();
 </script>
 </script>
