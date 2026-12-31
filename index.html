@@ -159,7 +159,7 @@
             <div class="services-grid">
                
 <!-- 1. Táxi -->
-<div class="service-card rgb-mob-card" data-rgb-service="taxi" onclick="event.stopPropagation(); rgbAbrirTaxi();">
+<div class="service-card rgb-mob-card" data-rgb-service="taxi" onclick="event.preventDefault(); event.stopPropagation(); if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation(); if (typeof rgbAbrirTaxi === 'function') rgbAbrirTaxi();">
   <img
     src="taxi.jpg"
     class="img-thumb"
@@ -2198,6 +2198,56 @@ document.addEventListener("DOMContentLoaded", rgbAtualizarTaxi);
   });
 })();
 </script>
+<script>
+(() => {
+  // 1. Impede que scripts antigos de "diárias/táxi" mexam fora do modal isolado
+  const bloquearForaDoTaxi = () => {
+    const modalTaxi = document.getElementById("rgb-modal-taxi");
+    document.querySelectorAll("select").forEach((sel) => {
+      if (modalTaxi && modalTaxi.contains(sel)) return;
+      // Remove opções "1 Dia (24h) — 15.000 XOF" injetadas em selects de outros serviços
+      Array.from(sel.options).forEach((opt) => {
+        if (/15\.?000\s*XOF/i.test(opt.textContent || "") && sel.id !== "rgb-taxi-destino") {
+          opt.remove();
+        }
+      });
+    });
+  };
+
+  // Neutraliza chamadas globais antigas se existirem, sem quebrar outros modais
+  if (typeof window.forcarDiariasTaxi === "function") {
+    const originalForcar = window.forcarDiariasTaxi;
+    window.forcarDiariasTaxi = function (...args) {
+      const modalTaxi = document.getElementById("rgb-modal-taxi");
+      if (!modalTaxi) return originalForcar.apply(this, args);
+      return;
+    };
+  }
+
+  // 2. Garante que o cartão Táxi abre SEMPRE o modal isolado em fase de captura
+  const cartaoTaxi = document.querySelector('[data-rgb-service="taxi"]');
+  if (cartaoTaxi) {
+    cartaoTaxi.addEventListener(
+      "click",
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === "function") {
+          e.stopImmediatePropagation();
+        }
+        if (typeof window.rgbAbrirTaxi === "function") {
+          window.rgbAbrirTaxi();
+        }
+      },
+      true
+    );
+  }
+
+  // Executa uma limpeza inicial e observa apenas mutações fora do modal
+  document.addEventListener("DOMContentLoaded", bloquearForaDoTaxi);
+  setTimeout(bloquearForaDoTaxi, 300);
+})();
 </script>
+    
 </body>
 </html>
